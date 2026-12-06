@@ -17,6 +17,16 @@ SoundOpt_ValueCol = 28
 SoundOpt_RowWidth = 22
 
 SoundOptions:
+		; Title_screen_option survives a soft reset. 1 PLAYER and
+		; Competition stay, matching a reset on level select. SOUND and
+		; Sound Test come back on 1 PLAYER. Highlighting SOUND on the
+		; title still keeps it: this runs only once the menu is open.
+		move.b	(Title_screen_option).w,d0
+		cmpi.b	#2,d0
+		blo.s	.keeptitle
+		clr.b	(Title_screen_option).w
+
+.keeptitle:
 		cmpi.b	#1,(Sound_options_source).w
 		beq.w	SoundOptions_FromLevel
 		jsr	(Pal_FadeToBlack).l
