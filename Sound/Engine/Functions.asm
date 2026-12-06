@@ -40,6 +40,7 @@ SMPS_LoadDACDriver:
 	move.b	#SMPS_Z80NoAttack,(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w
 	move.b	#SMPS_DelayFirstFrame,(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w
 	move.b	#SMPS_EnableFM6,(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w
+	move.b	#UVB_Opt_Default,(UVB_Setting).w
 	rts
 
 ; ---------------------------------------------------------------------------

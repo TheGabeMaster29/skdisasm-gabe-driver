@@ -92,6 +92,19 @@ DACKit_S12			= 1
 DACKit_S1P			= 2
 DACKit__Last			= 2
 
+; Sound Options "UVB" row. Default uses each song's smpsHeaderVoiceUVB* bank.
+UVB_Opt_Origins			= 0
+UVB_Opt_1103			= 1
+UVB_Opt_Retail			= 2
+UVB_Opt_Default			= 3
+UVB_Opt__Last			= 3
+
+; Song header voice-word bank ids (smpsHeaderVoiceUVB*).
+UVB_Bank_Retail			= 0
+UVB_Bank_1103			= 1
+UVB_Bank_Origins		= 2
+
+
 SMPS_S1DACSamples		= 1
 SMPS_S2DACSamples		= 1
 SMPS_S3DACSamples		= 1

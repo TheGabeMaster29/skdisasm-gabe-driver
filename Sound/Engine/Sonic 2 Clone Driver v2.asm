@@ -1211,8 +1211,9 @@ Sound_PlayBGM:
 	andi.b	#1,SMPS_RAM.variables.v_s3_fm_rest(a6)
 	move.w	(a4),d2			; Load voice pointer
     if SMPS_EnableUniversalVoiceBank
-	bne.s	.doesNotUseUniVoiceBank
-	move.l	#UniVoiceBank,d2
+	cmpi.w	#3,d2			; $0000-$0002 = UVB bank ids
+	bhs.s	.doesNotUseUniVoiceBank
+	jsr	(ResolveUniVoiceBank).l
 	bra.s	.got_voice_pointer
 .doesNotUseUniVoiceBank:
     endif
@@ -1547,8 +1548,11 @@ Sound_PlaySFX:
 	movea.l	a3,a1
 	move.w	(a1)+,d1		; Voice pointer
     if SMPS_EnableUniversalVoiceBank
-	bne.s	.doesNotUseUniVoiceBank
-	move.l	#UniVoiceBank,d1
+	cmpi.w	#3,d1			; $0000-$0002 = UVB bank ids
+	bhs.s	.doesNotUseUniVoiceBank
+	move.w	d1,d2
+	jsr	(ResolveUniVoiceBank).l
+	move.l	d2,d1
 	bra.s	.got_voice_pointer
 .doesNotUseUniVoiceBank:
     endif
@@ -1758,8 +1762,11 @@ Sound_PlaySpecial:
 	movea.l	a3,a1
 	move.w	(a1)+,d1	; Store voice pointer
     if SMPS_EnableUniversalVoiceBank
-	bne.s	.doesNotUseUniVoiceBank
-	move.l	#UniVoiceBank,d1
+	cmpi.w	#3,d1			; $0000-$0002 = UVB bank ids
+	bhs.s	.doesNotUseUniVoiceBank
+	move.w	d1,d2
+	jsr	(ResolveUniVoiceBank).l
+	move.l	d2,d1
 	bra.s	.got_voice_pointer
 .doesNotUseUniVoiceBank:
     endif
@@ -3390,6 +3397,33 @@ cfSetVoice:
 	bsr.w	SetMaxRelRate
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; d2.w = song header UVB bank (0 Retail / 1 1103 / 2 Origins)
+; Returns d2.l = UniVoicePtrs_* table for that bank, after applying UVB_Setting.
+
+    if SMPS_EnableUniversalVoiceBank
+ResolveUniVoiceBank:
+	move.b	(UVB_Setting).w,d0
+	cmpi.b	#UVB_Opt_Default,d0
+	bhs.s	.use_header			; Default or invalid: song header bank
+	move.b	.opt_to_bank(pc,d0.w),d2
+
+.use_header:
+	andi.w	#3,d2
+	add.w	d2,d2
+	add.w	d2,d2
+	lea	(UniVoicePtrTables).l,a0
+	move.l	(a0,d2.w),d2
+	rts
+
+.opt_to_bank:
+	dc.b	UVB_Bank_Origins		; UVB_Opt_Origins
+	dc.b	UVB_Bank_1103			; UVB_Opt_1103
+	dc.b	UVB_Bank_Retail			; UVB_Opt_Retail
+	even
+; End of function ResolveUniVoiceBank
+    endif
+
+; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 ; sub_72C4E:
 SetVoice:
@@ -3397,6 +3431,22 @@ SetVoice:
 	move.b	SMPS_Track.VoiceIndex(a5),d0		; Get new voice ID again
 	movea.l	SMPS_Track.VoicePtr(a5),a1		; SFX track voice pointer
 
+    if SMPS_EnableUniversalVoiceBank
+	; UVB tracks store a pointer-table base (not UniVoiceBank). Index*4 then
+	; dereference so Proto slots can share Retail/Main voice bytes.
+	cmpa.l	#UniVoicePtrs_Retail,a1
+	beq.s	.uvb_ptr
+	cmpa.l	#UniVoicePtrs_1103,a1
+	beq.s	.uvb_ptr
+	cmpa.l	#UniVoicePtrs_Origins,a1
+	bne.s	.voice_multiply
+.uvb_ptr:
+	add.w	d0,d0
+	add.w	d0,d0
+	movea.l	(a1,d0.w),a1
+	bra.s	.voice_ready
+.voice_multiply:
+    endif
 	; Multiply d0 by 25 (size of FM voice)
 	adda.w	d0,a1
 	lsl.w	#3,d0
@@ -3404,6 +3454,7 @@ SetVoice:
 	adda.w	d0,a1
 	adda.w	d0,a1
 
+.voice_ready:
 	move.b	(a1)+,d1		; feedback/algorithm
 	move.b	#$B0,d0			; Command to write feedback/algorithm
 	bsr.w	WriteFMIorII
@@ -3477,12 +3528,27 @@ SendVoiceTL:
 	moveq	#0,d0
 	move.b	SMPS_Track.VoiceIndex(a5),d0		; Current voice
 	movea.l	SMPS_Track.VoicePtr(a5),a1
+    if SMPS_EnableUniversalVoiceBank
+	cmpa.l	#UniVoicePtrs_Retail,a1
+	beq.s	.uvb_ptr
+	cmpa.l	#UniVoicePtrs_1103,a1
+	beq.s	.uvb_ptr
+	cmpa.l	#UniVoicePtrs_Origins,a1
+	bne.s	.voice_multiply
+.uvb_ptr:
+	add.w	d0,d0
+	add.w	d0,d0
+	movea.l	(a1,d0.w),a1
+	bra.s	.voice_ready
+.voice_multiply:
+    endif
 	; Multiply d0 by 25 (size of FM voice)
 	adda.w	d0,a1
 	lsl.w	#3,d0
 	adda.w	d0,a1
 	adda.w	d0,a1
 	adda.w	d0,a1
+.voice_ready:
 	addq.w	#5,a1			; Want TL (was '21(a0)' in original driver)
 	move.b	SMPS_RAM.variables.v_fadein_counter(a6),d3
 	add.b	d3,d3
@@ -3877,6 +3943,10 @@ cfChanFMCommand:
 ; ---------------------------------------------------------------------------
     if SMPS_EnableUniversalVoiceBank
 UniVoiceBank:	include "Sound/FM Universal Voice Bank.asm"
+	include "Sound/FM Universal Voice Bank 1103.asm"
+	include "Sound/FM Universal Voice Bank Origins.asm"
+	include "Sound/FM UVB Pointers.asm"
+
     endif
 ; ---------------------------------------------------------------------------
 ; PSG volume envelopes 'include's and pointers
