@@ -320,6 +320,14 @@ smpsFade macro val
 	endif
 	endm
 
+; Used by Clownacy's optimized S3/S&K spindash SFX. No-ops here: Clone Driver
+; already handles spindash pitch the Sonic 2 way in the play-SFX path.
+smpsSpindashRev macro
+	endm
+
+smpsResetSpindashRev macro
+	endm
+
 ; E5xx - Set channel tempo divider to xx
 smpsChanTempoDiv macro val
 	dc.b	$FF,$05,val

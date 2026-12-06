@@ -27,7 +27,6 @@ Snd_AIZ2_Call01:
 
 ; DAC Data
 Snd_AIZ2_DAC:
-	smpsPan             panCenter, $00
 	smpsCall            Snd_AIZ2_Call00
 	smpsLoop            $01, $03, Snd_AIZ2_DAC
 	smpsCall            Snd_AIZ2_Call01

@@ -4,7 +4,7 @@ Sound_D9_Header:
 	smpsHeaderTempoSFX  $01
 	smpsHeaderChanSFX   $01
 
-	smpsHeaderSFXChannel cFM3, Sound_D9_FM3,	$13, $09
+	smpsHeaderSFXChannel cFM3, Sound_D9_FM3,	$D3, $09
 
 ; FM3 Data
 Sound_D9_FM3:

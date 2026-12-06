@@ -179,7 +179,6 @@ Snd_SOZ1_Jump00:
 
 ; DAC Data
 Snd_SOZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $0C, dKickS3, dKickS3, dSnareS3, $30, dKickS3, $0C
 	smpsLoop            $00, $03, Snd_SOZ1_DAC
 	dc.b	dKickS3, $0C, dKickS3, dSnareS3, dKickS3, dSnareS3, dSnareS3, $06, dSnareS3, dSnareS3, dSnareS3, dSnareS3

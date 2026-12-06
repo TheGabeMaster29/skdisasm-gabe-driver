@@ -4,7 +4,7 @@ Sound_A3_Header:
 	smpsHeaderTempoSFX  $01
 	smpsHeaderChanSFX   $01
 
-	smpsHeaderSFXChannel cFM5, Sound_A3_FM5,	$25, $06
+	smpsHeaderSFXChannel cFM5, Sound_A3_FM5,	$E5, $06
 
 ; FM5 Data
 Sound_A3_FM5:

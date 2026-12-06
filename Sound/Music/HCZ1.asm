@@ -16,7 +16,6 @@ Snd_HCZ1_Header:
 
 ; DAC Data
 Snd_HCZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $14, $04, dSnareS3, $20, dKickS3, $10, dSnareS3, $14, dKickS3, $18, $04
 	dc.b	dSnareS3, $20, dKickS3, $10, dSnareS3, $18
 	smpsLoop            $00, $03, Snd_HCZ1_DAC

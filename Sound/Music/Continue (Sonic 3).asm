@@ -16,7 +16,6 @@ Snd_S3_Continue_Header:
 
 ; DAC Data
 Snd_S3_Continue_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $04, nRst, dKickS3, dSnareS3, nRst, dSnareS3, nRst, $08, dSnareS3, $02, dSnareS3
 	dc.b	dSnareS3, $04, dSnareS3, dSnareS3
 
@@ -33,7 +32,6 @@ Snd_S3_Continue_Jump00:
 	dc.b	dSnareS3, dSnareS3, $04, dSnareS3, dSnareS3
 	smpsJump            Snd_S3_Continue_Jump00
 	
-
 ; FM1 Data
 Snd_S3_Continue_FM1:
 	smpsSetvoice        $03
@@ -82,7 +80,6 @@ Snd_S3_Continue_Jump03:
 	dc.b	nG0, $03, nRst, $01, nG0, $0B, nRst, $01
 	smpsJump            Snd_S3_Continue_Jump03
 	
-
 ; FM3 Data
 Snd_S3_Continue_FM3:
 	smpsSetvoice        $08

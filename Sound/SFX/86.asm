@@ -4,7 +4,7 @@ Sound_86_Header:
 	smpsHeaderTempoSFX  $01
 	smpsHeaderChanSFX   $01
 
-	smpsHeaderSFXChannel cFM5, Sound_86_FM5,	$10, $06
+	smpsHeaderSFXChannel cFM5, Sound_86_FM5,	$D0, $06
 
 ; FM5 Data
 Sound_86_FM5:

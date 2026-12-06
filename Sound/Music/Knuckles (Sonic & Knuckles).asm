@@ -143,7 +143,6 @@ Snd_Knux_Loop02:
 
 ; DAC Data
 Snd_Knux_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dCrashCymbal, $3C, dEchoedClapHit, $06, dEchoedClapHit, nRst, dEchoedClapHit, dEchoedClapHit, nRst
 
 Snd_Knux_Loop00:

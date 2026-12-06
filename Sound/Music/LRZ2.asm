@@ -16,7 +16,6 @@ Snd_LRZ2_Header:
 
 ; DAC Data
 Snd_LRZ2_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $18, nRst, $0C
 	smpsPan             panRight, $00
 	dc.b	dHighTom, $0C

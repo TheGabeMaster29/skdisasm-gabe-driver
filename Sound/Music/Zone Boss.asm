@@ -161,7 +161,6 @@ Snd_Boss_Loop01:
 
 ; DAC Data
 Snd_Boss_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $0C, dKickS3, dKickS3, dSnareS3, dKickS3, dKickS3, dSnareS3, dKickS3, dSnareS3, dKickS3, $24
 	dc.b	dKickS3, $18, dSnareS3, $0C, dSnareS3, dSnareS3, dKickS3, dKickS3, dSnareS3, dKickS3, dKickS3, dSnareS3
 	dc.b	dKickS3, dSnareS3, dKickS3, $24, dKickS3, $0C, dSnareS3, dSnareS3, dSnareS3

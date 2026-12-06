@@ -209,7 +209,6 @@ Snd_DDZ_Jump00:
 
 ; DAC Data
 Snd_DDZ_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $18, dSnareS3, $24, dKickS3, $0C, dSnareS3, $18, nRst, $0C, dKickS3, dSnareS3
 	dc.b	$18, dKickS3, $0C, dKickS3, dSnareS3, $18, dKickS3, dSnareS3, $24, dKickS3, $0C, dSnareS3
 	dc.b	$18, nRst, $0C, dKickS3, dSnareS3, $18, dKickS3, $0C, dKickS3, dSnareS3, $06, dKickS3

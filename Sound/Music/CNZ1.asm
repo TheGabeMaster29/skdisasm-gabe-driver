@@ -396,7 +396,6 @@ Snd_CNZ1_Call08:
 
 ; DAC Data
 Snd_CNZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dPowerKick, $0C, dClick, dQuickGlassCrash, $24, dPowerKick, $0C, dQuickGlassCrash, dQuickGlassCrash
 	smpsLoop            $00, $03, Snd_CNZ1_DAC
 	dc.b	dGlassCrashKick, $48, dQuietGlassCrash, $18

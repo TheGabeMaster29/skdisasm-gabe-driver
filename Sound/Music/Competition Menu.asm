@@ -324,7 +324,6 @@ Snd_2PMenu_Call07:
 
 ; DAC Data
 Snd_2PMenu_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06, nRst, nRst, nRst, dSnareS3, nRst, nRst, dKickS3, dKickS3, nRst, dKickS3
 	dc.b	nRst, dSnareS3, nRst, nRst, nRst
 	smpsLoop            $00, $03, Snd_2PMenu_DAC

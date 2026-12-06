@@ -195,7 +195,6 @@ Snd_MHZ1_Loop02:
 
 ; DAC Data
 Snd_MHZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $0C, dSnareS3, dSnareS3, dKickS3, dSnareS3, dSnareS3, dKickS3, dSnareS3, dKickS3, $08, dKickS3
 	dc.b	$04, dSnareS3, $18, dKickS3, $04, dKickS3, dKickS3
 

@@ -237,7 +237,6 @@ Snd_S3Credits_Jump04:
 
 ; DAC Data
 Snd_S3Credits_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $60, nRst, $48, dMetalCrashHit, $18, dKickHey, $60, dKickHey, $2A, nRst, $12
 	dc.b	dKickHey, dKickHey
 

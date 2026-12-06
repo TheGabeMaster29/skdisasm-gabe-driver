@@ -32,7 +32,6 @@ Snd_LRZ1_Call02:
 
 ; DAC Data
 Snd_LRZ1_DAC:
-	smpsPan             panCenter, $00
 	smpsCall            Snd_LRZ1_Call00
 	smpsLoop            $01, $06, Snd_LRZ1_DAC
 

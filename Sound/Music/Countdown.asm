@@ -17,6 +17,7 @@ Snd_Drown_Header:
 ; FM1 Data
 Snd_Drown_FM1:
 	smpsSetvoice        $00
+	smpsFade            $01
 	smpsNoteFill        $03
 	smpsCall            Snd_Drown_Call01
 	smpsSetTempoMod     $40
@@ -28,6 +29,7 @@ Snd_Drown_FM1:
 	smpsSetTempoMod     $08
 	smpsCall            Snd_Drown_Call01
 	dc.b	nC5, $0C
+	smpsFade            $01
 	smpsStop
 
 ; FM2 Data
@@ -91,7 +93,6 @@ Snd_Drown_Loop00:
 
 ; DAC Data
 Snd_Drown_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $0C, dSnareS3, dSnareS3, dSnareS3
 	smpsLoop            $00, $0A, Snd_Drown_DAC
 	dc.b	dSnareS3, $06

@@ -21,7 +21,6 @@ Snd_Menu_Call00:
 
 ; DAC Data
 Snd_Menu_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $2A
 
 Snd_Menu_Loop00:

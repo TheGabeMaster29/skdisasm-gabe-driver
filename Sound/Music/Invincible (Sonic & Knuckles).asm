@@ -128,7 +128,6 @@ Snd_Invic_PSG3:
 
 ; DAC Data
 Snd_Invic_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $06, dSnareS3, dSnareS3, $03, dSnareS3, dSnareS3, dSnareS3
 
 Snd_Invic_Jump00:

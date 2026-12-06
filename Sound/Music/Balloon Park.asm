@@ -387,7 +387,6 @@ Snd_BPZ_Jump05:
 
 ; DAC Data
 Snd_BPZ_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $06, dSnareS3, dKickS3, $0C, dSnareS3, dKickS3
 
 Snd_BPZ_Jump00:

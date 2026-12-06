@@ -205,7 +205,6 @@ Snd_EMZ_Jump00:
 
 ; DAC Data
 Snd_EMZ_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06, dKickS3, dKickS3, $54
 
 Snd_EMZ_Loop00:

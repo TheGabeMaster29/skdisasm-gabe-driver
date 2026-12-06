@@ -173,7 +173,6 @@ Snd_FBZ1_Jump00:
 	
 ; DAC Data
 Snd_FBZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06, dKickS3, dKickS3, dKickS3
 
 Snd_FBZ1_Loop00:
