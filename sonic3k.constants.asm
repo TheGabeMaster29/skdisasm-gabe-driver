@@ -282,7 +282,8 @@ SRAM_driver_kit		ds.w 2			; low byte is the drum kit id
 SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
-	ds.w 5	; unused
+SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
+	ds.w 3	; unused
 SRAM_end	=		*
 	if SRAM_end<>$2003FF
 		fatal "SRAM_end moved; the driver-option words must stay inside the old unused tail"
@@ -965,7 +966,7 @@ Competition_settings =		*			; both items and game type
 Competition_items		ds.b 1			; 0 = Enabled, FF = Disabled.
 Competition_type		ds.b 1			; 0 = grand prix, 3 = match race, -1 = time attack
 _tempFF8C		ds.b 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
-			ds.b 1				; unused
+UVB_Setting			ds.b 1			; Sound Options UVB row (UVB_Opt_*). Soft-reset persistent; SRAM copy. Default = UVB_Opt_Default
 Total_bonus_countup		ds.w 1			; the total points to be added due to various bonuses this frame in the end of level results screen
 Current_music			ds.w 1
 Collected_special_ring_array	ds.l 1			; each bit indicates a special stage entry ring in the current zone

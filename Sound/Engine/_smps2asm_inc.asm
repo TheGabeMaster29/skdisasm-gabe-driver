@@ -142,12 +142,35 @@ smpsHeaderVoice macro loc
 
 ; Header - Set up Voice Location as S3's Universal Voice Bank
 ; Common to music and SFX
+; $0000 = Retail/Final, $0001 = Proto Main (1103), $0002 = Proto Origins (Old)
 smpsHeaderVoiceUVB macro
 	if songStart<>*
 		fatal "Missing smpsHeaderStartSong"
 	endif
 	if SMPS_EnableUniversalVoiceBank
-		dc.w	$0000
+		dc.w	UVB_Bank_Retail
+	else
+		fatal "Go set SMPS_EnableUniversalVoiceBank to 1."
+	endif
+	endm
+
+smpsHeaderVoiceUVB1103 macro
+	if songStart<>*
+		fatal "Missing smpsHeaderStartSong"
+	endif
+	if SMPS_EnableUniversalVoiceBank
+		dc.w	UVB_Bank_1103
+	else
+		fatal "Go set SMPS_EnableUniversalVoiceBank to 1."
+	endif
+	endm
+
+smpsHeaderVoiceUVBOrigins macro
+	if songStart<>*
+		fatal "Missing smpsHeaderStartSong"
+	endif
+	if SMPS_EnableUniversalVoiceBank
+		dc.w	UVB_Bank_Origins
 	else
 		fatal "Go set SMPS_EnableUniversalVoiceBank to 1."
 	endif

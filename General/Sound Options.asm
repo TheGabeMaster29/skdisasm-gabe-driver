@@ -4,17 +4,19 @@
 ; SRAM is written once, when leaving the menu. The sound test id stays
 ; in Sound_test_sound and is not saved.
 ;
-; Rows: drum kit, Z80 No Attack, Delay First Frame, enable FM6, sound test, back.
+; Rows: drum kit, Z80 No Attack, Delay First Frame, enable FM6, UVB, sound test, back.
 ; Start leaves the list unless the cursor is on BACK. B still leaves from any
 ; row except Sound Test, where it steps the high digit down.
 ; ---------------------------------------------------------------------------
 
-SoundOpt_SoundTest = 4
-SoundOpt_Back = 5
-SoundOpt_Rows = 6
+SoundOpt_UVB = 4
+SoundOpt_SoundTest = 5
+SoundOpt_Back = 6
+SoundOpt_Rows = 7
 SoundOpt_LabelCol = 10
 SoundOpt_ValueCol = 28
 SoundOpt_RowWidth = 22
+SoundOpt_UVBNameLen = 7
 
 SoundOptions:
 		; Title_screen_option survives a soft reset. 1 PLAYER and
@@ -236,6 +238,8 @@ SoundOptions_Adjust:
 		beq.w	SoundOptions_SoundTest
 		cmpi.b	#SoundOpt_Back,d0
 		beq.s	SoundOptions_AdjustDone
+		cmpi.b	#SoundOpt_UVB,d0
+		beq.w	SoundOptions_UVB
 		tst.b	d0
 		beq.s	SoundOptions_Kit
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,a1
@@ -248,6 +252,38 @@ SoundOptions_Adjust:
 		bra.s	SoundOptions_Flip
 
 SoundOptions_AdjustDone:
+		rts
+; ---------------------------------------------------------------------------
+
+SoundOptions_UVB:
+		move.b	(Ctrl_1_pressed).w,d1
+		andi.b	#button_left_mask|button_right_mask,d1
+		beq.s	.done
+		moveq	#0,d0
+		move.b	(UVB_Setting).w,d0
+		cmpi.b	#UVB_Opt__Last,d0
+		bls.s	.known
+		moveq	#UVB_Opt_Default,d0
+
+.known:
+		btst	#button_left,d1
+		beq.s	.right
+		subq.b	#1,d0
+		bcc.s	.right
+		moveq	#UVB_Opt__Last,d0
+
+.right:
+		btst	#button_right,d1
+		beq.s	.store
+		addq.b	#1,d0
+		cmpi.b	#UVB_Opt__Last+1,d0
+		blo.s	.store
+		moveq	#0,d0
+
+.store:
+		move.b	d0,(UVB_Setting).w
+
+.done:
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -385,6 +421,19 @@ SoundOptions_StampValues:
 		moveq	#3,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
+		moveq	#0,d0
+		move.b	(UVB_Setting).w,d0
+		cmpi.b	#UVB_Opt__Last,d0
+		bls.s	.uvbok
+		moveq	#UVB_Opt_Default,d0
+
+.uvbok:
+		mulu.w	#SoundOpt_UVBNameLen,d0
+		lea	(UVB_Names).l,a0
+		lea	(a0,d0.w),a0
+		moveq	#SoundOpt_UVB,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_CopyUVB
 		moveq	#SoundOpt_SoundTest,d0
 		bsr.w	SoundOptions_ValueAt
 		moveq	#0,d0
@@ -423,6 +472,16 @@ SoundOptions_ValueAt:
 
 SoundOptions_Copy3:
 		moveq	#3-1,d1
+
+.char:
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		move.w	d0,(a1)+
+		dbf	d1,.char
+		rts
+
+SoundOptions_CopyUVB:
+		moveq	#SoundOpt_UVBNameLen-1,d1
 
 .char:
 		moveq	#0,d0
@@ -497,13 +556,14 @@ SoundOptions_DrawRow:
 
 ; ---------------------------------------------------------------------------
 SoundOptions_Lines:
-		dc.b	8,10,12,14,16,18
+		dc.b	8,10,12,14,16,18,20
 		even
 SoundOptions_Text:
 		levselstr "DRUM KIT"
 		levselstr "Z80 No Attack"
 		levselstr "Delay First Frame"
 		levselstr "ENABLE FM6"
+		levselstr "UVB"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 	save
@@ -516,6 +576,12 @@ DrumKit_Names:
 OnOff_Names:
 		dc.b "OFF"
 		dc.b "ON "
+; Fixed 7-character values for the UVB row (Origins, 1103, Retail, Default).
+UVB_Names:
+		dc.b "Origins"
+		dc.b "1103   "
+		dc.b "Retail "
+		dc.b "Default"
 SoundOpt_Star:
 		dc.b "*"
 	restore
