@@ -177,7 +177,6 @@ Snd_PachBonus_Loop02:
 
 ; DAC Data
 Snd_PachBonus_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $60, nRst, $30, dSnareS3, $0C, dSnareS3, dSnareS3, dSnareS3, $08, dSnareS3, $04
 
 Snd_PachBonus_Loop00:

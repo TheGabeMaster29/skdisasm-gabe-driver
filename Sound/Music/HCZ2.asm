@@ -16,7 +16,6 @@ Snd_HCZ2_Header:
 
 ; DAC Data
 Snd_HCZ2_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06
 	smpsPan             panLeft, $00
 	dc.b	dHighTom, $02, dHighTom, $04, dHighTom, $06, dHighTom, dHighTom, dHighTom

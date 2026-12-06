@@ -16,7 +16,6 @@ Snd_DPZ_Header:
 
 ; DAC Data
 Snd_DPZ_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $18, dSnareS3, $18, dSnareS3, $18, dSnareS3, $18, dKickS3, $12, dKickS3, $06
 	dc.b	dSnareS3, $0C, dKickS3, $0C, dKickS3, $12, dKickS3, $06, dSnareS3, $0C, dKickS3, $0C
 	dc.b	dSnareS3, $18, dSnareS3, $18, dKickS3, $06, dSnareS3, $12, dSnareS3, $0C, dSnareS3, $06

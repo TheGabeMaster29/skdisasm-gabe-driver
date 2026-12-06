@@ -36,7 +36,6 @@ Snd_CGZ_Call02:
 
 ; DAC Data
 Snd_CGZ_DAC:
-	smpsPan             panCenter, $00
 	smpsCall            Snd_CGZ_Call00
 	smpsLoop            $01, $03, Snd_CGZ_DAC
 	dc.b	dKickS3, $12, dKickS3, $06, dSnareS3, $0C, dKickS3, $06, dKickS3, $06, dKickS3, $12

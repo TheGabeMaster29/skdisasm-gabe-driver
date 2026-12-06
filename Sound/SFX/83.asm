@@ -5,7 +5,7 @@ Sound_83_Header:
 	smpsHeaderChanSFX   $03
 
 	smpsHeaderSFXChannel cFM5, Sound_83_FM5,	$00, $03
-	smpsHeaderSFXChannel cFM4, Sound_83_FM4,	$1F, $00
+	smpsHeaderSFXChannel cFM4, Sound_83_FM4,	$DF, $00
 	smpsHeaderSFXChannel cPSG3, Sound_83_PSG3,	$20, $00
 
 ; FM5 Data

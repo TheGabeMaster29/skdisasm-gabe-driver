@@ -4,7 +4,7 @@ Sound_79_Header:
 	smpsHeaderTempoSFX  $01
 	smpsHeaderChanSFX   $02
 
-	smpsHeaderSFXChannel cFM5, Sound_79_FM5,	$F6, $08
+	smpsHeaderSFXChannel cFM5, Sound_79_FM5,	$B6, $08
 	smpsHeaderSFXChannel cPSG3, Sound_79_PSG3,	$00, $00
 
 ; FM5 Data

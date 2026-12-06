@@ -254,7 +254,6 @@ Snd_ALZ_Jump00:
 
 ; DAC Data
 Snd_ALZ_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dSnareS3, $18, dKickS3, dKickS3, dSnareS3, $06, dSnareS3, dSnareS3, dSnareS3
 
 Snd_ALZ_Loop00:

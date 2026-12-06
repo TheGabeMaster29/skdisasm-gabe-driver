@@ -16,7 +16,6 @@ Snd_AIZ1_Header:
 
 ; DAC Data
 Snd_AIZ1_DAC:
-	smpsPan             panCenter, $00
 	smpsCall            Snd_AIZ1_Call00
 	smpsLoop            $00, $03, Snd_AIZ1_DAC
 	dc.b	dKickS3, $0C, dHighMetalHit, $06, dLowTomS3, dKickS3, $0C, dMidTomS3, $06, dLowMetalHit, dKickS3, $0C

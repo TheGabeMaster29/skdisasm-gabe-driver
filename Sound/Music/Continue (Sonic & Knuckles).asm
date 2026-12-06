@@ -16,7 +16,6 @@ Snd_Continue_Header:
 
 ; DAC Data
 Snd_Continue_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $04, nRst, dKickS3, dSnareS3, nRst, dSnareS3, nRst, $08, dSnareS3, $02, dSnareS3
 	dc.b	dSnareS3, $04, dSnareS3, dSnareS3
 

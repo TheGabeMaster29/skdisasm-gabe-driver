@@ -197,7 +197,6 @@ Snd_DEZ2_Loop04:
 
 ; DAC Data
 Snd_DEZ2_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $18, dSnareS3, dKickS3, dSnareS3
 	smpsLoop            $00, $17, Snd_DEZ2_DAC
 	dc.b	dSnareS3, $0C, dSnareS3, nRst, $48

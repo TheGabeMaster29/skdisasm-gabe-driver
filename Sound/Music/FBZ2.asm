@@ -164,7 +164,6 @@ Snd_FBZ2_Loop03:
 
 ; DAC Data
 Snd_FBZ2_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $48, dSnareS3, $06, dSnareS3, dSnareS3, dSnareS3
 
 Snd_FBZ2_Loop00:

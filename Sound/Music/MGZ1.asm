@@ -232,7 +232,6 @@ Snd_MGZ1_Jump00:
 
 ; DAC Data
 Snd_MGZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $0C, dKickS3, $08, dKickS3, $04, dSnareS3, $0C, dKickS3, $08, dKickS3, $0C
 	dc.b	dKickS3, $04, dKickS3, $08, dKickS3, $04, dSnareS3, $18, dKickS3, $0C, dKickS3, $08
 	dc.b	dKickS3, $04, dSnareS3, $0C, dKickS3, $08, dKickS3, $10, dKickS3, $08, dKickS3, $04

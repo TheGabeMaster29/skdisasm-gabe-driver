@@ -307,7 +307,6 @@ Snd_LBZ2_Call0C:
 
 ; DAC Data
 Snd_LBZ2_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dModLooseKick, $12, nRst, dModLooseKick, $3C
 
 Snd_LBZ2_Loop00:

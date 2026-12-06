@@ -165,7 +165,6 @@ Snd_FinalBoss_Loop05:
 
 ; DAC Data
 Snd_FinalBoss_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $30, nRst, $18
 	smpsLoop            $00, $04, Snd_FinalBoss_DAC
 
