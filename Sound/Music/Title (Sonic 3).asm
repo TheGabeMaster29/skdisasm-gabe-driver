@@ -230,7 +230,6 @@ Snd_S3_Title_Loop08:
 
 ; DAC Data
 Snd_S3_Title_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06, dSnareS3, dSnareS3, nRst, dSnareS3, nRst, $0C, dSnareS3, $06, dSnareS3, nRst
 	dc.b	dSnareS3, nRst, dSnareS3, dSnareS3, dSnareS3, dSnareS3, dKickS3, $18, dSnareS3, dKickS3, dSnareS3, dKickS3
 	dc.b	dSnareS3, dKickS3, dSnareS3, $06, nRst, $0C, dSnareS3, $06, dKickS3, $18, dSnareS3, dKickS3

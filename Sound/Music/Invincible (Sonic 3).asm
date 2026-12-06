@@ -151,7 +151,6 @@ Snd_S3_Invic_Loop04:
 
 ; DAC Data
 Snd_S3_Invic_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $10, dKickS3, dKickS3, dKickS3
 	smpsJump            Snd_S3_Invic_DAC
 

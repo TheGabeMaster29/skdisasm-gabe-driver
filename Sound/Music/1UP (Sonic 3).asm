@@ -111,7 +111,6 @@ Snd_S3_1UP_PSG3:
 
 ; DAC Data
 Snd_S3_1UP_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $30, dHiTimpaniS3, $06, dLowTimpaniS3, dHiTimpaniS3, dLowTimpaniS3, dHiTimpaniS3, $0C, nRst
 	smpsFade
 	smpsStop

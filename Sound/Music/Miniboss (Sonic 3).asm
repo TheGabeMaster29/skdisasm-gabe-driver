@@ -409,13 +409,13 @@ Snd_S3_Miniboss_Loop06:
 Snd_S3_Miniboss_PSG3:
 	smpsPSGform         $E7
 	dc.b	nRst, $60
-	smpsPSGvoice        sTone_26a
+	smpsPSGvoice        sTone_26
 	dc.b	nMaxPSG1, $60
 	smpsPSGvoice        sTone_02
 	smpsCall            Snd_S3_Miniboss_Call0D
 	dc.b	nRst, $60
 	smpsCall            Snd_S3_Miniboss_Call0D
-	smpsPSGvoice        sTone_26a
+	smpsPSGvoice        sTone_26
 	dc.b	nMaxPSG1, $60
 	smpsPSGvoice        sTone_02
 	smpsCall            Snd_S3_Miniboss_Call0D
@@ -474,7 +474,6 @@ Snd_S3_Miniboss_Call0D:
 
 ; DAC Data
 Snd_S3_Miniboss_DAC:
-	smpsPan             panCenter, $00
 	dc.b	nRst, $30, $0C, dCrashingNoiseWoo, dComeOn, nRst, dHipHopHitKick, nRst, $54, nRst, $0C, dLowerEchoedClapHit_S3
 	dc.b	dEchoedClapHit_S3, $08, dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $0C, dBassHey, dHipHopHitKick
 	dc.b	nRst, $54, nRst, $0C, dLowerEchoedClapHit_S3, dEchoedClapHit_S3, $08, dLowerEchoedClapHit_S3, $04, $0C, dHipHopHitKick, dHipHopHitPowerKick

@@ -84,7 +84,6 @@ Snd_FBZ1_Loop08:
 	dc.b	nE3, nA2, $03, nRst, nA2, nRst
 	smpsJump            Snd_FBZ1_Loop08
 	
-
 ; FM3 Data
 Snd_FBZ1_FM3:
 	smpsModSet          $0D, $01, $02, $06
@@ -112,7 +111,6 @@ Snd_FBZ1_Loop07:
 	dc.b	nRst, $0C, nE5, $06, nRst, nE5, nRst, nE5, nRst, nE5, nRst, $2A
 	smpsJump            Snd_FBZ1_Loop06
 	
-
 ; FM4 Data
 Snd_FBZ1_FM4:
 	smpsModSet          $0D, $01, $02, $06
@@ -140,7 +138,6 @@ Snd_FBZ1_Loop05:
 	dc.b	nRst, $0C, nC5, $06, nRst, nC5, nRst, nC5, nRst, nC5, nRst, $2A
 	smpsJump            Snd_FBZ1_Loop04
 	
-
 ; FM5 Data
 Snd_FBZ1_FM5:
 	dc.b	nRst, $10
@@ -153,14 +150,10 @@ Snd_FBZ1_Jump00:
 	dc.b	nRst, $0C, nA6, $7F, smpsNoAttack, nA6, $0B, nG6, $06, nE6, nD6, nE6
 	dc.b	nD6, nC6, nA5, nD6, $02, nEb6, $0A, nA5, $0C, nRst, $48, nRst
 	dc.b	$30, nD6, $06, nEb6, nD6, nEb6, nG6, nA6, nC7, nA6, nRst, $0C
-	dc.b	nA6
-	; This stray note causes the FM5 channel to slowly desync with the rest of the song.
-	; This was fixed Sonic & Knuckles' version of the song.
-	dc.b	nA0
-	dc.b	$7F, smpsNoAttack, nA6, $0B, nG6, $06, nE6, nD6, nE6, nD6, nC6
-	dc.b	nA5, nD6, $02, nEb6, $0A, nA5, $0C, nRst, $48, nE5, $06, nG5
-	dc.b	nE5, nG5, nA5, nG5, nA5, nC6, nEb6, nE6, nD6, nC6, nA6, nG6
-	dc.b	nE6, nC6
+	dc.b	nA6, nA0, $7F, smpsNoAttack, nA6, $0B, nG6, $06, nE6, nD6, nE6, nD6
+	dc.b	nC6, nA5, nD6, $02, nEb6, $0A, nA5, $0C, nRst, $48, nE5, $06
+	dc.b	nG5, nE5, nG5, nA5, nG5, nA5, nC6, nEb6, nE6, nD6, nC6, nA6
+	dc.b	nG6, nE6, nC6
 	smpsSetvoice        $00
 	dc.b	nE4, $48, nE4, $06, nA4, $04, nRst, $08, nE4, $42, nD4, $05
 	dc.b	nRst, $07, nC4, $05, nRst, $07, nB3, $05, nRst, $07, nC4, $12
@@ -178,10 +171,8 @@ Snd_FBZ1_Jump00:
 	dc.b	nE5, $7F, smpsNoAttack, nE5, $05, nRst, $30
 	smpsJump            Snd_FBZ1_Jump00
 	
-
 ; DAC Data
 Snd_FBZ1_DAC:
-	smpsPan             panCenter, $00
 	dc.b	dKickS3, $06, dKickS3, dKickS3, dKickS3
 
 Snd_FBZ1_Loop00:
@@ -207,7 +198,6 @@ Snd_FBZ1_Loop03:
 	dc.b	dKickS3, $0C, dSnareS3, dSnareS3, dSnareS3, $06, dSnareS3, dSnareS3, $30
 	smpsJump            Snd_FBZ1_Loop00
 	
-
 ; PSG1 Data
 Snd_FBZ1_PSG1:
 	smpsStop

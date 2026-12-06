@@ -48,83 +48,6 @@ Snd_S3_Knux_FM1:
 	dc.b	nE3, $13, nRst, $05
 	smpsJump            Snd_S3_Knux_FM1
 
-; Unused track data.
-; This is leftover from the miniboss theme, which this song is a stripped-down version of.
-Snd_S3_Knux_Loop01: ; Snd_S3_Miniboss_Loop01
-	smpsLoop	$00, $02, Snd_S3_Knux_Loop01
-	smpsJump	Snd_S3_Knux_FM1
-
-;Snd_S3_Miniboss_Call05:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst, $07, nC1, $05, nRst, $0C, nC1, nRst, nC1, nRst
-	dc.b	$18
-	smpsReturn
-
-;Snd_S3_Miniboss_Call06:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst, $07, nC1, $05, nRst, $0C, nC1, nRst, $07, nC1
-	dc.b	$05, nC1, $0C, nRst, $18
-	smpsReturn
-
-;Snd_S3_Miniboss_Call07:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst, $18, nRst, $0C, nRst, nRst, nRst, nRst
-	smpsReturn
-
-;Snd_S3_Miniboss_Call08:
-	smpsFMvoice	$01
-	dc.b	nC1, $18, nRst, nC1, $03, nC1, nC1, nC1, nC1, nC1, nC1, nC1
-	dc.b	nC1, $18
-	smpsReturn
-
-;Snd_S3_Miniboss_Call09:
-	smpsFMvoice	$01
-	dc.b	nC1, $09, $03, nRst, $07, nC1, $05
-	smpsFMvoice	$02
-	dc.b	nE3, $0C
-	smpsFMvoice	$01
-	dc.b	nC1, nRst, nC1
-	smpsFMvoice	$02
-	dc.b	nE3, $18
-	smpsReturn
-
-;Snd_S3_Miniboss_Call0A:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst, $07, nC1, $05
-	smpsFMvoice	$02
-	dc.b	nE3, $0C
-	smpsFMvoice	$01
-	dc.b	nC1, nRst, $07, nRst, $05, nC1, $0C
-	smpsFMvoice	$02
-	dc.b	nE3, $13, nRst, $05
-	smpsReturn
-
-;Snd_S3_Miniboss_Call0B:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst
-	smpsFMvoice	$02
-	dc.b	nE3
-	smpsFMvoice	$01
-	dc.b	nC1, nC1, nC1
-	smpsFMvoice	$02
-	dc.b	nE3
-	smpsFMvoice	$01
-	dc.b	nC1, $05
-	smpsFMvoice	$02
-	dc.b	nRst, $07
-	smpsReturn
-
-;Snd_S3_Miniboss_Call0C:
-	smpsFMvoice	$01
-	dc.b	nC1, $0C, nRst, $07, nC1, $05
-	smpsFMvoice	$02
-	dc.b	nE3, $0C
-	smpsFMvoice	$01
-	dc.b	nC1, nRst, $07, nRst, $05, nC1, $0C
-	smpsFMvoice	$02
-	dc.b	nE3, $13, nE3, $05
-	smpsReturn
-
 ; FM2 Data
 Snd_S3_Knux_FM2:
 	smpsSetvoice        $00
@@ -148,7 +71,6 @@ Snd_S3_Knux_PSG3:
 
 ; DAC Data
 Snd_S3_Knux_DAC:
-	smpsPan             panCenter, $00
 	smpsCall            Snd_S3_Knux_Call00
 	smpsLoop            $00, $04, Snd_S3_Knux_DAC
 
