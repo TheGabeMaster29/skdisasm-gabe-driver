@@ -24,7 +24,7 @@ Snd_Results_DAC:
 
 ; FM1 Data
 Snd_Results_FM1:
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	dc.b	nG0, $05, nRst, $01, nG1, $05, nRst, $01, nG0, $05, nRst, $01
 	dc.b	nD1, $05, nRst, $07, nG1, $05, nRst, $01, nG0, $05, nRst, $07
 	dc.b	nA0, $05, nRst, $01, nA1, $05, nRst, $01, nA0, $05, nRst, $01
@@ -38,7 +38,7 @@ Snd_Results_FM1:
 ; FM2 Data
 Snd_Results_FM2:
 	smpsAlterNote       $03
-	smpsSetvoice        $08
+	smpsSetvoice        $05
 
 Snd_Results_Jump00:
 	dc.b	nD3, $06, nD3, nD3, nD3, $07, nRst, $05, nD3, $07, nRst, $05

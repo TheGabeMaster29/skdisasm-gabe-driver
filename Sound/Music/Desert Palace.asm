@@ -48,7 +48,7 @@ Snd_DPZ_DAC:
 
 ; FM1 Data
 Snd_DPZ_FM1:
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $04, nRst, $02, nC2, $04, nRst, $02, nA1, $04, nRst, $08
@@ -123,11 +123,11 @@ Snd_DPZ_FM1:
 ; FM2 Data
 Snd_DPZ_FM2:
 	smpsPan             panLeft, $00
-	smpsSetvoice        $0C
+	smpsSetvoice        $08
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_DPZ_Call00
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_DPZ_Call01
@@ -167,7 +167,7 @@ Snd_DPZ_Call01:
 	dc.b	nRst, $02, nC4, $0C, smpsNoAttack, $18, smpsNoAttack, $0A, nRst, $02, nD4, $04
 	dc.b	nRst, $02, nE4, $04, nRst, $02, nD4, $04, nRst, $08, nD4, $0C
 	dc.b	smpsNoAttack, $02, nRst, $0A, nG3, $0C, smpsNoAttack, $16, nRst, $02
-	smpsSetvoice        $0A
+	smpsSetvoice        $06
 	smpsAlterNote       $01
 	smpsModSet          $0A, $01, $03, $06
 	smpsAlterPitch      $F4
@@ -198,11 +198,11 @@ Snd_DPZ_FM3:
 
 Snd_DPZ_Jump00:
 	smpsPan             panRight, $00
-	smpsSetvoice        $0C
+	smpsSetvoice        $08
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_DPZ_Call00
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $02
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_DPZ_Call01
@@ -210,7 +210,7 @@ Snd_DPZ_Jump00:
 
 ; FM4 Data
 Snd_DPZ_FM4:
-	smpsSetvoice        $19
+	smpsSetvoice        $14
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $03, $06
 	dc.b	nC4, $10, nRst, $02, nC4, $04, nRst, $02, nRst, $06, nB3, $02
@@ -278,7 +278,7 @@ Snd_DPZ_FM4:
 
 ; FM5 Data
 Snd_DPZ_FM5:
-	smpsSetvoice        $1B
+	smpsSetvoice        $15
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	smpsAlterPitch      $F4
@@ -298,7 +298,7 @@ Snd_DPZ_FM5:
 	dc.b	nB5, $06, smpsNoAttack, $0A, nRst, $02, nA5, $0A, nRst, $02, nG5, $10
 	dc.b	nRst, $02, nE5, $06, smpsNoAttack, $0A, nRst, $02, nG5, $0A, nRst, $02
 	dc.b	nE5, $18, smpsNoAttack, $04, nRst, $02
-	smpsSetvoice        $19
+	smpsSetvoice        $14
 	smpsAlterNote       $FD
 	smpsModSet          $00, $01, $03, $06
 	smpsAlterPitch      $18

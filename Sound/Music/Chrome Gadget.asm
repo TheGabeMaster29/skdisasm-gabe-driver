@@ -89,7 +89,7 @@ Snd_CGZ_Loop04:
 
 ; FM1 Data
 Snd_CGZ_FM1:
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 
@@ -213,7 +213,7 @@ Snd_CGZ_Jump03:
 
 ; FM2 Data
 Snd_CGZ_FM2:
-	smpsSetvoice        $0C
+	smpsSetvoice        $08
 	smpsAlterNote       $02
 	smpsModSet          $0F, $01, $07, $07
 
@@ -286,7 +286,7 @@ Snd_CGZ_Jump02:
 ; FM3 Data
 Snd_CGZ_FM3:
 	dc.b	nRst, $08
-	smpsSetvoice        $0C
+	smpsSetvoice        $08
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $07, $07
 
@@ -296,7 +296,7 @@ Snd_CGZ_Jump06:
 ; FM4 Data
 Snd_CGZ_FM4:
 	smpsPan             panLeft, $00
-	smpsSetvoice        $0A
+	smpsSetvoice        $06
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $03, $06
 
@@ -361,7 +361,7 @@ Snd_CGZ_Jump01:
 	dc.b	nRst, $01, nF3, $0B, nRst, $01, nF3, $5F, nRst, $01, nE3, $2F
 	dc.b	nRst, $07, nE3, $05, nRst, $07, nC3, $05, nRst, $07, nE3, $05
 	dc.b	nRst, $01, nE3, $0B, nRst, $01
-	smpsSetvoice        $0A
+	smpsSetvoice        $06
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $03, $06
 	smpsJump            Snd_CGZ_Jump01
@@ -369,7 +369,7 @@ Snd_CGZ_Jump01:
 ; FM5 Data
 Snd_CGZ_FM5:
 	smpsPan             panRight, $00
-	smpsSetvoice        $0A
+	smpsSetvoice        $06
 	smpsAlterNote       $FE
 	smpsModSet          $0A, $01, $03, $06
 

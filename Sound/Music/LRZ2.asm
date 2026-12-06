@@ -182,7 +182,7 @@ Snd_LRZ2_Jump00:
 ; FM1 Data
 Snd_LRZ2_FM1:
 	smpsPan             panRight, $00
-	smpsSetvoice        $04
+	smpsSetvoice        $03
 	smpsAlterNote       $05
 	smpsModSet          $0A, $01, $06, $06
 
@@ -211,13 +211,13 @@ Snd_LRZ2_Jump05:
 
 ; FM2 Data
 Snd_LRZ2_FM2:
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nF2, $48, nCs2, nEb2, nC2
 
 Snd_LRZ2_Jump04:
-	smpsSetvoice        $0B
+	smpsSetvoice        $07
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	smpsFMAlterVol      $08
@@ -227,7 +227,7 @@ Snd_LRZ2_Jump04:
 	dc.b	nA2, nD3, nA2, nE3, nA2, nG3, nD3, nA3, nC4, nG3, nD3, nE3
 	dc.b	nG3, nG2, nA2, nC3, nA2, nD3, nA2, nE3, nA2, nG3, nD3, nA3
 	dc.b	nE3
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	smpsFMAlterVol      $F8
@@ -239,7 +239,7 @@ Snd_LRZ2_Jump04:
 	dc.b	$02, nF2, nRst, $04, nF3, $48, nRst, $06, nF2, $0A, nRst, $02
 	dc.b	nF2, nRst, $04, nF2, $48, nRst, $06, nF2, $0A, nRst, $02, nF2
 	dc.b	nRst, $04, nF3, $30
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	smpsFMAlterVol      $FC
@@ -262,7 +262,7 @@ Snd_LRZ2_Jump04:
 Snd_LRZ2_FM3:
 	dc.b	nRst, $07
 	smpsPan             panLeft, $00
-	smpsSetvoice        $1F
+	smpsSetvoice        $18
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsJump            Snd_LRZ2_Jump03
@@ -270,7 +270,7 @@ Snd_LRZ2_FM3:
 ; FM4 Data
 Snd_LRZ2_FM4:
 	smpsAlterNote       $01
-	smpsSetvoice        $0B
+	smpsSetvoice        $07
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	dc.b	nF4, $06, nG4, $06, nF4, $06, nG4, $06, nF4, $06, nG4, $06
@@ -343,7 +343,7 @@ Snd_LRZ2_Jump02:
 Snd_LRZ2_FM5:
 	smpsPan             panRight, $00
 	smpsAlterNote       $FF
-	smpsSetvoice        $08
+	smpsSetvoice        $05
 	smpsAlterNote       $FF
 	smpsModSet          $0F, $01, $06, $06
 	dc.b	nC3, $06, nF3, $06, nA3, $06, nC4, $06, nF4, $06, nA4, $06
@@ -356,7 +356,7 @@ Snd_LRZ2_FM5:
 	dc.b	nG4, $06, nE4, $06, nC4, $06, nG3, $06, nE3, $06, nC3, $06
 
 Snd_LRZ2_Jump01:
-	smpsSetvoice        $0B
+	smpsSetvoice        $07
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	dc.b	nA4, $06, nA5, $06, nRst, $06, nA4, $06, nRst, $06, nA4, $06
@@ -365,7 +365,7 @@ Snd_LRZ2_Jump01:
 	dc.b	nRst, $06, nA4, $06, nRst, $06, nA4, $06, nA5, $06, nA4, $06
 	dc.b	nRst, $06, nE5, $06, nA4, $06, nD5, $06, nA4, $06, nG4, $06
 	dc.b	nE5, $06, nG5, $06
-	smpsSetvoice        $08
+	smpsSetvoice        $05
 	smpsAlterNote       $FF
 	smpsModSet          $0F, $01, $06, $06
 	dc.b	nA4, $04, nRst, $08, nC5, $04, nRst, $02, nA4, $04, nRst, $02

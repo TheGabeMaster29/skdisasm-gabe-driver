@@ -36,7 +36,7 @@ Snd_S3_Continue_Jump00:
 
 ; FM1 Data
 Snd_S3_Continue_FM1:
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsAlterNote       $01
@@ -60,7 +60,7 @@ Snd_S3_Continue_Jump04:
 
 ; FM2 Data
 Snd_S3_Continue_FM2:
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $0B, nRst, $01, nFs1, $07, nRst, $01, nG1, $03, nRst, $09
@@ -85,7 +85,7 @@ Snd_S3_Continue_Jump03:
 
 ; FM3 Data
 Snd_S3_Continue_FM3:
-	smpsSetvoice        $08
+	smpsSetvoice        $05
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsAlterNote       $FF
@@ -96,7 +96,7 @@ Snd_S3_Continue_FM3:
 
 ; FM4 Data
 Snd_S3_Continue_FM4:
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $01
 	smpsModSet          $0A, $01, $03, $06
 	dc.b	nRst, $2C, nG3, $03, nRst, $01
@@ -113,7 +113,7 @@ Snd_S3_Continue_Jump02:
 
 ; FM5 Data
 Snd_S3_Continue_FM5:
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $03, $06
 	dc.b	nRst, $2C, nC4, $03, nRst, $01

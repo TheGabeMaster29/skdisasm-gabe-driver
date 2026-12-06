@@ -69,191 +69,191 @@ Snd_AIZ2_Loop01:
 
 ; FM1 Data
 Snd_AIZ2_FM1:
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nC1, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nBb0, $03, nRst, nA0, $0C, nBb0, nG0, nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nF0, $06, nRst
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nG0, $06
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nG1, $0C
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nBb0, $03, nRst, nA0, $0C, nBb0, nG0, nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nF0, $06, nRst
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nG0, $06
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nG1, $0C
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nBb0, $03, nRst, nA0, $0C, nBb0, nG0, nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nF0, $06, nRst
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nG0, $06
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nG1, $0C
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nC1
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nC2, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nA0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nA1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nBb0, $0C, nBb0, $03, nRst, nA0, $0C, nBb0, nG0, nF0, $06
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $03, nRst, $09
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nF0, $0C
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nF1, $03, nRst
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nG0, $0C, nRst, $06
-	smpsSetvoice        $14
+	smpsSetvoice        $0F
 	smpsAlterNote       $00
 	smpsModSet          $02, $01, $01, $02
 	dc.b	nG1
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $03, $01, $02, $05
 	dc.b	nF1, nEb1, nF1, nEb1, nD1, nBb0, nC1, $18, nEb1, $12, nF1, $0C
@@ -293,75 +293,75 @@ Snd_AIZ2_FM1:
 ; FM2 Data
 Snd_AIZ2_FM2:
 	dc.b	nRst, $0C
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nG3, $06, nRst, $0C, nA3, $06, nRst, $0C, nBb3, $06, nRst, $36
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nC4, $06, nRst, $12, nD3, $06, nC3, $06, nRst, $30
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nBb3, $06, nRst, $0C, nA3, $06, nRst, $0C, nG3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nRst, $30, nF3, $06, nA3, $06, nF4, $06, nEb4, $1D, nRst, $01
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nG3, $06, nRst, $0C, nA3, $06, nRst, $0C, nBb3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nRst, $0C, nC4, $06, nRst, $12, nD3, $06, nC3, $06, nRst, $30
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nBb3, $06, nRst, $0C, nA3, $06, nRst, $0C, nG3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nA3, $06, nRst, $0C, nA3, $06, nRst, $0C, nB3, $17, nRst, $01
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nG2, $3B, nRst, $3D
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nC3, $3B, nRst, $3D
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nG2, $3B, nRst, $31
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nRst, $0C, nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B
 	dc.b	nRst, $01, nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nC3, $3B
 	dc.b	nRst, $01
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -384,13 +384,13 @@ Snd_AIZ2_FM2:
 	dc.b	nA3, $05, nRst, $0D, nBb3, $05, nRst, $19, nC3, $05, nRst, $01
 	dc.b	nG3, $05, nRst, $01, nC4, $05, nRst, $01, nBb3, $05, nRst, $07
 	dc.b	nBb3, $05, nRst, $07, nA3, $05, nRst, $07
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nA3, $06, nBb3, $06, nC4, $06, nEb4, $06, nD4, $06, nBb3, $06
 	dc.b	nC4, $06
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $03
 	smpsModSet          $00, $01, $06, $06
 	smpsPan             panRight, $00
@@ -456,76 +456,76 @@ Snd_AIZ2_Loop13:
 
 ; FM3 Data
 Snd_AIZ2_FM3:
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nRst, $0C, nEb3, $06, nRst, $0C, nF3, $06, nRst, $0C, nG3, $06
 	dc.b	nRst, $36
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nG3, $06, nRst, $12, nF2, $06, nG2, $06, nRst, $30
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nRst, $0C, nG3, $06, nRst, $0C, nF3, $06, nRst, $0C, nEb3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nRst, $30, nD3, $06, nF3, $06, nD4, $06, nC4, $1D, nRst, $01
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nRst, $0C, nEb3, $06, nRst, $0C, nF3, $06, nRst, $0C, nG3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nRst, $0C, nG3, $06, nRst, $12, nF2, $06, nG2, $06, nRst, $30
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nRst, $0C, nG3, $06, nRst, $0C, nF3, $06, nRst, $0C, nEb3, $06
 	dc.b	nRst, $2A
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
 	dc.b	nF3, $06, nRst, $0C, nF3, $06, nRst, $0C, nG3, $17, nRst, $01
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nG2, $3B, nRst, $31
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B
 	dc.b	nRst, $01, nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nC3, $3B
 	dc.b	nRst, $3D
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nG2, $3B, nRst, $3D
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nEb2, $0B, nRst, $01, nG2, $0B, nRst, $01, nEb3, $0B, nRst, $01
 	dc.b	nD3, $05, nRst, $0D, nBb2, $05, nRst, $0D, nC3, $3B, nRst, $01
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -533,7 +533,7 @@ Snd_AIZ2_FM3:
 	dc.b	nD4, $06, nD4, $06, nD4, $06, nRst, $06, nEb4, $05, nRst, $01
 	dc.b	nD4, $1D, nRst, $0D, nG3, $0B, nRst, $01, nG3, $0B, nRst, $0D
 	dc.b	nF3, $05, nRst, $0D, nG3, $05, nRst, $19
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -541,7 +541,7 @@ Snd_AIZ2_FM3:
 	dc.b	nG4, $05, nRst, $07, nC5, $05, nRst, $07, nA4, $05, nRst, $01
 	dc.b	nBb4, $05, nRst, $07, nG4, $05, nRst, $1F, nG3, $0B, nRst, $01
 	dc.b	nG3, $0B, nRst, $0D, nF3, $05, nRst, $0D, nG3, $05, nRst, $19
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -549,7 +549,7 @@ Snd_AIZ2_FM3:
 	dc.b	nG4, $05, nRst, $07, nC5, $05, nRst, $07, nA4, $05, nRst, $01
 	dc.b	nBb4, $05, nRst, $07, nG4, $05, nRst, $1F, nG3, $0B, nRst, $01
 	dc.b	nG3, $0B, nRst, $0D, nF3, $05, nRst, $0D, nG3, $05, nRst, $19
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -559,7 +559,7 @@ Snd_AIZ2_FM3:
 	dc.b	nG3, $0B, nRst, $0D, nF3, $05, nRst, $0D, nG3, $05, nRst, $4F
 	dc.b	nF3, $06, nG3, $06, nA3, $06, nC4, $06, nBb3, $06, nG3, $06
 	dc.b	nA3, $06
-	smpsSetvoice        $12
+	smpsSetvoice        $0E
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
@@ -615,7 +615,7 @@ Snd_AIZ2_Loop0A:
 	dc.b	nF3, $05, nRst, $0D, nG3, $05, nRst, $0D, nAb3, $05, nRst, $2B
 	dc.b	nEb3, $05, nRst, $01, nF3, $05, nRst, $01, nG3, $05, nRst, $0D
 	dc.b	nAb3, $05, nRst, $0D, nBb3, $05, nRst, $07
-	smpsSetvoice        $10
+	smpsSetvoice        $0C
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
@@ -626,39 +626,39 @@ Snd_AIZ2_Loop0A:
 
 ; FM4 Data
 Snd_AIZ2_FM4:
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nG3, nRst, $06, nG3, $0C, nRst, $06, nG3, $0C, nRst
 	dc.b	$06, nG3, $0C, nRst, $06, nG3, $0C, nRst, $60
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nG3, nRst, $06, nG3, $0C, nRst, nA3, $03, nRst, $09
 	dc.b	nG3, $06, nRst, $0C, nF3
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nC4, $01, nRst, $05, nC4, $01, nRst, $05, nC5, $01, nRst, $05
 	dc.b	nC4, $01, nRst, $05, nBb4, $01, nRst, $05, nC4, $01, nRst, $05
 	dc.b	nBb4, $01, nRst, $05, nC5, $01, nRst, $35
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nG3, nRst, $06, nG3, $0C, nRst, $06, nG3, $0C, nRst
 	dc.b	$06, nG3, $0C, nRst, $06, nG3, $0C, nRst, $60
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, $0C, nG3, nRst, $06, nG3, $0C, nRst, nA3, $03, nRst, $09
 	dc.b	nG3, $06, nRst, $0C, nF3, nRst, $60
 	smpsFMAlterVol      $08
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
@@ -667,14 +667,14 @@ Snd_AIZ2_FM4:
 	dc.b	$0C, nRst, $06, nF3, $0C, nRst, $06, nF3, $0C, nRst, $06, nF3
 	dc.b	$0C, nRst, nEb3, nRst, $06, nEb3, $0C, nRst, $06, nF3, $0C, nRst
 	dc.b	$06, nF3, $0C, nRst, $06, nF3, $0C
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nRst, nA4, $05, nRst, $01, nBb4, $05, nRst, $07, nBb4, $02, nRst
 	dc.b	$04, nBb4, $02, nRst, $04, nBb4, $02, nRst, $04, nBb4, $02, nRst
 	dc.b	$0A, nC5, $05, nRst, $01, nBb4, $1D, nRst, $01
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panRight, $00
@@ -684,52 +684,52 @@ Snd_AIZ2_FM4:
 	dc.b	$0C, nRst, nEb3, nRst, $06, nEb3, $0C, nRst, $06, nF3, $0C, nRst
 	dc.b	$06, nF3, $0C, nRst, $06, nF3, $0C
 	smpsFMAlterVol      $F8
-	smpsSetvoice        $0F
+	smpsSetvoice        $0B
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	smpsCall            Snd_AIZ2_Call02
 	smpsCall            Snd_AIZ2_Call03
 	dc.b	nA4, $11, nRst, $01, nBb4, $11, nRst, $01, nC5, $23, nRst, $19
-	smpsSetvoice        $1E
+	smpsSetvoice        $17
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nEb3, $2F, nRst, $01, nC3, $2F, nRst, $01, nG3, $0F, nRst, $01
 	dc.b	nF3, $0F, nRst, $01, nEb3, $0F, nRst, $01, nD3, $0F, nRst, $01
 	dc.b	nEb3, $0F, nRst, $01, nF3, $0F, nRst, $01, nRst, $0C
-	smpsSetvoice        $1E
+	smpsSetvoice        $17
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nG3, nBb3, $0B, nRst, $01, nEb4, $0B, nRst, $01, nD4, $05, nRst
 	dc.b	$0D, nBb3, $05, nRst, $0D, nC4, $05, nRst, $07, nG3, $2F, nRst
 	dc.b	$01
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nBb3, $05, nRst, $0D, nAb3, $05, nRst, $0D, nG3, $05, nRst, $07
-	smpsSetvoice        $1E
+	smpsSetvoice        $17
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nEb3, $2F, nRst, $01, nC3, $2F, nRst, $01, nG3, $0F, nRst, $01
 	dc.b	nF3, $0F, nRst, $01, nEb3, $0F, nRst, $01, nD3, $0F, nRst, $01
 	dc.b	nEb3, $0F, nRst, $01, nF3, $0F, nRst, $01, nG3, $0C
-	smpsSetvoice        $1E
+	smpsSetvoice        $17
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nG3, nBb3, $0B, nRst, $01, nEb4, $0B, nRst, $01, nD4, $05, nRst
 	dc.b	$0D, nBb3, $05, nRst, $0D, nC4, $05, nRst, $07, nG3, $2F, nRst
 	dc.b	$01
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nBb3, $05, nRst, $0D, nAb3, $05, nRst, $0D, nG3, $05, nRst, $07
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $03
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00
@@ -763,38 +763,38 @@ Snd_AIZ2_Call03:
 
 ; FM5 Data
 Snd_AIZ2_FM5:
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nC3, $0C, nBb3, nC3, $06, nBb3, $0C, nC3, $06, nBb3, $0C, nC3
 	dc.b	$06, nBb3, $0C, nC3, $06, nBb3, $60, $0C
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nC3, nBb3, nC3, $06, nBb3, $0C, nC3, nC4, $06, nC3, nBb3, $0C
 	dc.b	nC3, $06, nA3, $0C
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	nC4, $03, nRst, nC4, nRst, nC5, nRst, nC4, nRst, nBb4, nRst, nC4
 	dc.b	nRst, nBb4, nRst, nC5, $03, nRst, $33
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nC3, $0C, nBb3, nC3, $06, nBb3, $0C, nC3, $06, nBb3, $0C, nC3
 	dc.b	$06, nBb3, $0C, nC3, $06, nBb3, $60, $0C
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
 	dc.b	nC3, nBb3, nC3, $06, nBb3, $0C, nC3, nC4, $06, nC3, nBb3, $0C
 	dc.b	nC3, $06, nA3, $60, $0C
 	smpsFMAlterVol      $08
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
@@ -803,13 +803,13 @@ Snd_AIZ2_FM5:
 	dc.b	nC3, $06, nA3, $0C, nC3, $06, nA3, $0C, nC3, $06, nA3, $0C
 	dc.b	nC3, nG3, nC3, $06, nG3, $0C, nC3, $06, nA3, $0C, nC3, $06
 	dc.b	nA3, $0C, nC3, $06, nA3, $0C
-	smpsSetvoice        $17
+	smpsSetvoice        $12
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	dc.b	smpsNoAttack, $0C, nD4, $06, nEb4, $0C, nEb4, $03, nRst, nEb4, nRst, nEb4
 	dc.b	nRst, nEb4, $03, nRst, $09, nF4, $03, nRst, $03, nEb4, $1E
-	smpsSetvoice        $16
+	smpsSetvoice        $11
 	smpsAlterNote       $02
 	smpsModSet          $0A, $01, $06, $06
 	smpsPan             panLeft, $00
@@ -819,14 +819,14 @@ Snd_AIZ2_FM5:
 	dc.b	$0C, nC3, nG3, nC3, $06, nG3, $0C, nC3, $06, nA3, $0C, nC3
 	dc.b	$06, nA3, $0C, nC3, $06, nC3, $0C
 	smpsFMAlterVol      $F8
-	smpsSetvoice        $0F
+	smpsSetvoice        $0B
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
 	smpsCall            Snd_AIZ2_Call02
 	smpsCall            Snd_AIZ2_Call03
 	smpsAlterPitch      $F4
-	smpsSetvoice        $1E
+	smpsSetvoice        $17
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panRight, $00
@@ -837,7 +837,7 @@ Snd_AIZ2_FM5:
 	dc.b	nC5, nD5, $0C, nEb5, $24, nD5, $06, nEb5, nF5, $24, nEb5, $06
 	dc.b	nF5, nRst, $60, nF5, $60
 	smpsAlterPitch      $0C
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FD
 	smpsModSet          $0F, $01, $06, $06
 	smpsPan             panCenter, $00

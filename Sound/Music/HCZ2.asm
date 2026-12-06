@@ -73,15 +73,15 @@ Snd_HCZ2_Call01:
 
 ; FM1 Data
 Snd_HCZ2_FM1:
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call02
-	smpsSetvoice        $0E
+	smpsSetvoice        $0A
 	smpsAlterNote       $01
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call03
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $FE
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call04
@@ -154,7 +154,7 @@ Snd_HCZ2_Call04:
 
 ; FM2 Data
 Snd_HCZ2_FM2:
-	smpsSetvoice        $15
+	smpsSetvoice        $10
 	smpsAlterNote       $00
 	smpsModSet          $0F, $01, $06, $06
 	dc.b	nC1, $0A, nRst, $02, nEb1, nRst, $04, nC1, $10, nRst, $02, nEb1
@@ -227,15 +227,15 @@ Snd_HCZ2_FM3:
 	dc.b	nRst, $07
 
 Snd_HCZ2_Jump00:
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $02
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call02
-	smpsSetvoice        $0E
+	smpsSetvoice        $0A
 	smpsAlterNote       $FF
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call03
-	smpsSetvoice        $03
+	smpsSetvoice        $02
 	smpsAlterNote       $02
 	smpsModSet          $0F, $01, $06, $06
 	smpsCall            Snd_HCZ2_Call04
@@ -243,7 +243,7 @@ Snd_HCZ2_Jump00:
 
 ; FM4 Data
 Snd_HCZ2_FM4:
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $01
 	smpsModSet          $0A, $01, $03, $06
 	dc.b	nF3, $04, nRst, $08, nF3, $04, nRst, $0E, nF3, $04, nRst, $02
@@ -325,7 +325,7 @@ Snd_HCZ2_FM4:
 
 ; FM5 Data
 Snd_HCZ2_FM5:
-	smpsSetvoice        $06
+	smpsSetvoice        $04
 	smpsAlterNote       $FF
 	smpsModSet          $0A, $01, $03, $06
 	dc.b	nBb2, $04, nRst, $08, nBb2, $04, nRst, $0E, nBb2, $04, nRst, $02
