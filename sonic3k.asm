@@ -8022,9 +8022,12 @@ loc_663A:
 		move.w	d0,(_unkFF7E).w
 
 loc_665A:
-		move.w	#$40-1,(Palette_fade_info).w
+		; Same window as campaign: palette line 0 stays put, so the 2P title
+		; card (and the players) are not darkened or flashed by the level fade.
+		move.w	#$2030-1,(Palette_fade_info).w
 		jsr	(Pal_FillBlack).l
 		move.w	#$16,(Palette_fade_timer).w
+		move.w	#$16,(Dynamic_object_RAM+(object_size*5)+objoff_2E).w
 		move.w	#0,(_unkFF7C).w
 		bclr	#7,(Game_mode).w
 
