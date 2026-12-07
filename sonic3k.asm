@@ -103450,31 +103450,16 @@ loc_4ED26:
 ; ---------------------------------------------------------------------------
 
 Refresh_PlaneFull_Competition:
-		bsr.s	Refresh_PlaneFull_WaitVBlank
+		move.b	#VInt_ID_C,(V_int_routine).w
+		jsr	(Wait_VSync).l			; V-int uploads P1 and arms the P2 H-int
+		move	#$2700,sr
 		movem.l	d0-d2/d6/a0,-(sp)
 		jsr	Setup_TileRowDraw_Competition(pc)
 		jsr	VInt_DrawLevel_Competition(pc)
 		movem.l	(sp)+,d0-d2/d6/a0
-		move	#$2300,sr			; let H-int swap P2 sprites before the next row
+		move	#$2300,sr			; one row fits before line $6B, so H-int still swaps P2
 		addi.w	#$10,d0
 		dbf	d2,Refresh_PlaneFull_Competition
-		rts
-; ---------------------------------------------------------------------------
-; One row per VBlank. Writing the whole plane in active display lands on
-; whichever half of the 2P split is being scanned, which flickers that screen.
-
-Refresh_PlaneFull_WaitVBlank:
-		move	#$2700,sr
-
-.waitOff:
-		move.w	(VDP_control_port).l,d4
-		andi.w	#8,d4
-		bne.s	.waitOff
-
-.waitOn:
-		move.w	(VDP_control_port).l,d4
-		andi.w	#8,d4
-		beq.s	.waitOn
 		rts
 ; ---------------------------------------------------------------------------
 
