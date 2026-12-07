@@ -274,24 +274,19 @@ SRAM_SKgame_backup	ds.w SRAM_SKgame_size	; $54 bytes
 ; Driver options. Odd bytes only, outside the retail save blocks.
 ; The sound test id is not stored here. movep.w writes two odd bytes
 ; two addresses apart, so each field is two words of address space.
-; Driver / Game Options block. Retail competition/S3/S&K blocks above stay put
-; for OG cross-load of story progress. This block may grow past the retail
-; FeRAM window ($2003FF) for flash carts / emulators; those expanded fields
-; may not persist on stock retail carts.
-SongKit_Count = 29			; 24 campaign + 5 2P level themes
+; Isolation tip: master FeRAM-window layout for title open parity.
 SRAM_driver_magic	ds.w 2			; $534F once the block has been written
-SRAM_driver_kit		ds.w 2			; legacy single kit; migrates into Song_Kit_Table
+SRAM_driver_kit		ds.w 2			; low byte is the drum kit id
 			ds.w 2			; unused. Was the spindash charge slot.
+						; Left in place so the later fields stay put.
 SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
-SRAM_driver_uvb		ds.w 2			; UVB option (kept for soft-compat; no menu row)
-SRAM_driver_chen0	ds.w 2			; bits: 0 DAC, 1-5 FM1-5, 7 PSG1
-SRAM_driver_chen1	ds.w 2			; bits: 0 PSG2, 1 PSG3
-SRAM_song_kits		ds.w SongKit_Count*2	; one movep.w slot per song kit (low byte)
+SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
+	ds.w 3	; unused
 SRAM_end	=		*
-	if SRAM_end<=$2003FF
-		fatal "SRAM_end should extend past retail FeRAM for Game Options fields"
+	if SRAM_end<>$2003FF
+		fatal "SRAM_end moved; the driver-option words must stay inside the old unused tail"
 	endif
 	dephase
 
@@ -374,14 +369,7 @@ Save_pointer :=			*		; S3 uses a different address
 				ds.l 1			; pointer to the active save slot in 1 player mode
 			ds.w 1				; unused
 Emerald_flicker_flag		ds.w 1			; controls the emerald flicker in save screen and special stage results.
-; Game Options working RAM (was unused pad). Soft-reset clears this region
-; with the surrounding block; kits are restored from SRAM on load.
-Game_options_page		ds.b 1			; which Game Options sub-page is open
-Game_options_index		ds.b 1			; campaign/2P level index
-Game_options_remembered_act	ds.b 1			; shared SSZ/DDZ act memory (1 or 2)
-			ds.b 1				; unused (align)
-Song_Kit_Table			ds.b SongKit_Count	; per-song kits (campaign then 2P)
-			ds.b ($44-(4+SongKit_Count))	; remainder of the old unused pad
+			ds.b $44			; unused (Game Options RAM restored with redesign)
 Saved_data :=			*		; S3 uses a different address
 				ds.b $54		; saved data from 1 player mode
 Ring_status_table		ds.b $400		; 1 word per ring

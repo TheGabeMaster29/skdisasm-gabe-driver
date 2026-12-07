@@ -128,47 +128,35 @@ UpdateMusic:
 	beq.s	.no_early_tempo
 	bsr.w	TempoWait
 .no_early_tempo:
+	; Match master UpdateMusic control flow. Per-channel Game Options
+	; enables are not gated here on this isolation tip (FM6 still checked
+	; in Sound_PlayBGM / FMNoteOn via v_smps_ch_enable+6).
 	lea	SMPS_RAM.v_music_dac_track(a6),a5
-	lea	SMPS_RAM.v_smps_ch_enable(a6),a3	; channel enable table
 	tst.b	SMPS_Track.PlaybackControl(a5)		; Is DAC track playing?
 	bpl.s	.dacdone				; Branch if not
-	tst.b	(a3)					; DAC enable
-	beq.s	.dacdone
 	bsr.s	DACUpdateTrack
 ; loc_71BD4:
 .dacdone:
 	moveq	#SMPS_MUSIC_FM_TRACK_COUNT-1,d7	; 6 FM tracks
-	moveq	#1,d3				; enable index for FM1
 ; loc_71BDA:
 .bgmfmloop:
 	lea	SMPS_Track.len(a5),a5
 	tst.b	SMPS_Track.PlaybackControl(a5)		; Is track playing?
 	bpl.s	.bgmfmnext				; Branch if not
-	tst.b	(a3,d3.w)				; FM enable
-	beq.s	.bgmfmnext
-	movem.l	d3/a3,-(sp)
 	bsr.w	FMUpdateTrack
-	movem.l	(sp)+,d3/a3
 ; loc_71BE6:
 .bgmfmnext:
-	addq.w	#1,d3
 	dbf	d7,.bgmfmloop
 
 	moveq	#SMPS_MUSIC_PSG_TRACK_COUNT-1,d7	; 3 PSG tracks
-	moveq	#7,d3				; enable index for PSG1
 ; loc_71BEC:
 .bgmpsgloop:
 	lea	SMPS_Track.len(a5),a5
 	tst.b	SMPS_Track.PlaybackControl(a5)	; Is track playing?
 	bpl.s	.bgmpsgnext			; Branch if not
-	tst.b	(a3,d3.w)			; PSG enable
-	beq.s	.bgmpsgnext
-	movem.l	d3/a3,-(sp)
 	bsr.w	PSGUpdateTrack
-	movem.l	(sp)+,d3/a3
 ; loc_71BF8:
 .bgmpsgnext:
-	addq.w	#1,d3
 	dbf	d7,.bgmpsgloop
 
     if SMPS_EnablePWM

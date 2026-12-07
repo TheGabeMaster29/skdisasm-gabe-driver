@@ -15813,7 +15813,7 @@ DriverOptions_Load:
 		lea	(SRAM_driver_magic).l,a0
 		movep.w	0(a0),d0
 		cmpi.w	#$534F,d0
-		bne.w	.close
+		bne.s	.close
 		lea	(SRAM_driver_kit).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#DACKit__Last,d0
@@ -15845,69 +15845,8 @@ DriverOptions_Load:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.chen
+		bhi.s	.close
 		move.b	d0,(UVB_Setting).w
-
-.chen:
-		lea	(SRAM_driver_chen0).l,a0
-		movep.w	0(a0),d0
-		lea	(SRAM_driver_chen1).l,a1
-		movep.w	0(a1),d1
-		; Unwritten chen slots read as 0. Treat both-zero as "keep
-		; live defaults" so an older save cannot mute every channel.
-		move.w	d0,d2
-		or.w	d1,d2
-		beq.s	.kits
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
-		; bits 0 DAC, 1-5 FM1-5, 7 PSG1
-		move.w	d0,d3
-		moveq	#0,d1
-		btst	#0,d3
-		sne	d1
-		andi.b	#1,d1
-		move.b	d1,(a1)			; DAC
-		moveq	#1,d2
-.fmbit:
-		moveq	#0,d1
-		btst	d2,d3
-		sne	d1
-		andi.b	#1,d1
-		move.b	d1,(a1,d2.w)		; FM1-5 at 1-5
-		addq.w	#1,d2
-		cmpi.w	#6,d2
-		blo.s	.fmbit
-		moveq	#0,d1
-		btst	#7,d3
-		sne	d1
-		andi.b	#1,d1
-		move.b	d1,7(a1)			; PSG1
-		; d0 still holds chen1 from above? reload
-		lea	(SRAM_driver_chen1).l,a0
-		movep.w	0(a0),d0
-		moveq	#0,d1
-		btst	#0,d0
-		sne	d1
-		andi.b	#1,d1
-		move.b	d1,8(a1)			; PSG2
-		moveq	#0,d1
-		btst	#1,d0
-		sne	d1
-		andi.b	#1,d1
-		move.b	d1,9(a1)			; PSG3
-
-.kits:
-		lea	(SRAM_song_kits).l,a0
-		lea	(Song_Kit_Table).w,a1
-		moveq	#SongKit_Count-1,d2
-.kitloop:
-		movep.w	0(a0),d0
-		cmpi.b	#DACKit__Last,d0
-		bhi.s	.skipkit
-		move.b	d0,(a1)
-.skipkit:
-		addq.w	#1,a1
-		addq.w	#4,a0			; next movep.w slot (ds.w 2)
-		dbf	d2,.kitloop
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -15949,48 +15888,6 @@ DriverOptions_Save:
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	d0,0(a0)
-		; Pack channel enables (except FM6, stored above)
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
-		moveq	#0,d0
-		tst.b	(a1)
-		beq.s	.nodac
-		bset	#0,d0
-.nodac:
-		moveq	#1,d2
-.fmset:
-		tst.b	(a1,d2.w)
-		beq.s	.fmnext
-		bset	d2,d0
-.fmnext:
-		addq.w	#1,d2
-		cmpi.w	#6,d2
-		blo.s	.fmset
-		tst.b	7(a1)
-		beq.s	.nopsg1
-		bset	#7,d0
-.nopsg1:
-		lea	(SRAM_driver_chen0).l,a0
-		movep.w	d0,0(a0)
-		moveq	#0,d0
-		tst.b	8(a1)
-		beq.s	.nopsg2
-		bset	#0,d0
-.nopsg2:
-		tst.b	9(a1)
-		beq.s	.nopsg3
-		bset	#1,d0
-.nopsg3:
-		lea	(SRAM_driver_chen1).l,a0
-		movep.w	d0,0(a0)
-		lea	(SRAM_song_kits).l,a0
-		lea	(Song_Kit_Table).w,a1
-		moveq	#SongKit_Count-1,d2
-.kitsave:
-		moveq	#0,d0
-		move.b	(a1)+,d0
-		movep.w	d0,0(a0)
-		addq.w	#4,a0
-		dbf	d2,.kitsave
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts
