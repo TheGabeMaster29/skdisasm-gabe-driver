@@ -6,7 +6,10 @@
 ; fades. Sub-pages swap Plane A in place only.
 ;
 ; Pages: Home, Music, Sound Driver, Campaign / 2P pickers, Common Theme shell.
-; Lasting channel enables + per-song kits; no Global kit; no UVB row.
+; No top-center page titles. Back sits one option slot under the last real
+; row (master Sound Options spacing). This pass: Sound Driver keeps Enable
+; FM6 + No Attack + Delay First Frame only — no FM1–5 / DAC / PSG1–3 rows.
+; Per-song kits; no Global kit; no UVB row.
 ; ---------------------------------------------------------------------------
 
 GOPage_Home = 0
@@ -31,15 +34,12 @@ GOMusic_Test = 3
 GOMusic_Back = 4
 GOMusic_Rows = 5
 
-GODriver_FM1 = 0
-GODriver_FM6 = 5
-GODriver_DAC = 6
-GODriver_PSG1 = 7
-GODriver_NoAttack = 10
-GODriver_Delay = 11
-GODriver_Test = 12
-GODriver_Back = 13
-GODriver_Rows = 14
+GODriver_FM6 = 0
+GODriver_NoAttack = 1
+GODriver_Delay = 2
+GODriver_Test = 3
+GODriver_Back = 4
+GODriver_Rows = 5
 
 GOFocus_Picker = 0
 GOFocus_Version = 1
@@ -55,7 +55,6 @@ SoundOpt_LabelCol = 10
 SoundOpt_ValueCol = 28
 SoundOpt_ValueWidth = 7
 SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_ValueWidth-SoundOpt_LabelCol
-SoundOpt_TitleRow = 2
 
 ; ---------------------------------------------------------------------------
 SoundOptions:
@@ -242,14 +241,6 @@ SoundOptions_BuildPlane:
 		dbf	d1,.clear
 
 		bsr.w	GameOptions_ClampPage
-		move.w	d0,d7
-		add.w	d0,d0
-		lea	(GameOptions_TitlePtrs).l,a0
-		movea.l	(a0,d0.w),a1
-		moveq	#SoundOpt_TitleRow,d4
-		bsr.w	GameOptions_WriteCentered
-
-		move.w	d7,d0
 		add.w	d0,d0
 		move.w	GameOptions_BuildJump(pc,d0.w),d0
 		jsr	GameOptions_BuildJump(pc,d0.w)
@@ -292,8 +283,9 @@ GameOptions_BuildDriver:
 		bra.w	GameOptions_WriteList
 
 GameOptions_BuildCommon:
+		; Non-selectable hint, then Back one slot below (master spacing).
 		lea	(GameOptions_CommonHint).l,a1
-		moveq	#10,d4
+		moveq	#8,d4
 		bsr.w	GameOptions_WriteCentered
 		lea	(GameOptions_BackOnly).l,a1
 		lea	(GameOptions_BackLine).l,a2
@@ -555,23 +547,16 @@ GameOptions_DriverAdjust:
 		beq.s	.done
 		moveq	#0,d0
 		move.b	(Sound_options_cursor).w,d0
+		cmpi.b	#GODriver_FM6,d0
+		beq.s	.fm6
 		cmpi.b	#GODriver_NoAttack,d0
 		beq.s	.noatk
 		cmpi.b	#GODriver_Delay,d0
 		beq.s	.delay
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
-		cmpi.b	#GODriver_DAC,d0
-		beq.s	.dac
-		cmpi.b	#GODriver_PSG1,d0
-		bhs.s	.toggle
-		addq.b	#1,d0
-		bra.s	.toggle
-.dac:
-		moveq	#0,d0
-.toggle:
-		andi.w	#$FF,d0
-		eori.b	#1,(a1,d0.w)
 .done:
+		rts
+.fm6:
+		eori.b	#1,(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w
 		rts
 .noatk:
 		eori.b	#1,(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w
@@ -879,34 +864,10 @@ SoundOptions_StampValues:
 		bra.w	GameOptions_Copy3
 
 .driver:
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a3
-		moveq	#0,d4
-.fm:
-		move.b	1(a3,d4.w),d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
 		andi.b	#1,d0
-		move.w	d4,d5
+		moveq	#GODriver_FM6,d5
 		bsr.w	GameOptions_StampOnOffDriver
-		addq.w	#1,d4
-		cmpi.w	#5,d4
-		blo.s	.fm
-		move.b	6(a3),d0
-		andi.b	#1,d0
-		moveq	#5,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		move.b	(a3),d0
-		andi.b	#1,d0
-		moveq	#6,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		moveq	#0,d4
-.psg:
-		move.b	7(a3,d4.w),d0
-		andi.b	#1,d0
-		move.w	d4,d5
-		addq.w	#7,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		addq.w	#1,d4
-		cmpi.w	#3,d4
-		blo.s	.psg
 		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
 		andi.b	#1,d0
 		moveq	#GODriver_NoAttack,d5
@@ -1025,7 +986,8 @@ SoundOptions_DrawAll:
 		dbf	d5,.row
 		rts
 .common:
-		moveq	#20,d4
+		move.b	(GameOptions_BackLine).l,d4
+		andi.w	#$FF,d4
 		bra.w	SoundOptions_DrawRow
 .picker:
 		lea	(GameOptions_PickerFocusRows).l,a2
@@ -1059,7 +1021,8 @@ SoundOptions_DrawSelected:
 		move.b	(a2,d1.w),d4
 		bra.w	SoundOptions_DrawRow
 .common:
-		moveq	#20,d4
+		move.b	(GameOptions_BackLine).l,d4
+		andi.w	#$FF,d4
 		bra.w	SoundOptions_DrawRow
 .picker:
 		moveq	#0,d0
@@ -1108,36 +1071,24 @@ GameOptions_LineTablePtrs:
 		dc.l	GameOptions_HomeLines
 		dc.l	GameOptions_MusicLines
 		dc.l	GameOptions_DriverLines
-GameOptions_TitlePtrs:
-		dc.l	GameOptions_TitleHome
-		dc.l	GameOptions_TitleMusic
-		dc.l	GameOptions_TitleDriver
-		dc.l	GameOptions_TitleCampaign
-		dc.l	GameOptions_TitleTwop
-		dc.l	GameOptions_TitleCommon
 
+; Master-style every-other-line list; Back is the next slot after the last real option.
 GameOptions_HomeLines:
-		dc.b	5,7,9,11,13,20
+		dc.b	8,10,12,14,16,18
 GameOptions_MusicLines:
-		dc.b	5,7,9,11,20
+		dc.b	8,10,12,14,16
 GameOptions_DriverLines:
-		dc.b	4,5,6,7,8,9,10,11,12,13,14,15,17,20
+		dc.b	8,10,12,14,16
 GameOptions_BackLine:
-		dc.b	20
+		dc.b	10
 GameOptions_PickerLines:
 		dc.b	12,14
 GameOptions_PickerBackLine:
-		dc.b	20
+		dc.b	16
 GameOptions_PickerFocusRows:
-		dc.b	8,12,14,20
+		dc.b	8,12,14,16
 		even
 
-GameOptions_TitleHome:		levselstr "GAME OPTIONS"
-GameOptions_TitleMusic:		levselstr "MUSIC OPTIONS"
-GameOptions_TitleDriver:	levselstr "SOUND DRIVER OPTIONS"
-GameOptions_TitleCampaign:	levselstr "CAMPAIGN MUSIC OPTIONS"
-GameOptions_TitleTwop:		levselstr "2P LEVEL MUSIC OPTIONS"
-GameOptions_TitleCommon:	levselstr "COMMON THEME OPTIONS"
 GameOptions_ChooseLabel:	levselstr "CHOOSE A LEVEL:"
 GameOptions_CommonHint:		levselstr "EMPTY SHELL"
 GameOptions_BackOnly:		levselstr "BACK"
@@ -1155,16 +1106,7 @@ GameOptions_MusicText:
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 GameOptions_DriverText:
-		levselstr "ENABLE FM1"
-		levselstr "ENABLE FM2"
-		levselstr "ENABLE FM3"
-		levselstr "ENABLE FM4"
-		levselstr "ENABLE FM5"
 		levselstr "ENABLE FM6"
-		levselstr "ENABLE DAC"
-		levselstr "ENABLE PSG1"
-		levselstr "ENABLE PSG2"
-		levselstr "ENABLE PSG3"
 		levselstr "Z80 NO ATTACK"
 		levselstr "DELAY FIRST FRAME"
 		levselstr "SOUND TEST"
