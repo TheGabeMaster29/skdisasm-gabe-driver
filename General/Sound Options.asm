@@ -2,7 +2,7 @@
 ; Game Options — one page on the stock Sound Options open/draw path.
 ; S3&K / Complete only.
 ;
-; Rows: Choose A Level: <name>, Version, Drum Kit (per shared picker index),
+; Rows: Music Event: <name>, Version, Drum Kit (per shared picker index),
 ;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
 ; Campaign + 2P share one picker. Kits: Song_Kit_Table ↔ FeRAM.
 ; ---------------------------------------------------------------------------
@@ -25,9 +25,9 @@ SoundOpt_DefaultNameLen = 7
 ; always reach VRAM (old ValueCol-based width clipped "ANGEL ISLAND 1").
 SoundOpt_RowWidth = 40-SoundOpt_LabelCol
 
-; "CHOOSE A LEVEL: " (16) + name must fit in RowWidth (36). LRZ2 uses the
+; "MUSIC EVENT: " (13) + name must fit in RowWidth (36). LRZ2 uses the
 ; short Name_LRZ2HP display string so prefix+name stay on one row.
-SoundOpt_LevelPrefixLen = 16
+SoundOpt_LevelPrefixLen = 13
 SoundOpt_NameFieldWidth = SoundOpt_RowWidth-SoundOpt_LevelPrefixLen
 
 GOCampaign_Count = 24
@@ -139,6 +139,10 @@ SoundOptions_Main:
 
 .checkb:
 		btst	#button_B,d0
+		beq.s	SoundOptions_Draw
+		; Music Event row: B = zone-step back (handled in LevelNav).
+		; Sound Test: B = −$10 (stock). Otherwise B leaves.
+		cmpi.b	#SoundOpt_Level,(Sound_options_cursor).w
 		beq.s	SoundOptions_Draw
 		cmpi.b	#SoundOpt_SoundTest,(Sound_options_cursor).w
 		beq.s	SoundOptions_Draw
@@ -268,7 +272,7 @@ SoundOptions_BuildPlane:
 		move.w	d0,(a3)+
 		dbf	d2,.writechar
 		dbf	d1,.writename
-		; Static "CHOOSE A LEVEL: " prefix — StampLevelName only touches the name field.
+		; Static "MUSIC EVENT: " prefix — StampLevelName only touches the name field.
 		moveq	#0,d0
 		move.b	(SoundOptions_Lines).l,d0
 		mulu.w	#40*2,d0
@@ -276,7 +280,7 @@ SoundOptions_BuildPlane:
 		lea	(RAM_start).l,a2
 		lea	(a2,d0.w),a2
 		lea	(SoundOpt_RowWidth*2)(a2),a4
-		lea	(SoundOptions_ChoosePrefix).l,a1
+		lea	(SoundOptions_MusicPrefix).l,a1
 		bsr.w	SoundOptions_WriteLevSel
 		; Version is stuck at DEFAULT — stamp once, never restamp per frame.
 		lea	(SoundOptions_DefaultName).l,a0
@@ -367,8 +371,8 @@ SoundOptions_Flip:
 		rts
 ; ---------------------------------------------------------------------------
 
-; Left/Right step shared list (no wrap). A zone-steps with Remember Act
-; (SSZ/DDZ/2P are one-act). C plays that entry.
+; Left/Right step shared list (no wrap). A/B zone-step with shared Remember
+; Act (SSZ/DDZ/2P are act 0 and keep the memory). C plays that entry.
 SoundOptions_LevelNav:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_left,d1
@@ -376,6 +380,7 @@ SoundOptions_LevelNav:
 		tst.b	(Game_options_level_index).w
 		beq.s	.right
 		subq.b	#1,(Game_options_level_index).w
+		bsr.w	SoundOptions_NoteAct
 .right:
 		btst	#button_right,d1
 		beq.s	.a
@@ -383,20 +388,42 @@ SoundOptions_LevelNav:
 		cmpi.b	#GOLevel_Count-1,d0
 		bhs.s	.a
 		addq.b	#1,(Game_options_level_index).w
+		bsr.w	SoundOptions_NoteAct
 .a:
+		; Reload pressed each face check — StepZone / NoteAct clobber d1.
+		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_A,d1
-		beq.s	.c
+		beq.s	.b
 		moveq	#1,d3
 		bsr.w	SoundOptions_StepZone
-		; B leave is handled in Main for non-SoundTest rows.
+.b:
+		move.b	(Ctrl_1_pressed).w,d1
+		btst	#button_B,d1
+		beq.s	.c
+		moveq	#-1,d3
+		bsr.w	SoundOptions_StepZone
 .c:
+		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_C,d1
 		beq.s	.done
 		bsr.w	SoundOptions_PlayLevelMusic
 .done:
 		rts
 
-; A steps zone forward using shared remembered act (SSZ/DDZ/2P act=0).
+; If the current entry is act 1/2, store it in the shared Remember Act.
+; Act 0 (SSZ/DDZ/2P) leaves the memory alone.
+SoundOptions_NoteAct:
+		moveq	#0,d0
+		move.b	(Game_options_level_index).w,d0
+		lea	(SoundOptions_LevelActs).l,a1
+		move.b	(a1,d0.w),d0
+		beq.s	.done
+		move.b	d0,(Game_options_remembered_act).w
+.done:
+		rts
+
+; d3 = +1 / −1. Jump to that zone, preferring remembered act; act-0 zones
+; keep the shared memory (SSZ/DDZ/2P).
 SoundOptions_StepZone:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
@@ -428,10 +455,7 @@ SoundOptions_StepZone:
 		move.w	d2,d0
 .got:
 		move.b	d0,(Game_options_level_index).w
-		lea	(SoundOptions_LevelActs).l,a1
-		move.b	(a1,d0.w),d5
-		beq.s	.done			; act 0 (SSZ/DDZ/2P): keep memory
-		move.b	d5,(Game_options_remembered_act).w
+		bra.w	SoundOptions_NoteAct
 .done:
 		rts
 
@@ -616,7 +640,7 @@ SoundOptions_StampValues:
 
 ; ---------------------------------------------------------------------------
 ; Level name field only — prefix stays static from BuildPlane so the
-; highlight does not white-flash the "CHOOSE A LEVEL: " label. Campaign
+; highlight does not white-flash the "MUSIC EVENT: " label. Campaign
 ; names from LevelSelectText; act digits $11/$12 (LEVELSELECT '1'/'2').
 ; Clears/pads the name field to the plane edge so leftover act digits die.
 SoundOptions_StampLevelName:
@@ -852,7 +876,7 @@ SoundOptions_DrawRow:
 SoundOptions_Lines:
 		dc.b	8,10,12,14,16,18,20,22
 		even
-; Static skeleton labels. Level row placeholder is replaced by ChoosePrefix
+; Static skeleton labels. Music row placeholder is replaced by MusicPrefix
 ; in BuildPlane; StampLevelName only restamps the name field after that.
 SoundOptions_Text:
 		levselstr " "
@@ -864,7 +888,7 @@ SoundOptions_Text:
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 
-SoundOptions_ChoosePrefix:	levselstr "CHOOSE A LEVEL: "
+SoundOptions_MusicPrefix:	levselstr "MUSIC EVENT: "
 
 ; 2P-only titles (not in LevelSelectText). Campaign uses LevelSelectText.
 Name_ALZ:	levselstr "AZURE LAKE"
