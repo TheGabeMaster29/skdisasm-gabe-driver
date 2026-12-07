@@ -532,9 +532,8 @@ SoundOptions_SoundTest:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_left,d1
 		beq.s	.right
+		; Byte wrap: *00* left → *FF* (do not clamp to 0).
 		subq.b	#1,d0
-		bcc.s	.right
-		moveq	#0,d0
 
 .right:
 		btst	#button_right,d1
