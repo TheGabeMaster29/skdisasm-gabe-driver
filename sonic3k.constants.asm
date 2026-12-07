@@ -274,17 +274,15 @@ SRAM_SKgame_backup	ds.w SRAM_SKgame_size	; $54 bytes
 ; Driver options. Odd bytes only, outside the retail save blocks.
 ; The sound test id is not stored here. movep.w writes two odd bytes
 ; two addresses apart, so each field is two words of address space.
-SRAM_driver_magic	ds.w 2			; $534F once the block has been written
-SRAM_driver_kit		ds.w 2			; legacy global kit slot (always saved as S3K)
-			ds.w 2			; unused. Was the spindash charge slot.
-						; Left in place so the later fields stay put.
+; No global drum-kit slot — kits are per-level in SRAM_driver_kits only.
+; Magic $534B ('SK') — blank / old $534F saves are ignored (layout changed).
+SRAM_driver_magic	ds.w 2			; $534B once the block has been written
 SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-; Per-level kits: one odd byte each. Starts in the old unused tail and
-; continues past retail FeRAM ($2003FF) for Fusion / flash carts. Retail
-; competition / S3 / S&K story blocks above are untouched.
+; Per-level kits: one odd byte each. Continues past retail FeRAM ($2003FF)
+; for Fusion / flash carts. Retail competition / S3 / S&K blocks untouched.
 SongKit_Count = 29			; 24 campaign + 5 2P (shared picker)
 SRAM_driver_kits	ds.w SongKit_Count
 SRAM_end	=		*

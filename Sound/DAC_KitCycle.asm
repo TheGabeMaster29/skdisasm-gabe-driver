@@ -10,9 +10,9 @@
 ; is not listed keeps the sample DAC_Remap.asm gave it. S1P is the
 ; exception: a drum missing there uses the S2 line instead.
 ;
-; The sound options menu stores the kit in DAC_DrumKit. DAC_ApplyKit runs
-; only when a new hit is sent. It does not write to the Z80, so the
-; sample already playing finishes on the old kit.
+; Live kit is DAC_DrumKit (per-song from Song_Kit_Table / audition).
+; DAC_ApplyKit runs only when a new hit is sent. It does not write to the
+; Z80, so the sample already playing finishes on the old kit.
 ;
 ; Kit ids are S3K, then S2, then S1P. The menu opens on S3K.
 ; Right walks S1P, then S2, then S3K. The on-screen names are

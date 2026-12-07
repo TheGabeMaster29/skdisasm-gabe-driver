@@ -15806,11 +15806,10 @@ locret_C260:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Read the driver options from the unused SRAM tail (+ expanded kit table).
-; A missing signature leaves the live RAM values alone. The sound test id
-; is not in this block. Legacy SRAM_driver_kit is never applied to
-; DAC_DrumKit (title stays on default S3K). Per-level kits load into
-; Song_Kit_Table only.
+; Read the driver options from the unused SRAM tail (+ per-level kit table).
+; A missing / old signature leaves the live RAM values alone. The sound test
+; id is not in this block. There is no global drum-kit field — kits load
+; into Song_Kit_Table only; title DAC stays default unless Apply_LevelSongKit.
 
 DriverOptions_Load:
 		move.w	sr,-(sp)
@@ -15818,9 +15817,8 @@ DriverOptions_Load:
 		move.b	#1,(SRAM_access_flag).l
 		lea	(SRAM_driver_magic).l,a0
 		movep.w	0(a0),d0
-		cmpi.w	#$534F,d0
+		cmpi.w	#$534B,d0			; 'SK' — per-level kits layout
 		bne.s	.close
-		; Skip SRAM_driver_kit → DAC_DrumKit.
 
 .flags:
 		lea	(SRAM_driver_noattack).l,a0
@@ -15851,7 +15849,6 @@ DriverOptions_Load:
 		move.b	d0,(UVB_Setting).w
 
 .kits:
-		; Odd bytes past the retail window → Song_Kit_Table.
 		lea	(SRAM_driver_kits).l,a0
 		lea	(Song_Kit_Table).w,a1
 		moveq	#SongKit_Count-1,d1
@@ -15876,20 +15873,15 @@ DriverOptions_Load:
 ; =============== S U B R O U T I N E =======================================
 
 ; Write live Game Options / driver fields. Does not touch Sound_test_sound.
-; Retail competition/S3/S&K blocks are untouched. Song_Kit_Table is written
-; to SRAM_driver_kits (extends past retail FeRAM for Fusion / flash carts).
-; Legacy kit slot is always DACKit_S3K — never a sticky title default.
+; Retail competition/S3/S&K blocks are untouched. Song_Kit_Table →
+; SRAM_driver_kits (past retail FeRAM for Fusion / flash carts).
 
 DriverOptions_Save:
 		move.w	sr,-(sp)
 		ori.w	#$0700,sr
 		move.b	#1,(SRAM_access_flag).l
 		lea	(SRAM_driver_magic).l,a0
-		move.w	#$534F,d0
-		movep.w	d0,0(a0)
-		moveq	#0,d0
-		move.b	#DACKit_S3K,d0
-		lea	(SRAM_driver_kit).l,a0
+		move.w	#$534B,d0			; 'SK'
 		movep.w	d0,0(a0)
 		moveq	#0,d0
 		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
