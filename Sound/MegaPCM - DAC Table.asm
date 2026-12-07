@@ -156,6 +156,8 @@ dacS1PVLowTimpani:	dcSample	TYPE_PCM, Timpani, 6178		; Very Low-Timpani (was 695
 	if SMPS_IncludeSegaPCM
 dacE0:	dcSample	TYPE_PCM, SegaPCM, 16000, FLAGS_SFX		; $E0	- Sega!
 	endif
+dacGoGadget:	dcSample	TYPE_PCM, GoGadget, 12279			; "Go! Gadget!"
+dacGoGadgetTail:	dcSample	TYPE_PCM, GoGadgetTail, 12279		; "-Gadget!"
 			dc.w -1						; end marker
 
 	; The menu is the only writer of the live kit. Without it, DAC_Remap
