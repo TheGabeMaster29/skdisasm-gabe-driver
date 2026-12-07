@@ -21,18 +21,17 @@ SoundOpt_Back = 7
 SoundOpt_Rows = 8
 
 ; Horizontally centered block (40-wide plane).
-SoundOpt_LabelCol = 6
+SoundOpt_LabelCol = 4
 SoundOpt_ValueCol = 28
 SoundOpt_DefaultNameLen = 7
-; Draw/highlight the full label→edge span. A shorter width (old ValueCol+7
-; math = 29) stopped before the trailing act digit of names like
-; "ANGEL ISLAND 1" (name starts after the 16-char prefix → digit at col 35),
-; so that tile stayed white and leftover digits never cleared in VRAM.
+; Highlight/draw from label through the right edge so act digits and clears
+; always reach VRAM (old ValueCol-based width clipped "ANGEL ISLAND 1").
 SoundOpt_RowWidth = 40-SoundOpt_LabelCol
 
-; "CHOOSE A LEVEL: " length including trailing space (name stamps after this).
+; "CHOOSE A LEVEL: " (16) + name must fit in RowWidth (36). Longest retail
+; title is shortened for display (see Name_LRZ2); field width caps the stamp.
 SoundOpt_LevelPrefixLen = 16
-SoundOpt_NameFieldWidth = 40-SoundOpt_LabelCol-SoundOpt_LevelPrefixLen
+SoundOpt_NameFieldWidth = SoundOpt_RowWidth-SoundOpt_LevelPrefixLen
 
 GOCampaign_Count = 24
 GOTwop_Count = 5
@@ -577,42 +576,56 @@ SoundOptions_StampValues:
 ; End of function SoundOptions_StampValues
 
 ; ---------------------------------------------------------------------------
-; Stamp only the level name after the static "CHOOSE A LEVEL: " prefix.
-; Does not rewrite the prefix (avoids highlight flicker). Does not clobber
-; the plane write pointer when resolving the name.
+; Rewrite the whole Choose A Level row every frame: clear RowWidth, stamp
+; "CHOOSE A LEVEL: " then the current name (LEVELSELECT tiles). Split
+; prefix/name stamps left leftovers and clipped act digits in VRAM.
+; a3 = row write cursor; CurrentName must not touch a3.
 SoundOptions_StampLevelName:
 		moveq	#0,d0
 		move.b	(SoundOptions_Lines).l,d0	; level row line
 		mulu.w	#40*2,d0
-		addi.w	#(SoundOpt_LabelCol+SoundOpt_LevelPrefixLen)*2,d0
-		lea	(RAM_start).l,a3
-		lea	(a3,d0.w),a3			; name start in plane buffer
-		; Clear the whole name field (same span DrawRow will push), so a
-		; shorter name never leaves a trailing act digit in VRAM.
-		moveq	#SoundOpt_NameFieldWidth,d5
-		move.w	d5,d1
-		subq.w	#1,d1
-		move.l	a3,a1
+		addi.w	#SoundOpt_LabelCol*2,d0
+		lea	(RAM_start).l,a1
+		lea	(a1,d0.w),a1
+		move.l	a1,a3				; row start
+		moveq	#SoundOpt_RowWidth-1,d1
 .clr:
 		clr.w	(a1)+
 		dbf	d1,.clr
-		bsr.w	SoundOptions_CurrentName		; a0 = levselstr; a3 preserved
+		; Prefix (length-prefixed levselstr).
+		lea	(SoundOptions_ChoosePrefix).l,a0
+		move.l	a3,a1
 		moveq	#0,d1
 		move.b	(a0)+,d1			; length-1
-		move.l	a3,a1
+		moveq	#SoundOpt_RowWidth,d5
+.pchar:
+		tst.w	d5
+		beq.s	.prefixdone
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		move.w	d0,(a1)+
+		subq.w	#1,d5
+		dbf	d1,.pchar
+.prefixdone:
+		; Name immediately after prefix; clamp to remaining cells.
+		move.l	a1,-(sp)			; save write cursor
+		bsr.w	SoundOptions_CurrentName	; a0 = name levselstr
+		movea.l	(sp)+,a1
+		moveq	#0,d1
+		move.b	(a0)+,d1			; length-1
 .nchar:
 		tst.w	d5
 		beq.s	.done
 		moveq	#0,d0
-		move.b	(a0)+,d0			; LEVELSELECT tile (digits=$10+)
+		move.b	(a0)+,d0			; digits $10+, letters $1E+, space 0
 		move.w	d0,(a1)+
 		subq.w	#1,d5
 		dbf	d1,.nchar
 .done:
 		rts
 
-; Returns a0 → levselstr for Game_options_level_index. Uses a2 for the
-; pointer table so the caller's plane pointer (a3/a1) is not clobbered.
+; Returns a0 → levselstr for Game_options_level_index.
+; Uses a2 only — must not clobber a1/a3 (plane write cursors).
 SoundOptions_CurrentName:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
@@ -737,10 +750,10 @@ SoundOptions_DrawRow:
 SoundOptions_Lines:
 		dc.b	8,10,12,14,16,18,20,22
 		even
-; Static labels. Level row keeps a fixed prefix; StampValues writes the name
-; after it each frame (prefix itself is not rewritten → no flicker).
+; Static skeleton labels. Level row is fully rewritten by StampLevelName
+; every frame (placeholder only keeps BuildPlane row count aligned).
 SoundOptions_Text:
-		levselstr "CHOOSE A LEVEL: "
+		levselstr " "
 		levselstr "VERSION"
 		levselstr "DRUM KIT"
 		levselstr "ENABLE FM6"
@@ -749,7 +762,10 @@ SoundOptions_Text:
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 
-; Full retail Complete campaign + 2P competition display names.
+SoundOptions_ChoosePrefix:	levselstr "CHOOSE A LEVEL: "
+
+; Display names (LEVELSELECT tiles: space=0, 0-9=$10+, *=$1A, A-Z=$1E+).
+; LRZ2 is shortened so prefix+name fits one 40-cell plane row.
 Name_AIZ1:	levselstr "ANGEL ISLAND 1"
 Name_AIZ2:	levselstr "ANGEL ISLAND 2"
 Name_HCZ1:	levselstr "HYDROCITY 1"
@@ -769,7 +785,7 @@ Name_FBZ2:	levselstr "FLYING BATTERY 2"
 Name_SOZ1:	levselstr "SANDOPOLIS 1"
 Name_SOZ2:	levselstr "SANDOPOLIS 2"
 Name_LRZ1:	levselstr "LAVA REEF 1"
-Name_LRZ2:	levselstr "LAVA REEF 2 * HIDDEN PALACE"
+Name_LRZ2:	levselstr "LAVA REEF 2 * HPZ"
 Name_SSZ:	levselstr "SKY SANCTUARY"
 Name_DEZ1:	levselstr "DEATH EGG 1"
 Name_DEZ2:	levselstr "DEATH EGG 2"
