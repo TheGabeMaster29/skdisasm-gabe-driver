@@ -249,26 +249,25 @@ Snd_ICZ1_Loop1B:
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_0D
-	smpsPSGAlterVol     $FF
 
-; Rip lead. Body is flat sTone_0D. The last hold fades on sTone_2A.
-; Times are ticks from the hook downbeat. Each half is $180.
-; A releases on G. B is the same line and releases on Eb.
+; Rip lead. Body is flat sTone_0D at the channel's own volume.
+; The last hold fades on sTone_2A. Times are ticks from the hook
+; downbeat. Each half is $180. A releases on G. B releases on Eb.
+; From note 7 of A through the note before the fade, and from note 7
+; of B through the fade, the notes touch. A's fade still starts at tick $120.
 Snd_ICZ1_Loop1C:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $06, nBb5, $1E
-	dc.b	nRst, $02, nAb5, $0B, nRst, $01, nG5, $15, nRst, $01, nAb5, $0D
-	dc.b	nBb5, $0C, nRst, $01, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $08, nBb5, $1E
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
 	smpsPSGvoice        sTone_2A
 	dc.b	nG5, $60
 	smpsPSGvoice        sTone_0D
-	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $09
-	dc.b	nG5, $18, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0C, nRst, $01
-	dc.b	nG5, $15, nRst, $02, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
-	dc.b	nRst, $02
+	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $0B
+	dc.b	nG5, $16, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0D
+	dc.b	nG5, $17, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $19
 	smpsPSGvoice        sTone_2A
 	dc.b	nEb5, $5F
-	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
@@ -281,26 +280,23 @@ Snd_ICZ1_Loop1D:
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_0D
-	smpsPSGAlterVol     $FF
 
-; Same rip lead as Snd_ICZ1_Loop1C, twice.
+; Same rip lead as Snd_ICZ1_Loop1C, twice. Volume stays at the header.
 Snd_ICZ1_Loop1E:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $06, nBb5, $1E
-	dc.b	nRst, $02, nAb5, $0B, nRst, $01, nG5, $15, nRst, $01, nAb5, $0D
-	dc.b	nBb5, $0C, nRst, $01, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $08, nBb5, $1E
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
 	smpsPSGvoice        sTone_2A
 	dc.b	nG5, $60
 	smpsPSGvoice        sTone_0D
-	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $09
-	dc.b	nG5, $18, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0C, nRst, $01
-	dc.b	nG5, $15, nRst, $02, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
-	dc.b	nRst, $02
+	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $0B
+	dc.b	nG5, $16, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0D
+	dc.b	nG5, $17, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $19
 	smpsPSGvoice        sTone_2A
 	dc.b	nEb5, $5F
 	smpsPSGvoice        sTone_0D
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
-	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsJump            Snd_ICZ1_PSG1
 
