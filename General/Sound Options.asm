@@ -1,25 +1,36 @@
 ; ---------------------------------------------------------------------------
-; Game Options / Sound Options — S3&K / Complete only.
+; Game Options — one page on the stock Sound Options open/draw path.
+; S3&K / Complete only.
 ;
-; OPEN PATH: byte-identical to tip 1cf4448 / current master through
-; Pal_FadeFromBlack and the stock Plane A draw. Redesign starts only after
-; one stable VInt_16 frame (GameOptions_StartRedesign). Do not call redesign
-; BuildPlane/Draw during fade or art load — that rebroke open in 5b884f6.
+; Open path matches tip 1cf4448 through Pal_FadeFromBlack: BuildPlane draws
+; this single list before fade. No StartRedesign / post-fade plane rebuild.
 ;
-; Redesign: no top titles; Back under last option; in-place page swaps;
-; Sound Driver without FM1–5 / DAC / PSG / UVB; soft-RAM kits only.
+; Rows: Choose A Level:<name>, Version, Drum Kit (campaign song),
+;       2P Level:<name>, Version, Drum Kit (2P song),
+;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
+; No titles. No FM1–5 / DAC / PSG / UVB. Kits are soft-RAM per song.
 ; ---------------------------------------------------------------------------
 
-SoundOpt_UVB = 4
-SoundOpt_SoundTest = 5
-SoundOpt_Back = 6
-SoundOpt_Rows = 7
-SoundOpt_LabelCol = 10
-SoundOpt_ValueCol = 28
-SoundOpt_UVBNameLen = 7
-; Label column through the last UVB letter. 22 covered the sound-test
-; value only, so "Default"'s "ult" stayed on screen and never highlighted.
-SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_UVBNameLen-SoundOpt_LabelCol
+SoundOpt_CampaignLevel = 0
+SoundOpt_CampaignVer = 1
+SoundOpt_CampaignKit = 2
+SoundOpt_TwopLevel = 3
+SoundOpt_TwopVer = 4
+SoundOpt_TwopKit = 5
+SoundOpt_FM6 = 6
+SoundOpt_NoAttack = 7
+SoundOpt_Delay = 8
+SoundOpt_SoundTest = 9
+SoundOpt_Back = 10
+SoundOpt_Rows = 11
+SoundOpt_LabelCol = 8
+SoundOpt_ValueCol = 30
+SoundOpt_DefaultNameLen = 7
+; Label through Default / kit / *XX* value.
+SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_DefaultNameLen-SoundOpt_LabelCol
+
+GOCampaign_Count = 24
+GOTwop_Count = 5
 
 SoundOptions:
 		; Title_screen_option survives a soft reset. 1 PLAYER and
@@ -69,6 +80,7 @@ SoundOptions:
 		moveq	#40-1,d1
 		moveq	#28-1,d2
 		jsr	(Plane_Map_To_VRAM).l
+		bsr.w	SoundOptions_InitState
 		bsr.w	SoundOptions_BuildPlane
 		clr.w	(Anim_Counters).w
 		lea	(AniPLC_SONICMILES).l,a2
@@ -95,13 +107,14 @@ SoundOptions:
 		ori.b	#$40,d0
 		move.w	d0,(VDP_control_port).l
 		jsr	(Pal_FadeFromBlack).l
-		bra.w	GameOptions_StartRedesign
+		bra.w	SoundOptions_Main
 ; ---------------------------------------------------------------------------
 ; Level select already has this font and background. Only the name table
 ; changes, so the song is not stopped for another art decompress.
 
 SoundOptions_FromLevel:
 		jsr	(Pal_FadeToBlack).l
+		bsr.w	SoundOptions_InitState
 		bsr.w	SoundOptions_BuildPlane
 		move	#$2700,sr
 		moveq	#palette_line_0,d3
@@ -110,9 +123,7 @@ SoundOptions_FromLevel:
 		bsr.w	SoundOptions_DrawSelected
 		move	#$2300,sr
 		jsr	(Pal_FadeFromBlack).l
-		bra.w	GameOptions_StartRedesign
 
-; Stock Main kept for the 1cf4448 open shape; live menu uses GameOptions_Main.
 SoundOptions_Main:
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
@@ -159,6 +170,42 @@ SoundOptions_Exit:
 
 ; =============== S U B R O U T I N E =======================================
 
+; Soft-RAM init only — no VDP. Safe during the stock open path.
+SoundOptions_InitState:
+		clr.b	(Sound_options_cursor).w
+		clr.b	(Game_options_campaign_index).w
+		clr.b	(Game_options_twop_index).w
+		move.b	#1,(Game_options_remembered_act).w
+		bra.w	SoundOptions_InitSongKits
+
+; =============== S U B R O U T I N E =======================================
+
+SoundOptions_InitSongKits:
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+		moveq	#0,d2
+.check:
+		move.b	(a1,d2.w),d0
+		cmpi.b	#DACKit__Last,d0
+		bhi.s	.fill
+		addq.w	#1,d2
+		dbf	d1,.check
+		rts
+.fill:
+		moveq	#0,d0
+		move.b	(DAC_DrumKit).w,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.kitok
+		moveq	#DACKit_S3K,d0
+.kitok:
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+.fillloop:
+		move.b	d0,(a1)+
+		dbf	d1,.fillloop
+		rts
+
+; =============== S U B R O U T I N E =======================================
 
 SoundOptions_BuildPlane:
 		lea	(RAM_start).l,a3
@@ -199,7 +246,6 @@ SoundOptions_BuildPlane:
 ; End of function SoundOptions_BuildPlane
 
 ; =============== S U B R O U T I N E =======================================
-
 
 SoundOptions_Controls:
 		move.b	(Ctrl_1_pressed).w,d1
@@ -243,52 +289,28 @@ SoundOptions_Adjust:
 		beq.w	SoundOptions_SoundTest
 		cmpi.b	#SoundOpt_Back,d0
 		beq.s	SoundOptions_AdjustDone
-		cmpi.b	#SoundOpt_UVB,d0
-		beq.w	SoundOptions_UVB
-		tst.b	d0
-		beq.s	SoundOptions_Kit
+		cmpi.b	#SoundOpt_CampaignLevel,d0
+		beq.w	SoundOptions_CampaignNav
+		cmpi.b	#SoundOpt_TwopLevel,d0
+		beq.w	SoundOptions_TwopNav
+		cmpi.b	#SoundOpt_CampaignVer,d0
+		beq.w	SoundOptions_CampaignVerAdj
+		cmpi.b	#SoundOpt_TwopVer,d0
+		beq.w	SoundOptions_TwopVerAdj
+		cmpi.b	#SoundOpt_CampaignKit,d0
+		beq.w	SoundOptions_CampaignKitAdj
+		cmpi.b	#SoundOpt_TwopKit,d0
+		beq.w	SoundOptions_TwopKitAdj
+		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,a1
+		cmpi.b	#SoundOpt_FM6,d0
+		beq.s	SoundOptions_Flip
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,a1
-		cmpi.b	#1,d0
+		cmpi.b	#SoundOpt_NoAttack,d0
 		beq.s	SoundOptions_Flip
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,a1
-		cmpi.b	#2,d0
-		beq.s	SoundOptions_Flip
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,a1
 		bra.s	SoundOptions_Flip
 
 SoundOptions_AdjustDone:
-		rts
-; ---------------------------------------------------------------------------
-
-SoundOptions_UVB:
-		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_left_mask|button_right_mask,d1
-		beq.s	.done
-		moveq	#0,d0
-		move.b	(UVB_Setting).w,d0
-		cmpi.b	#UVB_Opt__Last,d0
-		bls.s	.known
-		moveq	#UVB_Opt_Default,d0
-
-.known:
-		btst	#button_left,d1
-		beq.s	.right
-		subq.b	#1,d0
-		bcc.s	.right
-		moveq	#UVB_Opt__Last,d0
-
-.right:
-		btst	#button_right,d1
-		beq.s	.store
-		addq.b	#1,d0
-		cmpi.b	#UVB_Opt__Last+1,d0
-		blo.s	.store
-		moveq	#0,d0
-
-.store:
-		move.b	d0,(UVB_Setting).w
-
-.done:
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -302,43 +324,197 @@ SoundOptions_Flip:
 		rts
 ; ---------------------------------------------------------------------------
 
-SoundOptions_Kit:
+SoundOptions_CampaignNav:
+		moveq	#0,d2			; 0 = campaign
+		bra.w	SoundOptions_LevelNav
+
+SoundOptions_TwopNav:
+		moveq	#1,d2			; 1 = 2P
+		bra.w	SoundOptions_LevelNav
+
+; d2 = 0 campaign / 1 2P. Left/Right step (no wrap). A/B zone step (campaign).
+; C plays that entry's music. Kit for the current entry is synced on play.
+SoundOptions_LevelNav:
 		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_left_mask|button_right_mask,d1
+		btst	#button_left,d1
+		beq.s	.right
+		tst.b	d2
+		bne.s	.twopleft
+		tst.b	(Game_options_campaign_index).w
+		beq.s	.right
+		subq.b	#1,(Game_options_campaign_index).w
+		bra.s	.right
+.twopleft:
+		tst.b	(Game_options_twop_index).w
+		beq.s	.right
+		subq.b	#1,(Game_options_twop_index).w
+.right:
+		btst	#button_right,d1
+		beq.s	.ab
+		tst.b	d2
+		bne.s	.twopright
+		move.b	(Game_options_campaign_index).w,d0
+		cmpi.b	#GOCampaign_Count-1,d0
+		bhs.s	.ab
+		addq.b	#1,(Game_options_campaign_index).w
+		bra.s	.ab
+.twopright:
+		move.b	(Game_options_twop_index).w,d0
+		cmpi.b	#GOTwop_Count-1,d0
+		bhs.s	.ab
+		addq.b	#1,(Game_options_twop_index).w
+.ab:
+		tst.b	d2
+		bne.s	.c			; no A zone step on 2P list
+		btst	#button_A,d1
+		beq.s	.c
+		moveq	#1,d3
+		bsr.w	SoundOptions_StepZone
+		; B leave is handled in Main for non-SoundTest rows.
+.c:
+		btst	#button_C,d1
 		beq.s	.done
+		move.w	d2,-(sp)
+		bsr.w	SoundOptions_PlayLevelMusic
+		move.w	(sp)+,d2
+.done:
+		rts
+
+; A steps campaign zone forward (shared remembered act). B leave is handled
+; in Main, so only A uses this on the single page.
+SoundOptions_StepZone:
 		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
+		move.b	(Game_options_campaign_index).w,d0
+		lea	(SoundOptions_CampaignZones).l,a0
+		move.b	(a0,d0.w),d1
+		add.b	d3,d1
+		bmi.s	.done
+		cmpi.b	#12,d1
+		bhi.s	.done
+		move.b	(Game_options_remembered_act).w,d6
+		moveq	#-1,d2
+		moveq	#0,d0
+.find:
+		cmp.b	(a0,d0.w),d1
+		bne.s	.next
+		tst.w	d2
+		bpl.s	.havefirst
+		move.w	d0,d2
+.havefirst:
+		lea	(SoundOptions_CampaignActs).l,a1
+		cmp.b	(a1,d0.w),d6
+		beq.s	.got
+.next:
+		addq.w	#1,d0
+		cmpi.w	#GOCampaign_Count,d0
+		blo.s	.find
+		tst.w	d2
+		bmi.s	.done
+		move.w	d2,d0
+.got:
+		move.b	d0,(Game_options_campaign_index).w
+		lea	(SoundOptions_CampaignActs).l,a1
+		move.b	(a1,d0.w),d5
+		beq.s	.done
+		move.b	d5,(Game_options_remembered_act).w
+.done:
+		rts
+
+; Version is stuck at Default — Left/Right no-op. C still plays that entry.
+SoundOptions_CampaignVerAdj:
+		moveq	#0,d2
+		bra.s	SoundOptions_PlayIfC
+
+SoundOptions_TwopVerAdj:
+		moveq	#1,d2
+		bra.s	SoundOptions_PlayIfC
+
+SoundOptions_CampaignKitAdj:
+		moveq	#0,d2
+		bra.s	SoundOptions_CycleKit
+
+SoundOptions_TwopKitAdj:
+		moveq	#1,d2
+; fall through
+
+; d2 = 0 campaign / 1 2P. Cycles that entry's soft-RAM kit and live DAC_DrumKit.
+; C plays/replays that entry's music (same as on the level row).
+SoundOptions_CycleKit:
+		bsr.w	SoundOptions_KitPtr
+		moveq	#0,d0
+		move.b	(a1),d0
 		cmpi.b	#DACKit__Last,d0
 		bls.s	.known
 		moveq	#DACKit_S3K,d0
-
 .known:
+		move.b	(Ctrl_1_pressed).w,d1
+		andi.b	#button_left_mask|button_right_mask,d1
+		beq.s	SoundOptions_PlayIfC
 		btst	#button_left,d1
 		beq.s	.right
-		move.b	DrumKit_Prev(pc,d0.w),d0
-
+		move.b	SoundOptions_KitPrev(pc,d0.w),d0
 .right:
 		btst	#button_right,d1
 		beq.s	.store
-		move.b	DrumKit_Next(pc,d0.w),d0
-
+		move.b	SoundOptions_KitNext(pc,d0.w),d0
 .store:
+		move.b	d0,(a1)
 		move.b	d0,(DAC_DrumKit).w
-
+SoundOptions_PlayIfC:
+		move.b	(Ctrl_1_pressed).w,d1
+		btst	#button_C,d1
+		beq.s	.done
+		bra.w	SoundOptions_PlayLevelMusic
 .done:
 		rts
 ; ---------------------------------------------------------------------------
-; Right: S1P -> S2 -> S3K -> S1P. Indexed by the current kit id.
-DrumKit_Next:
-		dc.b	DACKit_S1P	; S3K
-		dc.b	DACKit_S3K	; S2
-		dc.b	DACKit_S12	; S1P
+; S3K → S2 → S1P → S3K
+SoundOptions_KitNext:
+		dc.b	DACKit_S12
+		dc.b	DACKit_S1P
+		dc.b	DACKit_S3K
 		even
-DrumKit_Prev:
-		dc.b	DACKit_S12	; S3K
-		dc.b	DACKit_S1P	; S2
-		dc.b	DACKit_S3K	; S1P
+SoundOptions_KitPrev:
+		dc.b	DACKit_S1P
+		dc.b	DACKit_S3K
+		dc.b	DACKit_S12
 		even
+; ---------------------------------------------------------------------------
+
+; d2 = 0 campaign / 1 2P. Returns a1 → Song_Kit_Table entry.
+SoundOptions_KitPtr:
+		moveq	#0,d0
+		tst.b	d2
+		bne.s	.twop
+		move.b	(Game_options_campaign_index).w,d0
+		bra.s	.ptr
+.twop:
+		move.b	(Game_options_twop_index).w,d0
+		addi.w	#GOCampaign_Count,d0
+.ptr:
+		lea	(Song_Kit_Table).w,a1
+		lea	(a1,d0.w),a1
+		rts
+
+; d2 = 0 campaign / 1 2P.
+SoundOptions_PlayLevelMusic:
+		bsr.w	SoundOptions_KitPtr
+		move.b	(a1),(DAC_DrumKit).w
+		moveq	#0,d0
+		tst.b	d2
+		bne.s	.twop
+		move.b	(Game_options_campaign_index).w,d0
+		lea	(SoundOptions_CampaignMusic).l,a0
+		move.b	(a0,d0.w),d0
+		bra.s	.play
+.twop:
+		move.b	(Game_options_twop_index).w,d0
+		lea	(SoundOptions_TwopMusic).l,a0
+		move.b	(a0,d0.w),d0
+.play:
+		andi.w	#$FF,d0
+		jmp	(Play_Music).l
+
 ; ---------------------------------------------------------------------------
 ; Same controls as the level select sound test, plus B stepping the high
 ; digit down. The id is not written to SRAM.
@@ -384,61 +560,88 @@ SoundOptions_SoundTest:
 
 ; =============== S U B R O U T I N E =======================================
 
-
 SoundOptions_StampValues:
+		; Campaign level label: "CHOOSE A LEVEL: <name>"
+		moveq	#0,d2
+		moveq	#SoundOpt_CampaignLevel,d4
+		lea	(SoundOptions_ChoosePrefix).l,a0
+		bsr.w	SoundOptions_StampLevelLabel
+		; Campaign Version = Default
+		lea	(SoundOptions_DefaultName).l,a0
+		moveq	#SoundOpt_CampaignVer,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy7
+		; Campaign kit
+		moveq	#0,d2
+		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
+		move.b	(a1),d0
 		cmpi.b	#DACKit__Last,d0
-		bls.s	.kitok
+		bls.s	.ckitok
 		moveq	#0,d0
-
-.kitok:
+.ckitok:
 		bsr.w	SoundOptions_NameOff
 		lea	(DrumKit_Names).l,a0
 		lea	(a0,d0.w),a0
-		moveq	#0,d0
+		moveq	#SoundOpt_CampaignKit,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
+		; 2P level label: "2P LEVEL: <name>"
+		moveq	#1,d2
+		moveq	#SoundOpt_TwopLevel,d4
+		lea	(SoundOptions_TwopPrefix).l,a0
+		bsr.w	SoundOptions_StampLevelLabel
+		; 2P Version = Default
+		lea	(SoundOptions_DefaultName).l,a0
+		moveq	#SoundOpt_TwopVer,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy7
+		; 2P kit
+		moveq	#1,d2
+		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
-		andi.b	#1,d0
+		move.b	(a1),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.tkitok
+		moveq	#0,d0
+.tkitok:
 		bsr.w	SoundOptions_NameOff
-		lea	(OnOff_Names).l,a0
+		lea	(DrumKit_Names).l,a0
 		lea	(a0,d0.w),a0
-		moveq	#1,d0
+		moveq	#SoundOpt_TwopKit,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
-		moveq	#0,d0
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,d0
-		andi.b	#1,d0
-		bsr.w	SoundOptions_NameOff
-		lea	(OnOff_Names).l,a0
-		lea	(a0,d0.w),a0
-		moveq	#2,d0
-		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_Copy3
+		; Enable FM6
 		moveq	#0,d0
 		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
 		andi.b	#1,d0
 		bsr.w	SoundOptions_NameOff
 		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
-		moveq	#3,d0
+		moveq	#SoundOpt_FM6,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
+		; Z80 No Attack
 		moveq	#0,d0
-		move.b	(UVB_Setting).w,d0
-		cmpi.b	#UVB_Opt__Last,d0
-		bls.s	.uvbok
-		moveq	#UVB_Opt_Default,d0
-
-.uvbok:
-		mulu.w	#SoundOpt_UVBNameLen,d0
-		lea	(UVB_Names).l,a0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
+		andi.b	#1,d0
+		bsr.w	SoundOptions_NameOff
+		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
-		moveq	#SoundOpt_UVB,d0
+		moveq	#SoundOpt_NoAttack,d0
 		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_CopyUVB
+		bsr.w	SoundOptions_Copy3
+		; Delay First Frame
+		moveq	#0,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,d0
+		andi.b	#1,d0
+		bsr.w	SoundOptions_NameOff
+		lea	(OnOff_Names).l,a0
+		lea	(a0,d0.w),a0
+		moveq	#SoundOpt_Delay,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy3
+		; Sound Test *XX*
 		moveq	#SoundOpt_SoundTest,d0
 		bsr.w	SoundOptions_ValueAt
 		moveq	#0,d0
@@ -455,6 +658,82 @@ SoundOptions_StampValues:
 		move.w	d0,(a1)
 		rts
 ; End of function SoundOptions_StampValues
+
+; ---------------------------------------------------------------------------
+; a0 = length-prefixed prefix string (levselstr).
+; d2 = 0 campaign / 1 2P. d4 = row index.
+; Writes prefix + current level name into the label columns, clearing the rest
+; of the highlight width so leftover letters do not stick.
+SoundOptions_StampLevelLabel:
+		move.w	d2,-(sp)
+		move.w	d4,d0
+		lea	(SoundOptions_Lines).l,a2
+		move.b	(a2,d0.w),d0
+		andi.w	#$FF,d0
+		mulu.w	#40*2,d0
+		addi.w	#SoundOpt_LabelCol*2,d0
+		lea	(RAM_start).l,a1
+		lea	(a1,d0.w),a1
+		move.l	a1,-(sp)
+		; Clear through the end of the 40-cell row (not only RowWidth),
+		; so a shorter name never leaves leftover letters.
+		moveq	#(40-SoundOpt_LabelCol)-1,d1
+.clr:
+		clr.w	(a1)+
+		dbf	d1,.clr
+		movea.l	(sp)+,a1
+		move.w	#(40-SoundOpt_LabelCol),d5	; cells left on this line
+		moveq	#0,d1
+		move.b	(a0)+,d1			; prefix length-1
+.pchar:
+		tst.w	d5
+		beq.s	.pdone
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		move.w	d0,(a1)+
+		subq.w	#1,d5
+		dbf	d1,.pchar
+		bra.s	.prefixdone
+.pdone:
+		; Prefix exhausted the row; skip remaining prefix bytes.
+		tst.w	d1
+		bmi.s	.prefixdone
+.pskip:
+		addq.l	#1,a0
+		dbf	d1,.pskip
+.prefixdone:
+		move.w	(sp)+,d2
+		bsr.w	SoundOptions_CurrentName
+		moveq	#0,d1
+		move.b	(a0)+,d1			; name length-1
+.nchar:
+		tst.w	d5
+		beq.s	.ndone
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		move.w	d0,(a1)+
+		subq.w	#1,d5
+		dbf	d1,.nchar
+		rts
+.ndone:
+		rts
+
+; d2 = 0 campaign / 1 2P. Returns a0 → levselstr of current name.
+SoundOptions_CurrentName:
+		moveq	#0,d0
+		tst.b	d2
+		bne.s	.twop
+		move.b	(Game_options_campaign_index).w,d0
+		add.w	d0,d0
+		lea	(SoundOptions_CampaignNamePtrs).l,a1
+		movea.l	(a1,d0.w),a0
+		rts
+.twop:
+		move.b	(Game_options_twop_index).w,d0
+		add.w	d0,d0
+		lea	(SoundOptions_TwopNamePtrs).l,a1
+		movea.l	(a1,d0.w),a0
+		rts
 
 ; ---------------------------------------------------------------------------
 
@@ -485,8 +764,8 @@ SoundOptions_Copy3:
 		dbf	d1,.char
 		rts
 
-SoundOptions_CopyUVB:
-		moveq	#SoundOpt_UVBNameLen-1,d1
+SoundOptions_Copy7:
+		moveq	#SoundOpt_DefaultNameLen-1,d1
 
 .char:
 		moveq	#0,d0
@@ -508,7 +787,6 @@ SoundOptions_HexDigit:
 
 ; =============== S U B R O U T I N E =======================================
 
-
 SoundOptions_DrawAll:
 		lea	(SoundOptions_Lines).l,a2
 		moveq	#SoundOpt_Rows-1,d5
@@ -528,6 +806,11 @@ SoundOptions_DrawAll:
 SoundOptions_DrawSelected:
 		moveq	#0,d0
 		move.b	(Sound_options_cursor).w,d0
+		cmpi.b	#SoundOpt_Rows,d0
+		blo.s	.ok
+		moveq	#0,d0
+		move.b	d0,(Sound_options_cursor).w
+.ok:
 		moveq	#0,d4
 		lea	(SoundOptions_Lines).l,a2
 		move.b	(a2,d0.w),d4
@@ -560,940 +843,29 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
+; 11 rows, every-other line starting at 6 (fits 28-line plane).
 SoundOptions_Lines:
-		dc.b	8,10,12,14,16,18,20
+		dc.b	6,8,10,12,14,16,18,20,22,24,26
 		even
+; Static skeleton labels. Level rows are rewritten by StampValues with the
+; baked "…: <name>" string; placeholders keep BuildPlane length-safe.
 SoundOptions_Text:
+		levselstr "CHOOSE A LEVEL:"
+		levselstr "VERSION"
 		levselstr "DRUM KIT"
-		levselstr "Z80 No Attack"
-		levselstr "Delay First Frame"
-		levselstr "ENABLE FM6"
-		levselstr "UVB"
-		levselstr "SOUND TEST"
-		levselstr "BACK"
-	save
-	codepage LEVELSELECT
-; The level select font has no slash and no plus.
-DrumKit_Names:
-		dc.b "S3K"
-		dc.b "S2 "
-		dc.b "S1P"
-OnOff_Names:
-		dc.b "OFF"
-		dc.b "ON "
-; Fixed 7-character values for the UVB row (Origins, 1103, Retail, Default).
-UVB_Names:
-		dc.b "Origins"
-		dc.b "1103   "
-		dc.b "Retail "
-		dc.b "Default"
-SoundOpt_Star:
-		dc.b "*"
-	restore
-	even
-
-; ===========================================================================
-; Redesign — entered only from GameOptions_StartRedesign after stock open.
-; ===========================================================================
-
-GOPage_Home = 0
-GOPage_Music = 1
-GOPage_Driver = 2
-GOPage_Campaign = 3
-GOPage_Twop = 4
-GOPage_Common = 5
-
-GOHome_Gameplay = 0
-GOHome_Music = 1
-GOHome_SFX = 2
-GOHome_Driver = 3
-GOHome_Test = 4
-GOHome_Back = 5
-GOHome_Rows = 6
-
-GOMusic_Campaign = 0
-GOMusic_Twop = 1
-GOMusic_Common = 2
-GOMusic_Test = 3
-GOMusic_Back = 4
-GOMusic_Rows = 5
-
-GODriver_FM6 = 0
-GODriver_NoAttack = 1
-GODriver_Delay = 2
-GODriver_Test = 3
-GODriver_Back = 4
-GODriver_Rows = 5
-
-GOFocus_Picker = 0
-GOFocus_Version = 1
-GOFocus_Kit = 2
-GOFocus_Back = 3
-GOFocus_Count = 4
-
-GOCampaign_Count = 24
-GOTwop_Count = 5
-
-; Stock open already faded in. One VInt_16 frame, then in-place redesign plane.
-GameOptions_StartRedesign:
-		move.b	#VInt_ID_16,(V_int_routine).w
-		jsr	(Wait_VSync).l
-		clr.b	(Game_options_page).w
-		clr.b	(Sound_options_cursor).w
-		clr.b	(Game_options_index).w
-		move.b	#1,(Game_options_remembered_act).w
-		bsr.w	GameOptions_InitSongKits
-		bsr.w	GameOptions_BuildPlane
-		move	#$2700,sr
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
-
-GameOptions_Main:
-		move.b	#VInt_ID_16,(V_int_routine).w
-		jsr	(Wait_VSync).l
-		bsr.w	GameOptions_Controls
-		tst.b	d0
-		beq.s	GameOptions_Draw
-		cmpi.b	#2,d0
-		beq.w	SoundOptions_Exit
-		clr.b	(Sound_options_cursor).w
-		bsr.w	GameOptions_BuildPlane
-
-GameOptions_Draw:
-		move	#$2700,sr
-		bsr.w	GameOptions_StampValues
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
-		lea	(AniPLC_SONICMILES).l,a2
-		jsr	(AnimateTiles_DoAniPLC).l
-		bra.w	GameOptions_Main
-
-GameOptions_InitSongKits:
-		lea	(Song_Kit_Table).w,a1
-		moveq	#SongKit_Count-1,d1
-		moveq	#0,d2
-.check:
-		move.b	(a1,d2.w),d0
-		cmpi.b	#DACKit__Last,d0
-		bhi.s	.fill
-		addq.w	#1,d2
-		dbf	d1,.check
-		rts
-.fill:
-		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.kitok
-		moveq	#DACKit_S3K,d0
-.kitok:
-		lea	(Song_Kit_Table).w,a1
-		moveq	#SongKit_Count-1,d1
-.fillloop:
-		move.b	d0,(a1)+
-		dbf	d1,.fillloop
-		rts
-
-GameOptions_ClampPage:
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
-		cmpi.b	#GOPage_Common,d0
-		bls.s	.ok
-		clr.b	(Game_options_page).w
-		moveq	#0,d0
-.ok:
-		rts
-
-GameOptions_BuildPlane:
-		lea	(RAM_start).l,a3
-		move.w	#bytesToWcnt($28*$1C*2),d1
-.clear:
-		clr.w	(a3)+
-		dbf	d1,.clear
-		bsr.w	GameOptions_ClampPage
-		add.w	d0,d0
-		move.w	GameOptions_BuildJump(pc,d0.w),d0
-		jsr	GameOptions_BuildJump(pc,d0.w)
-		bsr.w	GameOptions_StampValues
-		move	#$2700,sr
-		lea	(RAM_start).l,a1
-		move.l	#vdpComm(VRAM_Plane_A_Name_Table,VRAM,WRITE),d0
-		moveq	#40-1,d1
-		moveq	#28-1,d2
-		jsr	(Plane_Map_To_VRAM).l
-		move	#$2300,sr
-		rts
-
-GameOptions_BuildJump:
-		dc.w	GameOptions_BuildHome-GameOptions_BuildJump
-		dc.w	GameOptions_BuildMusic-GameOptions_BuildJump
-		dc.w	GameOptions_BuildDriver-GameOptions_BuildJump
-		dc.w	GameOptions_BuildPicker-GameOptions_BuildJump
-		dc.w	GameOptions_BuildPicker-GameOptions_BuildJump
-		dc.w	GameOptions_BuildCommon-GameOptions_BuildJump
-
-GameOptions_BuildHome:
-		lea	(GameOptions_HomeText).l,a1
-		lea	(GameOptions_HomeLines).l,a2
-		moveq	#GOHome_Rows-1,d1
-		bra.w	GameOptions_WriteList
-
-GameOptions_BuildMusic:
-		lea	(GameOptions_MusicText).l,a1
-		lea	(GameOptions_MusicLines).l,a2
-		moveq	#GOMusic_Rows-1,d1
-		bra.w	GameOptions_WriteList
-
-GameOptions_BuildDriver:
-		lea	(GameOptions_DriverText).l,a1
-		lea	(GameOptions_DriverLines).l,a2
-		moveq	#GODriver_Rows-1,d1
-		bra.w	GameOptions_WriteList
-
-GameOptions_BuildCommon:
-		lea	(GameOptions_CommonHint).l,a1
-		moveq	#8,d4
-		bsr.w	GameOptions_WriteCentered
-		lea	(GameOptions_BackOnly).l,a1
-		lea	(GameOptions_BackLine).l,a2
-		moveq	#0,d1
-		bra.w	GameOptions_WriteList
-
-GameOptions_BuildPicker:
-		lea	(GameOptions_ChooseLabel).l,a1
-		moveq	#6,d4
-		bsr.w	GameOptions_WriteCentered
-		lea	(GameOptions_PickerRows).l,a1
-		lea	(GameOptions_PickerLines).l,a2
-		moveq	#2-1,d1
-		bsr.w	GameOptions_WriteList
-		lea	(GameOptions_BackOnly).l,a1
-		lea	(GameOptions_PickerBackLine).l,a2
-		moveq	#0,d1
-		bra.w	GameOptions_WriteList
-
-GameOptions_WriteList:
-.writename:
-		moveq	#0,d0
-		move.b	(a2)+,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a3
-		lea	(a3,d0.w),a3
-		moveq	#0,d2
-		move.b	(a1)+,d2
-.writechar:
-		moveq	#0,d0
-		move.b	(a1)+,d0
-		move.w	d0,(a3)+
-		dbf	d2,.writechar
-		dbf	d1,.writename
-		rts
-
-GameOptions_WriteCentered:
-		moveq	#0,d2
-		move.b	(a1)+,d2
-		move.w	d2,d0
-		addq.w	#1,d0
-		move.w	#40,d1
-		sub.w	d0,d1
-		lsr.w	#1,d1
-		move.w	d4,d0
-		mulu.w	#40*2,d0
-		add.w	d1,d1
-		add.w	d1,d0
-		lea	(RAM_start).l,a3
-		lea	(a3,d0.w),a3
-.wc:
-		moveq	#0,d0
-		move.b	(a1)+,d0
-		move.w	d0,(a3)+
-		dbf	d2,.wc
-		rts
-
-; d0: 0 stay, 1 page swap, 2 exit
-GameOptions_Controls:
-		bsr.w	GameOptions_ClampPage
-		add.w	d0,d0
-		move.w	GameOptions_CtrlJump(pc,d0.w),d0
-		jmp	GameOptions_CtrlJump(pc,d0.w)
-
-GameOptions_CtrlJump:
-		dc.w	GameOptions_CtrlHome-GameOptions_CtrlJump
-		dc.w	GameOptions_CtrlMusic-GameOptions_CtrlJump
-		dc.w	GameOptions_CtrlDriver-GameOptions_CtrlJump
-		dc.w	GameOptions_CtrlPicker-GameOptions_CtrlJump
-		dc.w	GameOptions_CtrlPicker-GameOptions_CtrlJump
-		dc.w	GameOptions_CtrlCommon-GameOptions_CtrlJump
-
-GameOptions_MoveCursor:
-		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_up_mask|button_down_mask,d1
-		bne.s	.move
-		subq.w	#1,(Level_select_repeat).w
-		bpl.s	.done
-.move:
-		move.w	#$B,(Level_select_repeat).w
-		move.b	(Ctrl_1).w,d1
-		andi.b	#button_up_mask|button_down_mask,d1
-		beq.s	.done
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		btst	#button_up,d1
-		beq.s	.down
-		subq.b	#1,d0
-		bcc.s	.down
-		move.b	d2,d0
-		subq.b	#1,d0
-.down:
-		btst	#button_down,d1
-		beq.s	.store
-		addq.b	#1,d0
-		cmp.b	d2,d0
-		blo.s	.store
-		moveq	#0,d0
-.store:
-		move.b	d0,(Sound_options_cursor).w
-.done:
-		rts
-
-GameOptions_CtrlHome:
-		moveq	#GOHome_Rows,d2
-		bsr.w	GameOptions_MoveCursor
-		move.b	(Ctrl_1_pressed).w,d1
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GOHome_Test,d0
-		beq.s	.homeTest
-		cmpi.b	#GOHome_Back,d0
-		beq.s	.homeBack
-		btst	#button_B,d1
-		beq.s	.open
-		moveq	#2,d0
-		rts
-.open:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_start_mask,d3
-		beq.s	.none
-		cmpi.b	#GOHome_Music,d0
-		bne.s	.drv
-		move.b	#GOPage_Music,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.drv:
-		cmpi.b	#GOHome_Driver,d0
-		bne.s	.none
-		move.b	#GOPage_Driver,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.homeTest:
-		btst	#button_start,d1
-		beq.s	.testadj
-		moveq	#2,d0
-		rts
-.testadj:
-		bsr.w	SoundOptions_SoundTest
-.none:
-		moveq	#0,d0
-		rts
-.homeBack:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_B_mask|button_start_mask,d3
-		beq.s	.none
-		moveq	#2,d0
-		rts
-
-GameOptions_CtrlMusic:
-		moveq	#GOMusic_Rows,d2
-		bsr.w	GameOptions_MoveCursor
-		move.b	(Ctrl_1_pressed).w,d1
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GOMusic_Test,d0
-		beq.s	.musTest
-		cmpi.b	#GOMusic_Back,d0
-		beq.s	.musBack
-		btst	#button_B,d1
-		beq.s	.open
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.open:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_start_mask,d3
-		beq.s	.none
-		cmpi.b	#GOMusic_Campaign,d0
-		bne.s	.twop
-		clr.b	(Game_options_index).w
-		move.b	#GOPage_Campaign,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.twop:
-		cmpi.b	#GOMusic_Twop,d0
-		bne.s	.common
-		clr.b	(Game_options_index).w
-		move.b	#GOPage_Twop,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.common:
-		cmpi.b	#GOMusic_Common,d0
-		bne.s	.none
-		move.b	#GOPage_Common,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.musTest:
-		btst	#button_start,d1
-		beq.s	.testadj
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.testadj:
-		bsr.w	SoundOptions_SoundTest
-.none:
-		moveq	#0,d0
-		rts
-.musBack:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_B_mask|button_start_mask,d3
-		beq.s	.none
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-
-GameOptions_CtrlDriver:
-		moveq	#GODriver_Rows,d2
-		bsr.w	GameOptions_MoveCursor
-		move.b	(Ctrl_1_pressed).w,d1
-		btst	#button_start,d1
-		beq.s	.notstart
-		bsr.w	GameOptions_SaveDriver
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.notstart:
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GODriver_Test,d0
-		beq.s	.drvTest
-		cmpi.b	#GODriver_Back,d0
-		beq.s	.drvBack
-		btst	#button_B,d1
-		beq.s	.adj
-		bsr.w	GameOptions_SaveDriver
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.adj:
-		bsr.w	GameOptions_DriverAdjust
-		moveq	#0,d0
-		rts
-.drvTest:
-		bsr.w	SoundOptions_SoundTest
-		moveq	#0,d0
-		rts
-.drvBack:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_B_mask,d3
-		beq.s	.none
-		bsr.w	GameOptions_SaveDriver
-		move.b	#GOPage_Home,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.none:
-		moveq	#0,d0
-		rts
-
-GameOptions_SaveDriver:
-		bsr.w	GameOptions_SyncActiveKit
-		jmp	(DriverOptions_Save).l
-
-GameOptions_DriverAdjust:
-		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_left_mask|button_right_mask,d1
-		beq.s	.done
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GODriver_FM6,d0
-		beq.s	.fm6
-		cmpi.b	#GODriver_NoAttack,d0
-		beq.s	.noatk
-		cmpi.b	#GODriver_Delay,d0
-		beq.s	.delay
-.done:
-		rts
-.fm6:
-		eori.b	#1,(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w
-		rts
-.noatk:
-		eori.b	#1,(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w
-		rts
-.delay:
-		eori.b	#1,(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w
-		rts
-
-GameOptions_CtrlCommon:
-		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_A_mask|button_B_mask|button_start_mask,d1
-		beq.s	.none
-		move.b	#GOPage_Music,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.none:
-		moveq	#0,d0
-		rts
-
-GameOptions_CtrlPicker:
-		moveq	#GOFocus_Count,d2
-		bsr.w	GameOptions_MoveCursor
-		move.b	(Ctrl_1_pressed).w,d1
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GOFocus_Back,d0
-		beq.s	.back
-		cmpi.b	#GOFocus_Version,d0
-		beq.s	.version
-		cmpi.b	#GOFocus_Kit,d0
-		beq.s	.kit
-		btst	#button_start,d1
-		bne.s	.leaveMus
-		bsr.w	GameOptions_PickerNav
-		moveq	#0,d0
-		rts
-.version:
-		btst	#button_C,d1
-		bne.s	.play
-		move.b	d1,d3
-		andi.b	#button_B_mask|button_start_mask,d3
-		bne.s	.leaveMus
-		moveq	#0,d0
-		rts
-.kit:
-		move.b	d1,d3
-		andi.b	#button_left_mask|button_right_mask,d3
-		beq.s	.kitbtn
-		bsr.w	GameOptions_CycleKit
-.kitbtn:
-		btst	#button_C,d1
-		bne.s	.play
-		move.b	d1,d3
-		andi.b	#button_B_mask|button_start_mask,d3
-		bne.s	.leaveMus
-		moveq	#0,d0
-		rts
-.back:
-		move.b	d1,d3
-		andi.b	#button_A_mask|button_B_mask|button_start_mask,d3
-		beq.s	.none
-.leaveMus:
-		bsr.w	GameOptions_SavePicker
-		move.b	#GOPage_Music,(Game_options_page).w
-		moveq	#1,d0
-		rts
-.play:
-		bsr.w	GameOptions_PlayLevelMusic
-.none:
-		moveq	#0,d0
-		rts
-
-GameOptions_SavePicker:
-		bsr.w	GameOptions_SyncActiveKit
-		jmp	(DriverOptions_Save).l
-
-GameOptions_SyncActiveKit:
-		bsr.w	GameOptions_CurrentKitPtr
-		move.b	(a1),(DAC_DrumKit).w
-		rts
-
-GameOptions_PickerNav:
-		move.b	(Ctrl_1_pressed).w,d1
-		btst	#button_left,d1
-		beq.s	.right
-		tst.b	(Game_options_index).w
-		beq.s	.right
-		subq.b	#1,(Game_options_index).w
-.right:
-		btst	#button_right,d1
-		beq.s	.ab
-		moveq	#0,d0
-		move.b	(Game_options_index).w,d0
-		moveq	#GOCampaign_Count-1,d2
-		cmpi.b	#GOPage_Twop,(Game_options_page).w
-		bne.s	.cmpmax
-		moveq	#GOTwop_Count-1,d2
-.cmpmax:
-		cmp.b	d2,d0
-		bhs.s	.ab
-		addq.b	#1,(Game_options_index).w
-.ab:
-		btst	#button_A,d1
-		beq.s	.b
-		moveq	#1,d3
-		bsr.w	GameOptions_StepZone
-.b:
-		btst	#button_B,d1
-		beq.s	.c
-		moveq	#-1,d3
-		bsr.w	GameOptions_StepZone
-.c:
-		btst	#button_C,d1
-		beq.s	.done
-		bsr.w	GameOptions_PlayLevelMusic
-.done:
-		rts
-
-GameOptions_StepZone:
-		cmpi.b	#GOPage_Twop,(Game_options_page).w
-		beq.s	.done
-		moveq	#0,d0
-		move.b	(Game_options_index).w,d0
-		lea	(GameOptions_CampaignZones).l,a0
-		move.b	(a0,d0.w),d1
-		add.b	d3,d1
-		bmi.s	.done
-		cmpi.b	#12,d1
-		bhi.s	.done
-		move.b	(Game_options_remembered_act).w,d6
-		moveq	#-1,d2
-		moveq	#0,d0
-.find:
-		cmp.b	(a0,d0.w),d1
-		bne.s	.next
-		tst.w	d2
-		bpl.s	.havefirst
-		move.w	d0,d2
-.havefirst:
-		lea	(GameOptions_CampaignActs).l,a1
-		cmp.b	(a1,d0.w),d6
-		beq.s	.got
-.next:
-		addq.w	#1,d0
-		cmpi.w	#GOCampaign_Count,d0
-		blo.s	.find
-		tst.w	d2
-		bmi.s	.done
-		move.w	d2,d0
-.got:
-		move.b	d0,(Game_options_index).w
-		lea	(GameOptions_CampaignActs).l,a1
-		move.b	(a1,d0.w),d5
-		beq.s	.done
-		move.b	d5,(Game_options_remembered_act).w
-.done:
-		rts
-
-GameOptions_CycleKit:
-		bsr.w	GameOptions_CurrentKitPtr
-		moveq	#0,d0
-		move.b	(a1),d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.known
-		moveq	#DACKit_S3K,d0
-.known:
-		move.b	(Ctrl_1_pressed).w,d1
-		btst	#button_left,d1
-		beq.s	.right
-		move.b	GameOptions_KitPrev(pc,d0.w),d0
-.right:
-		btst	#button_right,d1
-		beq.s	.store
-		move.b	GameOptions_KitNext(pc,d0.w),d0
-.store:
-		move.b	d0,(a1)
-		move.b	d0,(DAC_DrumKit).w
-		rts
-
-; S3K → S2 → S1P → S3K (design order; stock DrumKit_Next differs).
-GameOptions_KitNext:
-		dc.b	DACKit_S12
-		dc.b	DACKit_S1P
-		dc.b	DACKit_S3K
-		even
-GameOptions_KitPrev:
-		dc.b	DACKit_S1P
-		dc.b	DACKit_S3K
-		dc.b	DACKit_S12
-		even
-
-GameOptions_PlayLevelMusic:
-		bsr.w	GameOptions_SyncActiveKit
-		moveq	#0,d0
-		move.b	(Game_options_index).w,d0
-		cmpi.b	#GOPage_Twop,(Game_options_page).w
-		beq.s	.twop
-		lea	(GameOptions_CampaignMusic).l,a0
-		move.b	(a0,d0.w),d0
-		bra.s	.play
-.twop:
-		lea	(GameOptions_TwopMusic).l,a0
-		move.b	(a0,d0.w),d0
-.play:
-		andi.w	#$FF,d0
-		jmp	(Play_Music).l
-
-GameOptions_CurrentKitPtr:
-		moveq	#0,d0
-		move.b	(Game_options_index).w,d0
-		cmpi.b	#GOPage_Twop,(Game_options_page).w
-		bne.s	.camp
-		addi.w	#GOCampaign_Count,d0
-.camp:
-		lea	(Song_Kit_Table).w,a1
-		lea	(a1,d0.w),a1
-		rts
-
-GameOptions_StampValues:
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
-		cmpi.b	#GOPage_Home,d0
-		beq.s	.home
-		cmpi.b	#GOPage_Music,d0
-		beq.s	.music
-		cmpi.b	#GOPage_Driver,d0
-		beq.w	.driver
-		cmpi.b	#GOPage_Campaign,d0
-		beq.s	.picker
-		cmpi.b	#GOPage_Twop,d0
-		beq.s	.picker
-		rts
-.home:
-		moveq	#GOHome_Test,d0
-		lea	(GameOptions_HomeLines).l,a2
-		bra.w	GameOptions_StampSoundTestAt
-.music:
-		moveq	#GOMusic_Test,d0
-		lea	(GameOptions_MusicLines).l,a2
-		bra.w	GameOptions_StampSoundTestAt
-.picker:
-		moveq	#8,d0
-		mulu.w	#40*2,d0
-		lea	(RAM_start).l,a3
-		lea	(a3,d0.w),a3
-		moveq	#40-1,d1
-.clr:
-		clr.w	(a3)+
-		dbf	d1,.clr
-		bsr.w	GameOptions_CurrentName
-		moveq	#8,d4
-		bsr.w	GameOptions_WriteCentered
-		lea	(GameOptions_DefaultName).l,a0
-		moveq	#12,d0
-		bsr.w	GameOptions_ValueAtRow
-		bsr.w	GameOptions_Copy7
-		bsr.w	GameOptions_CurrentKitPtr
-		moveq	#0,d0
-		move.b	(a1),d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.kitok
-		moveq	#0,d0
-.kitok:
-		move.w	d0,d1
-		add.w	d0,d0
-		add.w	d1,d0
-		lea	(DrumKit_Names).l,a0
-		lea	(a0,d0.w),a0
-		moveq	#14,d0
-		bsr.w	GameOptions_ValueAtRow
-		bra.w	SoundOptions_Copy3
-.driver:
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
-		andi.b	#1,d0
-		moveq	#GODriver_FM6,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
-		andi.b	#1,d0
-		moveq	#GODriver_NoAttack,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,d0
-		andi.b	#1,d0
-		moveq	#GODriver_Delay,d5
-		bsr.w	GameOptions_StampOnOffDriver
-		moveq	#GODriver_Test,d0
-		lea	(GameOptions_DriverLines).l,a2
-		bra.w	GameOptions_StampSoundTestAt
-
-GameOptions_CurrentName:
-		moveq	#0,d0
-		move.b	(Game_options_index).w,d0
-		cmpi.b	#GOPage_Twop,(Game_options_page).w
-		beq.s	.twop
-		add.w	d0,d0
-		lea	(GameOptions_CampaignNamePtrs).l,a0
-		movea.l	(a0,d0.w),a1
-		rts
-.twop:
-		add.w	d0,d0
-		lea	(GameOptions_TwopNamePtrs).l,a0
-		movea.l	(a0,d0.w),a1
-		rts
-
-GameOptions_StampOnOffDriver:
-		move.w	d0,d1
-		add.w	d0,d0
-		add.w	d1,d0
-		lea	(OnOff_Names).l,a0
-		lea	(a0,d0.w),a0
-		move.w	d5,d0
-		lea	(GameOptions_DriverLines).l,a2
-		move.b	(a2,d0.w),d0
-		andi.w	#$FF,d0
-		bsr.w	GameOptions_ValueAtRow
-		bra.w	SoundOptions_Copy3
-
-GameOptions_StampSoundTestAt:
-		move.b	(a2,d0.w),d0
-		andi.w	#$FF,d0
-		bsr.w	GameOptions_ValueAtRow
-		moveq	#0,d0
-		move.b	(SoundOpt_Star).l,d0
-		move.w	d0,(a1)+
-		move.w	(Sound_test_sound).w,d2
-		move.b	d2,d0
-		lsr.b	#4,d0
-		bsr.w	SoundOptions_HexDigit
-		move.b	d2,d0
-		bsr.w	SoundOptions_HexDigit
-		moveq	#0,d0
-		move.b	(SoundOpt_Star).l,d0
-		move.w	d0,(a1)
-		rts
-
-GameOptions_ValueAtRow:
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_ValueCol*2,d0
-		lea	(RAM_start).l,a1
-		lea	(a1,d0.w),a1
-		rts
-
-GameOptions_Copy7:
-		moveq	#7-1,d1
-.c:
-		moveq	#0,d0
-		move.b	(a0)+,d0
-		move.w	d0,(a1)+
-		dbf	d1,.c
-		rts
-
-GameOptions_DrawAll:
-		bsr.w	GameOptions_ClampPage
-		cmpi.b	#GOPage_Campaign,d0
-		beq.s	.picker
-		cmpi.b	#GOPage_Twop,d0
-		beq.s	.picker
-		cmpi.b	#GOPage_Common,d0
-		beq.s	.common
-		lea	(GameOptions_RowCounts).l,a3
-		move.b	(a3,d0.w),d5
-		subq.b	#1,d5
-		add.w	d0,d0
-		lea	(GameOptions_LineTablePtrs).l,a0
-		movea.l	(a0,d0.w),a2
-.row:
-		moveq	#0,d4
-		move.b	(a2)+,d4
-		bsr.w	SoundOptions_DrawRow
-		dbf	d5,.row
-		rts
-.common:
-		move.b	(GameOptions_BackLine).l,d4
-		andi.w	#$FF,d4
-		bra.w	SoundOptions_DrawRow
-.picker:
-		lea	(GameOptions_PickerFocusRows).l,a2
-		moveq	#GOFocus_Count-1,d5
-.prow:
-		moveq	#0,d4
-		move.b	(a2)+,d4
-		bsr.w	SoundOptions_DrawRow
-		dbf	d5,.prow
-		rts
-
-GameOptions_DrawSelected:
-		bsr.w	GameOptions_ClampPage
-		cmpi.b	#GOPage_Campaign,d0
-		beq.s	.picker
-		cmpi.b	#GOPage_Twop,d0
-		beq.s	.picker
-		cmpi.b	#GOPage_Common,d0
-		beq.s	.common
-		add.w	d0,d0
-		lea	(GameOptions_LineTablePtrs).l,a0
-		movea.l	(a0,d0.w),a2
-		moveq	#0,d1
-		move.b	(Sound_options_cursor).w,d1
-		moveq	#0,d4
-		move.b	(a2,d1.w),d4
-		bra.w	SoundOptions_DrawRow
-.common:
-		move.b	(GameOptions_BackLine).l,d4
-		andi.w	#$FF,d4
-		bra.w	SoundOptions_DrawRow
-.picker:
-		moveq	#0,d0
-		move.b	(Sound_options_cursor).w,d0
-		cmpi.b	#GOFocus_Count,d0
-		blo.s	.ok
-		moveq	#0,d0
-		move.b	d0,(Sound_options_cursor).w
-.ok:
-		lea	(GameOptions_PickerFocusRows).l,a0
-		move.b	(a0,d0.w),d4
-		andi.w	#$FF,d4
-		bra.w	SoundOptions_DrawRow
-
-GameOptions_RowCounts:
-		dc.b	GOHome_Rows, GOMusic_Rows, GODriver_Rows, 0, 0, 1
-		even
-GameOptions_LineTablePtrs:
-		dc.l	GameOptions_HomeLines
-		dc.l	GameOptions_MusicLines
-		dc.l	GameOptions_DriverLines
-GameOptions_HomeLines:
-		dc.b	8,10,12,14,16,18
-GameOptions_MusicLines:
-		dc.b	8,10,12,14,16
-GameOptions_DriverLines:
-		dc.b	8,10,12,14,16
-GameOptions_BackLine:
-		dc.b	10
-GameOptions_PickerLines:
-		dc.b	12,14
-GameOptions_PickerBackLine:
-		dc.b	16
-GameOptions_PickerFocusRows:
-		dc.b	8,12,14,16
-		even
-
-GameOptions_ChooseLabel:	levselstr "CHOOSE A LEVEL:"
-GameOptions_CommonHint:		levselstr "EMPTY SHELL"
-GameOptions_BackOnly:		levselstr "BACK"
-GameOptions_HomeText:
-		levselstr "GAMEPLAY OPTIONS"
-		levselstr "MUSIC OPTIONS"
-		levselstr "SFX OPTIONS"
-		levselstr "SOUND DRIVER OPTIONS"
-		levselstr "SOUND TEST"
-		levselstr "BACK"
-GameOptions_MusicText:
-		levselstr "CAMPAIGN MUSIC OPTIONS"
-		levselstr "2P LEVEL MUSIC OPTIONS"
-		levselstr "COMMON THEME OPTIONS"
-		levselstr "SOUND TEST"
-		levselstr "BACK"
-GameOptions_DriverText:
+		levselstr "2P LEVEL:"
+		levselstr "VERSION"
+		levselstr "DRUM KIT"
 		levselstr "ENABLE FM6"
 		levselstr "Z80 NO ATTACK"
 		levselstr "DELAY FIRST FRAME"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
-GameOptions_PickerRows:
-		levselstr "VERSION"
-		levselstr "DRUM KIT"
 
+SoundOptions_ChoosePrefix:	levselstr "CHOOSE A LEVEL: "
+SoundOptions_TwopPrefix:	levselstr "2P LEVEL: "
+
+; Full retail Complete campaign display names (design note order).
 Name_AIZ1:	levselstr "ANGEL ISLAND 1"
 Name_AIZ2:	levselstr "ANGEL ISLAND 2"
 Name_HCZ1:	levselstr "HYDROCITY 1"
@@ -1526,31 +898,42 @@ Name_EMZ:	levselstr "ENDLESS MINE"
 
 	save
 	codepage LEVELSELECT
-GameOptions_DefaultName:
+SoundOptions_DefaultName:
 		dc.b	"Default"
+; The level select font has no slash and no plus.
+DrumKit_Names:
+		dc.b "S3K"
+		dc.b "S2 "
+		dc.b "S1P"
+OnOff_Names:
+		dc.b "OFF"
+		dc.b "ON "
+SoundOpt_Star:
+		dc.b "*"
 	restore
 	even
 
-GameOptions_CampaignNamePtrs:
+SoundOptions_CampaignNamePtrs:
 		dc.l	Name_AIZ1, Name_AIZ2, Name_HCZ1, Name_HCZ2
 		dc.l	Name_MGZ1, Name_MGZ2, Name_CNZ1, Name_CNZ2
 		dc.l	Name_ICZ1, Name_ICZ2, Name_LBZ1, Name_LBZ2
 		dc.l	Name_MHZ1, Name_MHZ2, Name_FBZ1, Name_FBZ2
 		dc.l	Name_SOZ1, Name_SOZ2, Name_LRZ1, Name_LRZ2
 		dc.l	Name_SSZ, Name_DEZ1, Name_DEZ2, Name_DDZ
-GameOptions_TwopNamePtrs:
+SoundOptions_TwopNamePtrs:
 		dc.l	Name_ALZ, Name_BPZ, Name_CGZ, Name_DPZ, Name_EMZ
-GameOptions_CampaignZones:
+; Zone ids for A-step (0=AIZ … 12=DDZ). SSZ/DDZ are one-act (act 0).
+SoundOptions_CampaignZones:
 		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11,12
-GameOptions_CampaignActs:
+SoundOptions_CampaignActs:
 		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,0,1,2,0
-GameOptions_CampaignMusic:
+SoundOptions_CampaignMusic:
 		dc.b	mus_AIZ1, mus_AIZ2, mus_HCZ1, mus_HCZ2
 		dc.b	mus_MGZ1, mus_MGZ2, mus_CNZ1, mus_CNZ2
 		dc.b	mus_ICZ1, mus_ICZ2, mus_LBZ1, mus_LBZ2
 		dc.b	mus_MHZ1, mus_MHZ2, mus_FBZ1, mus_FBZ2
 		dc.b	mus_SOZ1, mus_SOZ2, mus_LRZ1, mus_LRZ2
 		dc.b	mus_SSZ, mus_DEZ1, mus_DEZ2, mus_DDZ
-GameOptions_TwopMusic:
+SoundOptions_TwopMusic:
 		dc.b	mus_ALZ, mus_BPZ, mus_CGZ, mus_DPZ, mus_EMZ
 		even
