@@ -71,18 +71,12 @@ SoundOptions:
 		bsr.w	GameOptions_InitSongKits
 		cmpi.b	#1,(Sound_options_source).w
 		beq.w	SoundOptions_FromLevel
-		; Exact master title open path (fade, then VDP/art with ints on).
+		; Title uses $8B03 line H-scroll. Kill that and any Nem PLC
+		; *before* the enter fade so Pal_Fade/VInt cannot DMA line-scroll
+		; soup or hang in Process_Nem_Queue (GPGX: pads die after fade-in).
+		bsr.w	GameOptions_ResetDisplay
+		jsr	(Clear_Nem_Queue).l
 		jsr	(Pal_FadeToBlack).l
-		; Title uses $8B03 line H-scroll. Switch to full scroll and clear
-		; the line buffer before any plane work so VInt_16 cannot DMA
-		; leftover line-scroll soup over the menu.
-		lea	(VDP_control_port).l,a6
-		move.w	#$8B00,(a6)
-		move.w	#$9200,(a6)
-		move.w	#$8F02,(a6)
-		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
-		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
-		clr.l	(V_scroll_value).w
 		; Title theme is still fading. Leave ints on through the art
 		; load so a blank VInt can run the sound driver (master path).
 		clr.b	(V_int_routine).w
@@ -137,6 +131,8 @@ SoundOptions:
 		move.w	#palette_line_3,d3
 		bsr.w	GameOptions_DrawSelected
 		move	#$2300,sr
+		; Drop any Nem state left from fade PLC work before VInt_16.
+		jsr	(Clear_Nem_Queue).l
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
 		move.w	(VDP_reg_1_command).w,d0
@@ -149,14 +145,9 @@ SoundOptions:
 ; changes. Still force scroll/window/auto-inc so a title→select→options
 ; path cannot keep $8B03 line scroll.
 SoundOptions_FromLevel:
+		bsr.w	GameOptions_ResetDisplay
+		jsr	(Clear_Nem_Queue).l
 		jsr	(Pal_FadeToBlack).l
-		lea	(VDP_control_port).l,a6
-		move.w	#$8F02,(a6)
-		move.w	#$8B00,(a6)
-		move.w	#$9200,(a6)
-		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
-		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
-		clr.l	(V_scroll_value).w
 		bsr.w	GameOptions_BuildPlane
 		move	#$2700,sr
 		move.w	#$8F02,(VDP_control_port).l
@@ -165,6 +156,7 @@ SoundOptions_FromLevel:
 		move.w	#palette_line_3,d3
 		bsr.w	GameOptions_DrawSelected
 		move	#$2300,sr
+		jsr	(Clear_Nem_Queue).l
 		jsr	(Pal_FadeFromBlack).l
 
 SoundOptions_Main:
@@ -203,6 +195,18 @@ SoundOptions_Exit:
 .sega:
 		clr.b	(Title_screen_option).w
 		move.b	#GameMode_SegaScreen,(Game_mode).w
+		rts
+
+; ---------------------------------------------------------------------------
+; Full-screen H-scroll, window off, auto-inc 2, clear scroll/sprite DMA sources.
+GameOptions_ResetDisplay:
+		lea	(VDP_control_port).l,a6
+		move.w	#$8B00,(a6)
+		move.w	#$9200,(a6)
+		move.w	#$8F02,(a6)
+		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
+		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
+		clr.l	(V_scroll_value).w
 		rts
 
 ; ---------------------------------------------------------------------------
