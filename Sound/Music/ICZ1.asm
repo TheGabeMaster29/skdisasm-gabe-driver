@@ -251,18 +251,15 @@ Snd_ICZ1_Loop1B:
 	smpsPSGvoice        sTone_0D
 	smpsPSGAlterVol     $FF
 
-; Rip lead, from the FLAC. Each cell is $180 ticks on sTone_0D.
-; Opens on the G–C fifth the rip holds, then the shared Ab–Eb–F climb.
-; A ends on G. B ends on Eb.
+; Rip lead on sTone_0D. Lengths are the held notes in the FLAC, $180 ticks.
+; A ends on G. B is the same line and ends on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nG5, $18, nC5, $0C, nRst, $18, nC6, $18, nA5, $0C
-	dc.b	nBb5, $06, nG5, $18, nC5, $18, nB4, $06, nD5, $06, nAb5, $06, nG5, $06, nB4, $06, nD5, $06, nAb5, $06
-	dc.b	nAb5, $12, nC6, $06, nFs6, $06, nAb5, $12, nBb5, $06, nEb5, $1E, nF5, $0C
-	dc.b	nF5, $06, nG5, $30, smpsNoAttack, $2A
-	dc.b	nG5, $18, nC5, $0C, nRst, $18, nC6, $18, nA5, $0C
-	dc.b	nBb5, $06, nG5, $18, nC5, $18, nB4, $06, nD5, $06, nAb5, $06, nG5, $06, nB4, $06, nD5, $06, nAb5, $06
-	dc.b	nAb5, $12, nC6, $06, nFs6, $06, nAb5, $12, nBb5, $06, nEb5, $1E, nF5, $0C
-	dc.b	nF5, $06, nEb5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
+	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
+	dc.b	nG5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
+	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
+	dc.b	nEb5, $30, smpsNoAttack, $2A
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
@@ -280,14 +277,12 @@ Snd_ICZ1_Loop1D:
 
 ; Same rip lead as Snd_ICZ1_Loop1C, twice.
 Snd_ICZ1_Loop1E:
-	dc.b	nG5, $18, nC5, $0C, nRst, $18, nC6, $18, nA5, $0C
-	dc.b	nBb5, $06, nG5, $18, nC5, $18, nB4, $06, nD5, $06, nAb5, $06, nG5, $06, nB4, $06, nD5, $06, nAb5, $06
-	dc.b	nAb5, $12, nC6, $06, nFs6, $06, nAb5, $12, nBb5, $06, nEb5, $1E, nF5, $0C
-	dc.b	nF5, $06, nG5, $30, smpsNoAttack, $2A
-	dc.b	nG5, $18, nC5, $0C, nRst, $18, nC6, $18, nA5, $0C
-	dc.b	nBb5, $06, nG5, $18, nC5, $18, nB4, $06, nD5, $06, nAb5, $06, nG5, $06, nB4, $06, nD5, $06, nAb5, $06
-	dc.b	nAb5, $12, nC6, $06, nFs6, $06, nAb5, $12, nBb5, $06, nEb5, $1E, nF5, $0C
-	dc.b	nF5, $06, nEb5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
+	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
+	dc.b	nG5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
+	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
+	dc.b	nEb5, $30, smpsNoAttack, $2A
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
