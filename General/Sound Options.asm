@@ -214,6 +214,36 @@ SoundOptions_SyncLiveKit:
 
 ; =============== S U B R O U T I N E =======================================
 
+; d0 = music id (byte). Preserves d0.
+; If d0 is in SoundOptions_LevelMusic (same map as the Choose A Level
+; picker), set DAC_DrumKit from that Song_Kit_Table slot. Otherwise set
+; DACKit_S3K so title / bosses / SFX beds keep the default kit.
+Apply_LevelSongKit:
+		movem.l	d0-d2/a1,-(sp)
+		move.b	d0,d1
+		lea	(SoundOptions_LevelMusic).l,a1
+		moveq	#0,d0
+		moveq	#SongKit_Count-1,d2
+.find:
+		cmp.b	(a1,d0.w),d1
+		beq.s	.found
+		addq.w	#1,d0
+		dbf	d2,.find
+		move.b	#DACKit_S3K,d2
+		bra.s	.set
+.found:
+		lea	(Song_Kit_Table).w,a1
+		move.b	(a1,d0.w),d2
+		cmpi.b	#DACKit__Last,d2
+		bls.s	.set
+		move.b	#DACKit_S3K,d2
+.set:
+		move.b	d2,(DAC_DrumKit).w
+		movem.l	(sp)+,d0-d2/a1
+		rts
+
+; =============== S U B R O U T I N E =======================================
+
 SoundOptions_BuildPlane:
 		lea	(RAM_start).l,a3
 		move.w	#bytesToWcnt($28*$1C*2),d1

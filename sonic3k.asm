@@ -7742,6 +7742,9 @@ loc_622A:
 
 loc_6248:
 		move.w	d0,(Current_music).w
+	if SoundOptionsMenu_Enable
+		jsr	(Apply_LevelSongKit).l		; Song_Kit_Table for this level track
+	endif
 		bsr.w	Play_Music
 		tst.w	(Current_zone_and_act).w
 		bne.s	loc_6268
@@ -180697,6 +180700,9 @@ Restore_LevelMusic:
 		moveq	#signextendB(mus_Invincibility),d0		; If invincible, play invincibility
 
 loc_85B84:
+	if SoundOptionsMenu_Enable
+		jsr	(Apply_LevelSongKit).l		; level track → kit; else default S3K
+	endif
 		jmp	(Play_Music).l
 ; End of function Restore_LevelMusic
 
