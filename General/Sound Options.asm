@@ -513,6 +513,10 @@ SoundOptions_SoundTest:
 		move.w	d0,(Sound_test_sound).w
 		btst	#button_C,d1
 		beq.s	.done
+		; Audition with the Drum Kit for the current Choose A Level
+		; index (same table as C-play on the level row). Exit still
+		; restores DACKit_S3K so title music is never sticky.
+		bsr.w	SoundOptions_SyncLiveKit
 		move.w	(Sound_test_sound).w,d0
 		jsr	(Play_Music).l
 
