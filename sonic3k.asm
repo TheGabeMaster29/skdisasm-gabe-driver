@@ -7742,6 +7742,9 @@ loc_622A:
 
 loc_6248:
 		move.w	d0,(Current_music).w
+	if SoundOptionsMenu_Enable
+		jsr	(Apply_LevelSongKit).l		; Song_Kit_Table for this level track
+	endif
 		bsr.w	Play_Music
 		tst.w	(Current_zone_and_act).w
 		bne.s	loc_6268
@@ -10015,7 +10018,7 @@ LevelSelect_BuildNames:
 		lea	(LevSel_MappingOffsets).l,a5
 		moveq	#0,d0
 	if SoundOptionsMenu_Enable
-		move.w	#$12-1,d1		; LevelSelectText, including SOUND OPTIONS
+		move.w	#$12-1,d1		; LevelSelectText, including GAME OPTIONS
 	else
 		move.w	#$11-1,d1		; LevelSelectText. Sound Test is the last row
 	endif
@@ -10067,7 +10070,7 @@ LevelSelect_BuildNames:
 		restore
 
 	if SoundOptionsMenu_Enable
-		; Sound Options is not a zone. Drop the act number beside it.
+		; Game Options is not a zone. Drop the act number beside it.
 		; A raw space outside the level-select codepage is tile $20, which
 		; is the letter C, so clear the cells instead of writing that.
 		clr.w	(RAM_start+planeLocH28($25,$19)).l
@@ -10719,7 +10722,7 @@ LevelSelectText:
 		levselstr "SPECIAL STAGE"
 		levselstr "SOUND TEST  *"
 	if SoundOptionsMenu_Enable
-		levselstr "SOUND OPTIONS"
+		levselstr "GAME OPTIONS"
 	endif
 		even
 AniPLC_SONICMILES: zoneanimstart
@@ -15803,8 +15806,10 @@ locret_C260:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Read the driver options from the unused SRAM tail. A missing signature
-; leaves the live RAM values alone. The sound test id is not in this block.
+; Read the driver options from the unused SRAM tail (+ per-level kit table).
+; A missing / old signature leaves the live RAM values alone. The sound test
+; id is not in this block. There is no global drum-kit field — kits load
+; into Song_Kit_Table only; title DAC stays default unless Apply_LevelSongKit.
 
 DriverOptions_Load:
 		move.w	sr,-(sp)
@@ -15812,13 +15817,8 @@ DriverOptions_Load:
 		move.b	#1,(SRAM_access_flag).l
 		lea	(SRAM_driver_magic).l,a0
 		movep.w	0(a0),d0
-		cmpi.w	#$534F,d0
+		cmpi.w	#$534B,d0			; 'SK' — per-level kits layout
 		bne.s	.close
-		lea	(SRAM_driver_kit).l,a0
-		movep.w	0(a0),d0
-		cmpi.b	#DACKit__Last,d0
-		bhi.s	.flags
-		move.b	d0,(DAC_DrumKit).w
 
 .flags:
 		lea	(SRAM_driver_noattack).l,a0
@@ -15845,8 +15845,23 @@ DriverOptions_Load:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.close
+		bhi.s	.kits
 		move.b	d0,(UVB_Setting).w
+
+.kits:
+		lea	(SRAM_driver_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+
+.kitloop:
+		move.b	(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.kitok
+		move.b	#DACKit_S3K,d0
+.kitok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.kitloop
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -15857,20 +15872,16 @@ DriverOptions_Load:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Write the live driver options. Does not touch Sound_test_sound.
-; Each movep.w uses four addresses (two odd bytes). The SRAM slots
-; are that wide, so one field's low byte is not the next field's high byte.
+; Write live Game Options / driver fields. Does not touch Sound_test_sound.
+; Retail competition/S3/S&K blocks are untouched. Song_Kit_Table →
+; SRAM_driver_kits (past retail FeRAM for Fusion / flash carts).
 
 DriverOptions_Save:
 		move.w	sr,-(sp)
 		ori.w	#$0700,sr
 		move.b	#1,(SRAM_access_flag).l
 		lea	(SRAM_driver_magic).l,a0
-		move.w	#$534F,d0
-		movep.w	d0,0(a0)
-		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
-		lea	(SRAM_driver_kit).l,a0
+		move.w	#$534B,d0			; 'SK'
 		movep.w	d0,0(a0)
 		moveq	#0,d0
 		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,d0
@@ -15888,6 +15899,19 @@ DriverOptions_Save:
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	d0,0(a0)
+		lea	(SRAM_driver_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+
+.kitloop:
+		move.b	(a1)+,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.kitok
+		move.b	#DACKit_S3K,d0
+.kitok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.kitloop
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts
@@ -180668,6 +180692,9 @@ Restore_LevelMusic:
 		moveq	#signextendB(mus_Invincibility),d0		; If invincible, play invincibility
 
 loc_85B84:
+	if SoundOptionsMenu_Enable
+		jsr	(Apply_LevelSongKit).l		; level track → kit; else default S3K
+	endif
 		jmp	(Play_Music).l
 ; End of function Restore_LevelMusic
 

@@ -274,19 +274,20 @@ SRAM_SKgame_backup	ds.w SRAM_SKgame_size	; $54 bytes
 ; Driver options. Odd bytes only, outside the retail save blocks.
 ; The sound test id is not stored here. movep.w writes two odd bytes
 ; two addresses apart, so each field is two words of address space.
-; The block stays inside the old unused tail, so SRAM_end does not move.
-SRAM_driver_magic	ds.w 2			; $534F once the block has been written
-SRAM_driver_kit		ds.w 2			; low byte is the drum kit id
-			ds.w 2			; unused. Was the spindash charge slot.
-						; Left in place so the later fields stay put.
+; No global drum-kit slot — kits are per-level in SRAM_driver_kits only.
+; Magic $534B ('SK') — blank / old $534F saves are ignored (layout changed).
+SRAM_driver_magic	ds.w 2			; $534B once the block has been written
 SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-	ds.w 3	; unused
+; Per-level kits: one odd byte each. Continues past retail FeRAM ($2003FF)
+; for Fusion / flash carts. Retail competition / S3 / S&K blocks untouched.
+SongKit_Count = 29			; 24 campaign + 5 2P (shared picker)
+SRAM_driver_kits	ds.w SongKit_Count
 SRAM_end	=		*
-	if SRAM_end<>$2003FF
-		fatal "SRAM_end moved; the driver-option words must stay inside the old unused tail"
+	if SRAM_end<=$2003FF
+		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
 	endif
 	dephase
 
@@ -369,7 +370,13 @@ Save_pointer :=			*		; S3 uses a different address
 				ds.l 1			; pointer to the active save slot in 1 player mode
 			ds.w 1				; unused
 Emerald_flicker_flag		ds.w 1			; controls the emerald flicker in save screen and special stage results.
-			ds.b $44			; unused
+; Soft-reset Game Options working RAM inside the old $44 pad.
+; Song_Kit_Table mirrors SRAM_driver_kits (loaded on open, saved on Back).
+Game_options_level_index	ds.b 1	; shared Choose A Level index
+Game_options_remembered_act	ds.b 1
+			ds.b 2				; align / pad
+Song_Kit_Table			ds.b SongKit_Count
+			ds.b ($44-(4+SongKit_Count))
 Saved_data :=			*		; S3 uses a different address
 				ds.b $54		; saved data from 1 player mode
 Ring_status_table		ds.b $400		; 1 word per ring
@@ -958,15 +965,15 @@ Level_select_repeat		ds.w 1			; delay counter for repeating the button press. Al
 Level_select_option		ds.w 1			; the current selected option in the level select
 Sound_test_sound		ds.w 1
 Title_screen_option		ds.b 1
-DAC_DrumKit			ds.b 1			; live drum kit (DACKit_S3K .. DACKit__Last). Kept across a soft reset; SRAM holds the power-off copy
+DAC_DrumKit			ds.b 1			; live drum kit (DACKit_S3K .. DACKit__Last). Soft-reset; mirrors the active song's kit
 _tempFF88		ds.w 1				; S3 Alone phases its own variables here. S&K uses the two bytes below
-Sound_options_cursor :=		_tempFF88		; byte ; selected row in the sound options menu
+Sound_options_cursor :=		_tempFF88		; byte ; selected Game Options row
 Sound_options_source :=		_tempFF88+1		; byte ; 0 title, 1 level select, 2 return to level select without restarting music
 Competition_settings =		*			; both items and game type
 Competition_items		ds.b 1			; 0 = Enabled, FF = Disabled.
 Competition_type		ds.b 1			; 0 = grand prix, 3 = match race, -1 = time attack
 _tempFF8C		ds.b 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
-UVB_Setting			ds.b 1			; Sound Options UVB row (UVB_Opt_*). Soft-reset persistent; SRAM copy. Default = UVB_Opt_Default
+UVB_Setting			ds.b 1			; UVB option (UVB_Opt_*). Soft-reset + SRAM (no menu row)
 Total_bonus_countup		ds.w 1			; the total points to be added due to various bonuses this frame in the end of level results screen
 Current_music			ds.w 1
 Collected_special_ring_array	ds.l 1			; each bit indicates a special stage entry ring in the current zone
