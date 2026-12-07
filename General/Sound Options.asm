@@ -638,7 +638,10 @@ SoundOptions_StampLevelName:
 
 SoundOptions_StampTwopName:
 		subi.b	#GOCampaign_Count,d0
-		add.w	d0,d0
+		; TwopNamePtrs is dc.l — index*4, not index*2 (index 0/ALZ
+		; worked; Balloon Park onward read misaligned pointer garbage).
+		andi.w	#$FF,d0
+		lsl.w	#2,d0
 		lea	(SoundOptions_TwopNamePtrs).l,a0
 		movea.l	(a0,d0.w),a1
 		bsr.w	SoundOptions_WriteLevSel
