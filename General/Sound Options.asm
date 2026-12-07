@@ -24,11 +24,15 @@ SoundOpt_Rows = 8
 SoundOpt_LabelCol = 6
 SoundOpt_ValueCol = 28
 SoundOpt_DefaultNameLen = 7
-; Highlight covers label through Default / kit / *XX*.
-SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_DefaultNameLen-SoundOpt_LabelCol
+; Draw/highlight the full label→edge span. A shorter width (old ValueCol+7
+; math = 29) stopped before the trailing act digit of names like
+; "ANGEL ISLAND 1" (name starts after the 16-char prefix → digit at col 35),
+; so that tile stayed white and leftover digits never cleared in VRAM.
+SoundOpt_RowWidth = 40-SoundOpt_LabelCol
 
 ; "CHOOSE A LEVEL: " length including trailing space (name stamps after this).
 SoundOpt_LevelPrefixLen = 16
+SoundOpt_NameFieldWidth = 40-SoundOpt_LabelCol-SoundOpt_LevelPrefixLen
 
 GOCampaign_Count = 24
 GOTwop_Count = 5
@@ -583,8 +587,9 @@ SoundOptions_StampLevelName:
 		addi.w	#(SoundOpt_LabelCol+SoundOpt_LevelPrefixLen)*2,d0
 		lea	(RAM_start).l,a3
 		lea	(a3,d0.w),a3			; name start in plane buffer
-		; Cells remaining on the row after the prefix.
-		moveq	#(40-SoundOpt_LabelCol-SoundOpt_LevelPrefixLen),d5
+		; Clear the whole name field (same span DrawRow will push), so a
+		; shorter name never leaves a trailing act digit in VRAM.
+		moveq	#SoundOpt_NameFieldWidth,d5
 		move.w	d5,d1
 		subq.w	#1,d1
 		move.l	a3,a1
@@ -599,7 +604,7 @@ SoundOptions_StampLevelName:
 		tst.w	d5
 		beq.s	.done
 		moveq	#0,d0
-		move.b	(a0)+,d0
+		move.b	(a0)+,d0			; LEVELSELECT tile (digits=$10+)
 		move.w	d0,(a1)+
 		subq.w	#1,d5
 		dbf	d1,.nchar
@@ -728,9 +733,9 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
-; 8 rows, vertically centered on the 28-line plane (span 6…20).
+; 8 rows, nudged down on the 28-line plane (span 8…22).
 SoundOptions_Lines:
-		dc.b	6,8,10,12,14,16,18,20
+		dc.b	8,10,12,14,16,18,20,22
 		even
 ; Static labels. Level row keeps a fixed prefix; StampValues writes the name
 ; after it each frame (prefix itself is not rewritten → no flicker).
