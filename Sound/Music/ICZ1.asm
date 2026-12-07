@@ -71,9 +71,10 @@ Snd_ICZ1_Loop0F:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
+; Hard Times muted. Rests match the retail phrase, including the $30 tie.
 Snd_ICZ1_Loop10:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $02, Snd_ICZ1_Loop10
 	smpsSetvoice        $01
 	smpsAlterPitch      $0C
@@ -85,9 +86,10 @@ Snd_ICZ1_Loop11:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
+; Hard Times muted. Same $180-tick rest cell as Snd_ICZ1_Loop10.
 Snd_ICZ1_Loop12:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $04, Snd_ICZ1_Loop12
 	smpsJump            Snd_ICZ1_FM2
 
@@ -289,10 +291,11 @@ Snd_ICZ1_Loop18:
 	smpsPSGAlterVol     $02
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30, nC5, $18, nC6, nBb5
-	dc.b	$30, nD5, $12, nEb5, nF5, $0C, nBb4, $30, nC5, $18, nC6, nBb5
-	dc.b	$30, nD5, smpsNoAttack, $18
+	; Hard Times muted. Leading $18 rest stays; second phrase keeps the short tie.
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsPSGvoice        sTone_01
@@ -311,12 +314,13 @@ Snd_ICZ1_Loop19:
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
 
+; Hard Times muted. Three full rests, then the retail short tie ($18, not $30).
 Snd_ICZ1_Loop1A:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $03, Snd_ICZ1_Loop1A
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $18
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsJump            Snd_ICZ1_Jump00
