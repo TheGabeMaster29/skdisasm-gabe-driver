@@ -39,18 +39,7 @@ SMPS_LoadDACDriver:
 .skip
 	move.b	#SMPS_Z80NoAttack,(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w
 	move.b	#SMPS_DelayFirstFrame,(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w
-	; Channel enables: DAC + FM1-5 + PSG1-3 on, FM6 from Settings.asm.
-	lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
-	move.b	#1,(a1)+			; DAC
-	move.b	#1,(a1)+			; FM1
-	move.b	#1,(a1)+			; FM2
-	move.b	#1,(a1)+			; FM3
-	move.b	#1,(a1)+			; FM4
-	move.b	#1,(a1)+			; FM5
-	move.b	#SMPS_EnableFM6,(a1)+		; FM6
-	move.b	#1,(a1)+			; PSG1
-	move.b	#1,(a1)+			; PSG2
-	move.b	#1,(a1)+			; PSG3
+	move.b	#SMPS_EnableFM6,(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w
 	move.b	#UVB_Opt_Default,(UVB_Setting).w
 	rts
 

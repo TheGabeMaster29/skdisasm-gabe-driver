@@ -274,7 +274,6 @@ SRAM_SKgame_backup	ds.w SRAM_SKgame_size	; $54 bytes
 ; Driver options. Odd bytes only, outside the retail save blocks.
 ; The sound test id is not stored here. movep.w writes two odd bytes
 ; two addresses apart, so each field is two words of address space.
-; Isolation tip: master FeRAM-window layout for title open parity.
 SRAM_driver_magic	ds.w 2			; $534F once the block has been written
 SRAM_driver_kit		ds.w 2			; legacy global kit slot (always saved as S3K)
 			ds.w 2			; unused. Was the spindash charge slot.
@@ -970,13 +969,13 @@ Sound_test_sound		ds.w 1
 Title_screen_option		ds.b 1
 DAC_DrumKit			ds.b 1			; live drum kit (DACKit_S3K .. DACKit__Last). Soft-reset; mirrors the active song's kit
 _tempFF88		ds.w 1				; S3 Alone phases its own variables here. S&K uses the two bytes below
-Sound_options_cursor :=		_tempFF88		; byte ; selected row / focus on the current Game Options page
+Sound_options_cursor :=		_tempFF88		; byte ; selected Game Options row
 Sound_options_source :=		_tempFF88+1		; byte ; 0 title, 1 level select, 2 return to level select without restarting music
 Competition_settings =		*			; both items and game type
 Competition_items		ds.b 1			; 0 = Enabled, FF = Disabled.
 Competition_type		ds.b 1			; 0 = grand prix, 3 = match race, -1 = time attack
 _tempFF8C		ds.b 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
-UVB_Setting			ds.b 1			; UVB option (UVB_Opt_*). Soft-reset + SRAM; no Game Options row yet
+UVB_Setting			ds.b 1			; UVB option (UVB_Opt_*). Soft-reset + SRAM (no menu row)
 Total_bonus_countup		ds.w 1			; the total points to be added due to various bonuses this frame in the end of level results screen
 Current_music			ds.w 1
 Collected_special_ring_array	ds.l 1			; each bit indicates a special stage entry ring in the current zone

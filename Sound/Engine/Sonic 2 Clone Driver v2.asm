@@ -128,9 +128,6 @@ UpdateMusic:
 	beq.s	.no_early_tempo
 	bsr.w	TempoWait
 .no_early_tempo:
-	; Match master UpdateMusic control flow. Per-channel Game Options
-	; enables are not gated here on this isolation tip (FM6 still checked
-	; in Sound_PlayBGM / FMNoteOn via v_smps_ch_enable+6).
 	lea	SMPS_RAM.v_music_dac_track(a6),a5
 	tst.b	SMPS_Track.PlaybackControl(a5)		; Is DAC track playing?
 	bpl.s	.dacdone				; Branch if not
@@ -1252,7 +1249,7 @@ Sound_PlayBGM:
 	move.b	2+0(a3),d7		; Load number of FM+DAC tracks
 	beq.w	.bgm_fmdone		; Branch if zero
 	moveq	#0,d3
-	tst.b	SMPS_RAM.v_smps_ch_enable+6(a6)	; FM6 enable
+	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
 	bne.s	.fmcount_ok
 	cmpi.b	#6,d7			; DAC + FM1-FM5. Anything past that is FM6
 	bls.s	.fmcount_ok
@@ -2482,7 +2479,7 @@ DoFadeIn:
 FMNoteOn:
 	btst	#2,SMPS_Track.PlaybackControl(a5)	; Is track being overridden?
 	bne.s	locret_726FC				; Return if so
-	tst.b	SMPS_RAM.v_smps_ch_enable+6(a6)	; FM6 enable
+	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
 	bne.s	.fm6_allowed
 	cmpi.b	#6,SMPS_Track.VoiceControl(a5)		; FM6 is disabled: leave the channel to DAC
 	beq.s	locret_726FC

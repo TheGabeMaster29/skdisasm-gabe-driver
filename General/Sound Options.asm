@@ -2,12 +2,9 @@
 ; Game Options — one page on the stock Sound Options open/draw path.
 ; S3&K / Complete only.
 ;
-; Open path matches tip 1cf4448 through Pal_FadeFromBlack: BuildPlane draws
-; this single list before fade. No StartRedesign / post-fade plane rebuild.
-;
 ; Rows: Choose A Level: <name>, Version, Drum Kit (per shared picker index),
 ;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
-; Campaign + 2P share one picker (2P appended). Kits: Song_Kit_Table ↔ FeRAM.
+; Campaign + 2P share one picker. Kits: Song_Kit_Table ↔ FeRAM.
 ; ---------------------------------------------------------------------------
 
 SoundOpt_Level = 0
@@ -28,8 +25,8 @@ SoundOpt_DefaultNameLen = 7
 ; always reach VRAM (old ValueCol-based width clipped "ANGEL ISLAND 1").
 SoundOpt_RowWidth = 40-SoundOpt_LabelCol
 
-; "CHOOSE A LEVEL: " (16) + name must fit in RowWidth (36). Longest retail
-; title is shortened for display (see Name_LRZ2); field width caps the stamp.
+; "CHOOSE A LEVEL: " (16) + name must fit in RowWidth (36). LRZ2 uses the
+; short Name_LRZ2HP display string so prefix+name stay on one row.
 SoundOpt_LevelPrefixLen = 16
 SoundOpt_NameFieldWidth = SoundOpt_RowWidth-SoundOpt_LevelPrefixLen
 
@@ -344,10 +341,10 @@ SoundOptions_Adjust:
 		cmpi.b	#SoundOpt_Level,d0
 		beq.w	SoundOptions_LevelNav
 		cmpi.b	#SoundOpt_Version,d0
-		beq.w	SoundOptions_VersionAdj
+		beq.w	SoundOptions_PlayIfC		; Version stuck; C plays level music
 		cmpi.b	#SoundOpt_Kit,d0
 		beq.w	SoundOptions_CycleKit
-		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,a1
+		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,a1
 		cmpi.b	#SoundOpt_FM6,d0
 		beq.s	SoundOptions_Flip
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,a1
@@ -437,10 +434,6 @@ SoundOptions_StepZone:
 		move.b	d5,(Game_options_remembered_act).w
 .done:
 		rts
-
-; Version stuck at Default — L/R no-op. C plays current entry.
-SoundOptions_VersionAdj:
-		bra.w	SoundOptions_PlayIfC
 
 ; Cycle Song_Kit_Table[level] only. Live DAC update is for audition while
 ; music is playing — Exit restores DACKit_S3K so title is never sticky.
@@ -575,7 +568,7 @@ SoundOptions_StampValues:
 		bsr.w	SoundOptions_Copy3
 		; Enable FM6
 		moveq	#0,d0
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,d0
 		andi.b	#1,d0
 		bsr.w	SoundOptions_NameOff
 		lea	(OnOff_Names).l,a0
@@ -895,11 +888,6 @@ OnOff_Names:
 		dc.b "ON "
 SoundOpt_Star:
 		dc.b "*"
-; Act digit tiles — same values as make_art_tile('1'/'2') under LEVELSELECT.
-SoundOpt_Tile1:
-		dc.b	"1"
-SoundOpt_Tile2:
-		dc.b	"2"
 	restore
 	even
 

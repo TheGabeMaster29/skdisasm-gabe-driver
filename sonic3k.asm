@@ -15841,7 +15841,7 @@ DriverOptions_Load:
 		movep.w	0(a0),d0
 		cmpi.b	#1,d0
 		bhi.s	.uvb
-		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w
+		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w
 
 .uvb:
 		lea	(SRAM_driver_uvb).l,a0
@@ -15900,7 +15900,7 @@ DriverOptions_Save:
 		lea	(SRAM_driver_delay).l,a0
 		movep.w	d0,0(a0)
 		moveq	#0,d0
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,d0
 		lea	(SRAM_driver_fm6).l,a0
 		movep.w	d0,0(a0)
 		moveq	#0,d0
