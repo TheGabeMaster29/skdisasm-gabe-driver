@@ -1063,6 +1063,7 @@ ptr_flgend
 ; ---------------------------------------------------------------------------
 ; Sound_E1: PlaySega:
 PlaySegaSound:
+    if SMPS_IncludeSegaPCM
 	; Mark *both* DAC and FM6 as overridden, so they properly configure the YM2612 when given the chance to
 	bset	#6,SMPS_RAM.v_music_fm6_track.PlaybackControl(a6)
 	bset	#6,SMPS_RAM.v_music_dac_track.PlaybackControl(a6)
@@ -1081,6 +1082,7 @@ PlaySegaSound:
 	dbf	d0,.busyloop
 
 	dbf	d1,.busyloop_outer
+    endif
     endif
 
 	rts
