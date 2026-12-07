@@ -257,7 +257,7 @@ Snd_ICZ1_Loop1B:
 ; of B through the fade, the notes touch. A's fade still starts at tick $120.
 Snd_ICZ1_Loop1C:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $08, nBb5, $1E
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $09, nBb5, $1D
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
 	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
 	smpsPSGvoice        sTone_2A
@@ -284,7 +284,7 @@ Snd_ICZ1_Loop1D:
 ; Same rip lead as Snd_ICZ1_Loop1C, twice. Volume stays at the header.
 Snd_ICZ1_Loop1E:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $08, nBb5, $1E
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $09, nBb5, $1D
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
 	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
 	smpsPSGvoice        sTone_2A
