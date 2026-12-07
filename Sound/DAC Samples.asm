@@ -3,7 +3,9 @@
 ; ---------------------------------------------------------------
 
 ;			| Filename	| Folder
+	if SMPS_IncludeSegaPCM
 		incdac	SegaPCM, "Sound/DAC/SegaPCM.pcm"
+	endif
 
     if SMPS_S1DACSamples||SMPS_S2DACSamples
 		incdac	Kick, "Sound/DAC/Sonic 1 & 2/Kick.pcm"
