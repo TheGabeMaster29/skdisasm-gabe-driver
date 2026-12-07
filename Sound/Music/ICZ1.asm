@@ -251,16 +251,18 @@ Snd_ICZ1_Loop1B:
 	smpsPSGvoice        sTone_0D
 	smpsPSGAlterVol     $FF
 
-; Rip lead on sTone_0D. Onsets are the FLAC, in song ticks.
-; Notes join. The only rests are the mid-loop gap and the end. $180 ticks.
+; Rip lead on sTone_0D. Durations are the FLAC's sounding length.
+; Rests are the gaps the rip leaves between notes. $180 ticks.
 ; A releases on G. B is the same line and releases on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nG5, $1B, nC5, $21, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
-	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
-	dc.b	nG5, $31, nRst, $2E
-	dc.b	nG5, $17, nC5, $25, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
-	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
-	dc.b	nEb5, $3B, nRst, $24
+	dc.b	nG5, $10, nRst, $0E, nC5, $0E, nRst, $10, nC6, $1A, nBb5, $06
+	dc.b	nRst, $04, nG5, $12, nRst, $08, nC5, $10, nRst, $12, nBb5, $0E
+	dc.b	nRst, $18, nG5, $0E, nAb5, $0E, nRst, $08, nBb5, $06, nRst, $06
+	dc.b	nEb5, $10, nRst, $08, nF5, $10, nRst, $06, nG5, $30, nRst, $30
+	dc.b	nG5, $10, nRst, $0E, nC5, $0E, nRst, $10, nC6, $1A, nBb5, $06
+	dc.b	nRst, $04, nG5, $12, nRst, $08, nC5, $10, nRst, $12, nBb5, $0E
+	dc.b	nRst, $18, nG5, $0E, nAb5, $0E, nRst, $08, nBb5, $06, nRst, $06
+	dc.b	nEb5, $10, nRst, $08, nF5, $10, nRst, $0C, nEb5, $32, nRst, $28
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
@@ -278,12 +280,14 @@ Snd_ICZ1_Loop1D:
 
 ; Same rip lead as Snd_ICZ1_Loop1C, twice.
 Snd_ICZ1_Loop1E:
-	dc.b	nG5, $1B, nC5, $21, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
-	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
-	dc.b	nG5, $31, nRst, $2E
-	dc.b	nG5, $17, nC5, $25, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
-	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
-	dc.b	nEb5, $3B, nRst, $24
+	dc.b	nG5, $10, nRst, $0E, nC5, $0E, nRst, $10, nC6, $1A, nBb5, $06
+	dc.b	nRst, $04, nG5, $12, nRst, $08, nC5, $10, nRst, $12, nBb5, $0E
+	dc.b	nRst, $18, nG5, $0E, nAb5, $0E, nRst, $08, nBb5, $06, nRst, $06
+	dc.b	nEb5, $10, nRst, $08, nF5, $10, nRst, $06, nG5, $30, nRst, $30
+	dc.b	nG5, $10, nRst, $0E, nC5, $0E, nRst, $10, nC6, $1A, nBb5, $06
+	dc.b	nRst, $04, nG5, $12, nRst, $08, nC5, $10, nRst, $12, nBb5, $0E
+	dc.b	nRst, $18, nG5, $0E, nAb5, $0E, nRst, $08, nBb5, $06, nRst, $06
+	dc.b	nEb5, $10, nRst, $08, nF5, $10, nRst, $0C, nEb5, $32, nRst, $28
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
