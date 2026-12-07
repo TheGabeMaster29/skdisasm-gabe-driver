@@ -129,31 +129,46 @@ UpdateMusic:
 	bsr.w	TempoWait
 .no_early_tempo:
 	lea	SMPS_RAM.v_music_dac_track(a6),a5
+	lea	SMPS_RAM.v_smps_ch_enable(a6),a3	; channel enable table
 	tst.b	SMPS_Track.PlaybackControl(a5)		; Is DAC track playing?
 	bpl.s	.dacdone				; Branch if not
+	tst.b	(a3)					; DAC enable
+	beq.s	.dacdone
 	bsr.s	DACUpdateTrack
 ; loc_71BD4:
 .dacdone:
 	moveq	#SMPS_MUSIC_FM_TRACK_COUNT-1,d7	; 6 FM tracks
+	moveq	#1,d3				; enable index for FM1
 ; loc_71BDA:
 .bgmfmloop:
 	lea	SMPS_Track.len(a5),a5
 	tst.b	SMPS_Track.PlaybackControl(a5)		; Is track playing?
 	bpl.s	.bgmfmnext				; Branch if not
+	tst.b	(a3,d3.w)				; FM enable
+	beq.s	.bgmfmnext
+	movem.l	d3/a3,-(sp)
 	bsr.w	FMUpdateTrack
+	movem.l	(sp)+,d3/a3
 ; loc_71BE6:
 .bgmfmnext:
+	addq.w	#1,d3
 	dbf	d7,.bgmfmloop
 
 	moveq	#SMPS_MUSIC_PSG_TRACK_COUNT-1,d7	; 3 PSG tracks
+	moveq	#7,d3				; enable index for PSG1
 ; loc_71BEC:
 .bgmpsgloop:
 	lea	SMPS_Track.len(a5),a5
 	tst.b	SMPS_Track.PlaybackControl(a5)	; Is track playing?
 	bpl.s	.bgmpsgnext			; Branch if not
+	tst.b	(a3,d3.w)			; PSG enable
+	beq.s	.bgmpsgnext
+	movem.l	d3/a3,-(sp)
 	bsr.w	PSGUpdateTrack
+	movem.l	(sp)+,d3/a3
 ; loc_71BF8:
 .bgmpsgnext:
+	addq.w	#1,d3
 	dbf	d7,.bgmpsgloop
 
     if SMPS_EnablePWM
@@ -1249,7 +1264,7 @@ Sound_PlayBGM:
 	move.b	2+0(a3),d7		; Load number of FM+DAC tracks
 	beq.w	.bgm_fmdone		; Branch if zero
 	moveq	#0,d3
-	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
+	tst.b	SMPS_RAM.v_smps_ch_enable+6(a6)	; FM6 enable
 	bne.s	.fmcount_ok
 	cmpi.b	#6,d7			; DAC + FM1-FM5. Anything past that is FM6
 	bls.s	.fmcount_ok
@@ -2479,7 +2494,7 @@ DoFadeIn:
 FMNoteOn:
 	btst	#2,SMPS_Track.PlaybackControl(a5)	; Is track being overridden?
 	bne.s	locret_726FC				; Return if so
-	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
+	tst.b	SMPS_RAM.v_smps_ch_enable+6(a6)	; FM6 enable
 	bne.s	.fm6_allowed
 	cmpi.b	#6,SMPS_Track.VoiceControl(a5)		; FM6 is disabled: leave the channel to DAC
 	beq.s	locret_726FC

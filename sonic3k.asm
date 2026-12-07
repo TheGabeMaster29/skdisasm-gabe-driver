@@ -10015,7 +10015,7 @@ LevelSelect_BuildNames:
 		lea	(LevSel_MappingOffsets).l,a5
 		moveq	#0,d0
 	if SoundOptionsMenu_Enable
-		move.w	#$12-1,d1		; LevelSelectText, including SOUND OPTIONS
+		move.w	#$12-1,d1		; LevelSelectText, including GAME OPTIONS
 	else
 		move.w	#$11-1,d1		; LevelSelectText. Sound Test is the last row
 	endif
@@ -10067,7 +10067,7 @@ LevelSelect_BuildNames:
 		restore
 
 	if SoundOptionsMenu_Enable
-		; Sound Options is not a zone. Drop the act number beside it.
+		; Game Options is not a zone. Drop the act number beside it.
 		; A raw space outside the level-select codepage is tile $20, which
 		; is the letter C, so clear the cells instead of writing that.
 		clr.w	(RAM_start+planeLocH28($25,$19)).l
@@ -10719,7 +10719,7 @@ LevelSelectText:
 		levselstr "SPECIAL STAGE"
 		levselstr "SOUND TEST  *"
 	if SoundOptionsMenu_Enable
-		levselstr "SOUND OPTIONS"
+		levselstr "GAME OPTIONS"
 	endif
 		even
 AniPLC_SONICMILES: zoneanimstart
@@ -15813,7 +15813,7 @@ DriverOptions_Load:
 		lea	(SRAM_driver_magic).l,a0
 		movep.w	0(a0),d0
 		cmpi.w	#$534F,d0
-		bne.s	.close
+		bne.w	.close
 		lea	(SRAM_driver_kit).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#DACKit__Last,d0
@@ -15839,14 +15839,66 @@ DriverOptions_Load:
 		movep.w	0(a0),d0
 		cmpi.b	#1,d0
 		bhi.s	.uvb
-		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w
+		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w
 
 .uvb:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.close
+		bhi.s	.chen
 		move.b	d0,(UVB_Setting).w
+
+.chen:
+		lea	(SRAM_driver_chen0).l,a0
+		movep.w	0(a0),d0
+		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
+		; bits 0 DAC, 1-5 FM1-5, 7 PSG1
+		moveq	#0,d1
+		btst	#0,d0
+		sne	d1
+		andi.b	#1,d1
+		move.b	d1,(a1)			; DAC
+		moveq	#1,d2
+.fmbit:
+		moveq	#0,d1
+		btst	d2,d0
+		sne	d1
+		andi.b	#1,d1
+		move.b	d1,(a1,d2.w)		; FM1-5 at 1-5
+		addq.w	#1,d2
+		cmpi.w	#6,d2
+		blo.s	.fmbit
+		moveq	#0,d1
+		btst	#7,d0
+		sne	d1
+		andi.b	#1,d1
+		move.b	d1,7(a1)			; PSG1
+		lea	(SRAM_driver_chen1).l,a0
+		movep.w	0(a0),d0
+		moveq	#0,d1
+		btst	#0,d0
+		sne	d1
+		andi.b	#1,d1
+		move.b	d1,8(a1)			; PSG2
+		moveq	#0,d1
+		btst	#1,d0
+		sne	d1
+		andi.b	#1,d1
+		move.b	d1,9(a1)			; PSG3
+
+.kits:
+		lea	(SRAM_song_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d2
+.kitloop:
+		movep.w	0(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bhi.s	.skipkit
+		move.b	d0,(a1)
+.skipkit:
+		addq.w	#1,a1
+		addq.w	#4,a0			; next movep.w slot (ds.w 2)
+		dbf	d2,.kitloop
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -15857,9 +15909,9 @@ DriverOptions_Load:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Write the live driver options. Does not touch Sound_test_sound.
-; Each movep.w uses four addresses (two odd bytes). The SRAM slots
-; are that wide, so one field's low byte is not the next field's high byte.
+; Write live Game Options / driver fields. Does not touch Sound_test_sound.
+; Retail competition/S3/S&K blocks are untouched. Expanded fields past the
+; retail FeRAM window are for flash carts / emulators.
 
 DriverOptions_Save:
 		move.w	sr,-(sp)
@@ -15881,13 +15933,55 @@ DriverOptions_Save:
 		lea	(SRAM_driver_delay).l,a0
 		movep.w	d0,0(a0)
 		moveq	#0,d0
-		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,d0
 		lea	(SRAM_driver_fm6).l,a0
 		movep.w	d0,0(a0)
 		moveq	#0,d0
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	d0,0(a0)
+		; Pack channel enables (except FM6, stored above)
+		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
+		moveq	#0,d0
+		tst.b	(a1)
+		beq.s	.nodac
+		bset	#0,d0
+.nodac:
+		moveq	#1,d2
+.fmset:
+		tst.b	(a1,d2.w)
+		beq.s	.fmnext
+		bset	d2,d0
+.fmnext:
+		addq.w	#1,d2
+		cmpi.w	#6,d2
+		blo.s	.fmset
+		tst.b	7(a1)
+		beq.s	.nopsg1
+		bset	#7,d0
+.nopsg1:
+		lea	(SRAM_driver_chen0).l,a0
+		movep.w	d0,0(a0)
+		moveq	#0,d0
+		tst.b	8(a1)
+		beq.s	.nopsg2
+		bset	#0,d0
+.nopsg2:
+		tst.b	9(a1)
+		beq.s	.nopsg3
+		bset	#1,d0
+.nopsg3:
+		lea	(SRAM_driver_chen1).l,a0
+		movep.w	d0,0(a0)
+		lea	(SRAM_song_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d2
+.kitsave:
+		moveq	#0,d0
+		move.b	(a1)+,d0
+		movep.w	d0,0(a0)
+		addq.w	#4,a0
+		dbf	d2,.kitsave
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts
