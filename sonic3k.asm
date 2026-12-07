@@ -15851,17 +15851,25 @@ DriverOptions_Load:
 .chen:
 		lea	(SRAM_driver_chen0).l,a0
 		movep.w	0(a0),d0
+		lea	(SRAM_driver_chen1).l,a1
+		movep.w	0(a1),d1
+		; Unwritten chen slots read as 0. Treat both-zero as "keep
+		; live defaults" so an older save cannot mute every channel.
+		move.w	d0,d2
+		or.w	d1,d2
+		beq.s	.kits
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable).w,a1
 		; bits 0 DAC, 1-5 FM1-5, 7 PSG1
+		move.w	d0,d3
 		moveq	#0,d1
-		btst	#0,d0
+		btst	#0,d3
 		sne	d1
 		andi.b	#1,d1
 		move.b	d1,(a1)			; DAC
 		moveq	#1,d2
 .fmbit:
 		moveq	#0,d1
-		btst	d2,d0
+		btst	d2,d3
 		sne	d1
 		andi.b	#1,d1
 		move.b	d1,(a1,d2.w)		; FM1-5 at 1-5
@@ -15869,10 +15877,11 @@ DriverOptions_Load:
 		cmpi.w	#6,d2
 		blo.s	.fmbit
 		moveq	#0,d1
-		btst	#7,d0
+		btst	#7,d3
 		sne	d1
 		andi.b	#1,d1
 		move.b	d1,7(a1)			; PSG1
+		; d0 still holds chen1 from above? reload
 		lea	(SRAM_driver_chen1).l,a0
 		movep.w	0(a0),d0
 		moveq	#0,d1

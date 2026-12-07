@@ -66,6 +66,8 @@ SoundOptions:
 		bsr.w	GameOptions_InitSongKits
 		cmpi.b	#1,(Sound_options_source).w
 		beq.w	SoundOptions_FromLevel
+		; Title theme is still fading. Keep interrupts on through the art
+		; load so a blank VInt can run the sound driver (same as before).
 		jsr	(Pal_FadeToBlack).l
 		clr.b	(V_int_routine).w
 		move.w	(VDP_reg_1_command).w,d0
@@ -85,6 +87,8 @@ SoundOptions:
 		clearRAM	Object_RAM,(Object_RAM_end2-Object_RAM)
 		clr.w	(DMA_queue).w
 		move.l	#DMA_queue,(DMA_queue_slot).w
+		clr.l	(Nem_decomp_queue).w
+		clr.w	(Nem_patterns_left).w
 		move.l	#vdpComm(tiles_to_bytes($010),VRAM,WRITE),(VDP_control_port).l
 		lea	(ArtNem_S22POptions).l,a0
 		jsr	(Nem_Decomp).l
@@ -110,12 +114,7 @@ SoundOptions:
 		move.l	(a1),(a2)+
 		clr.l	(a1)+
 		dbf	d1,.saveline3
-		move	#$2700,sr
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
+		bsr.w	GameOptions_Paint
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
 		move.w	(VDP_reg_1_command).w,d0
@@ -125,30 +124,29 @@ SoundOptions:
 		bra.w	SoundOptions_Main
 
 SoundOptions_FromLevel:
+		; Level select already has the font/background. Reset scroll and
+		; any leftover Nem queue so fade/draw cannot fight mid-transfer.
 		jsr	(Pal_FadeToBlack).l
+		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
+		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
+		clr.l	(V_scroll_value).w
+		clr.l	(Nem_decomp_queue).w
+		clr.w	(Nem_patterns_left).w
+		move.w	#$8F02,(VDP_control_port).l
 		bsr.w	GameOptions_BuildPlane
-		move	#$2700,sr
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
+		bsr.w	GameOptions_Paint
 		jsr	(Pal_FadeFromBlack).l
 
 SoundOptions_Main:
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
+		moveq	#0,d0
 		bsr.w	GameOptions_Controls
-		tst.b	d0			; d0 nonzero = leave current page / exit
+		andi.w	#$FF,d0			; only the low byte is the leave code
 		bne.s	.leave
 .draw:
-		move	#$2700,sr
 		bsr.w	GameOptions_StampDynamic
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
+		bsr.w	GameOptions_Paint
 		lea	(AniPLC_SONICMILES).l,a2
 		jsr	(AnimateTiles_DoAniPLC).l
 		bra.w	SoundOptions_Main
@@ -159,13 +157,9 @@ SoundOptions_Main:
 		beq.w	SoundOptions_Exit
 		jsr	(Pal_FadeToBlack).l
 		clr.b	(Sound_options_cursor).w
+		move.w	#$8F02,(VDP_control_port).l
 		bsr.w	GameOptions_BuildPlane
-		move	#$2700,sr
-		moveq	#palette_line_0,d3
-		bsr.w	GameOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	GameOptions_DrawSelected
-		move	#$2300,sr
+		bsr.w	GameOptions_Paint
 		jsr	(Pal_FadeFromBlack).l
 		bra.w	SoundOptions_Main
 
@@ -209,23 +203,42 @@ GameOptions_InitSongKits:
 		rts
 
 ; ---------------------------------------------------------------------------
+GameOptions_Paint:
+		; Highlight pass. Keep $8F02 so row writes stay horizontal.
+		move.w	#$8F02,(VDP_control_port).l
+		move	#$2700,sr
+		moveq	#palette_line_0,d3
+		bsr.w	GameOptions_DrawAll
+		move.w	#palette_line_3,d3
+		bsr.w	GameOptions_DrawSelected
+		move	#$2300,sr
+		rts
+
+GameOptions_ClampPage:
+		moveq	#0,d0
+		move.b	(Game_options_page).w,d0
+		cmpi.b	#GOPage_Common,d0
+		bls.s	.ok
+		clr.b	(Game_options_page).w
+		moveq	#0,d0
+.ok:
+		rts
+
 GameOptions_BuildPlane:
 		lea	(RAM_start).l,a3
 		move.w	#bytesToWcnt($28*$1C*2),d1
 .clear:
 		clr.w	(a3)+
 		dbf	d1,.clear
+		bsr.w	GameOptions_ClampPage
 		; Title
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
 		add.w	d0,d0
 		lea	(GameOptions_TitlePtrs).l,a0
 		movea.l	(a0,d0.w),a1
 		moveq	#SoundOpt_TitleRow,d4
 		bsr.w	GameOptions_WriteCentered
 		; Body by page
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
+		bsr.w	GameOptions_ClampPage
 		add.w	d0,d0
 		move.w	GameOptions_BuildJump(pc,d0.w),d0
 		jmp	GameOptions_BuildJump(pc,d0.w)
@@ -340,6 +353,7 @@ GameOptions_WriteListPartial:
 
 GameOptions_UploadPlane:
 		move	#$2700,sr
+		move.w	#$8F02,(VDP_control_port).l
 		lea	(RAM_start).l,a1
 		move.l	#vdpComm(VRAM_Plane_A_Name_Table,VRAM,WRITE),d0
 		moveq	#40-1,d1
@@ -351,8 +365,7 @@ GameOptions_UploadPlane:
 ; ---------------------------------------------------------------------------
 ; Controls. Returns d0=0 stay, 1 change page (rebuild), 2 exit Game Options.
 GameOptions_Controls:
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
+		bsr.w	GameOptions_ClampPage
 		add.w	d0,d0
 		move.w	GameOptions_CtrlJump(pc,d0.w),d0
 		jmp	GameOptions_CtrlJump(pc,d0.w)
@@ -1148,20 +1161,20 @@ GameOptions_HexDigit:
 
 ; ---------------------------------------------------------------------------
 GameOptions_DrawAll:
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
+		bsr.w	GameOptions_ClampPage
 		cmpi.b	#GOPage_Campaign,d0
 		beq.s	.picker
 		cmpi.b	#GOPage_Twop,d0
 		beq.s	.picker
 		cmpi.b	#GOPage_Common,d0
 		beq.s	.common
+		move.w	d0,d1
 		add.w	d0,d0
 		lea	(GameOptions_LineTablePtrs).l,a0
 		movea.l	(a0,d0.w),a2
 		lea	(GameOptions_RowCounts).l,a3
-		lsr.w	#1,d0
-		move.b	(a3,d0.w),d5
+		move.b	(a3,d1.w),d5
+		beq.s	.done
 		subq.b	#1,d5
 .row:
 		moveq	#0,d4
@@ -1170,6 +1183,7 @@ GameOptions_DrawAll:
 		bsr.w	GameOptions_DrawRow
 		movem.l	(sp)+,d5/a2
 		dbf	d5,.row
+.done:
 		rts
 .common:
 		moveq	#20,d4
@@ -1187,8 +1201,7 @@ GameOptions_DrawAll:
 		rts
 
 GameOptions_DrawSelected:
-		moveq	#0,d0
-		move.b	(Game_options_page).w,d0
+		bsr.w	GameOptions_ClampPage
 		cmpi.b	#GOPage_Campaign,d0
 		beq.s	.picker
 		cmpi.b	#GOPage_Twop,d0
@@ -1209,6 +1222,11 @@ GameOptions_DrawSelected:
 .picker:
 		moveq	#0,d0
 		move.b	(Sound_options_cursor).w,d0
+		cmpi.b	#GOFocus_Count,d0
+		blo.s	.focusok
+		moveq	#0,d0
+		move.b	d0,(Sound_options_cursor).w
+.focusok:
 		lea	(GameOptions_PickerFocusRows).l,a0
 		move.b	(a0,d0.w),d4
 		andi.w	#$FF,d4
