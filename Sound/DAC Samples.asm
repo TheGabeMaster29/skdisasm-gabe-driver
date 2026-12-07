@@ -91,4 +91,14 @@
 		incdac	LetsGo, "Sound/DAC/Sonic Crackers/LetsGo.pcm"
 		incdac	Hey, "Sound/DAC/Sonic Crackers/Hey.pcm"
     endif
+
+	; "Go! Gadget!" from the SiIva Alone Mini-Boss rip, 12279 Hz unsigned PCM.
+	; Byte 3472 is the "-Gadget!" attack (a zero sample). The front is "Go-".
+		align 2
+GoGadget:	label *
+		binclude "Sound/DAC/Sonic 3 & K & 3D/GoGadget.pcm", 0, 3472
+GoGadgetTail:	label *
+		binclude "Sound/DAC/Sonic 3 & K & 3D/GoGadget.pcm", 3472
+GoGadget_End:	label *
+GoGadgetTail_End:
 	even
