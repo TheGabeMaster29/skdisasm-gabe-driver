@@ -15,8 +15,10 @@ SoundOpt_Back = 6
 SoundOpt_Rows = 7
 SoundOpt_LabelCol = 10
 SoundOpt_ValueCol = 28
-SoundOpt_RowWidth = 22
 SoundOpt_UVBNameLen = 7
+; Label column through the last UVB letter. 22 covered the sound-test
+; value only, so "Default"'s "ult" stayed on screen and never highlighted.
+SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_UVBNameLen-SoundOpt_LabelCol
 
 SoundOptions:
 		; Title_screen_option survives a soft reset. 1 PLAYER and
