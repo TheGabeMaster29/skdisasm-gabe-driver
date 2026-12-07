@@ -15805,6 +15805,8 @@ locret_C260:
 
 ; Read the driver options from the unused SRAM tail. A missing signature
 ; leaves the live RAM values alone. The sound test id is not in this block.
+; Per-level drum kits live in Song_Kit_Table (soft-RAM). The SRAM kit slot
+; is legacy only — do not apply it to DAC_DrumKit (avoids title-music bleed).
 
 DriverOptions_Load:
 		move.w	sr,-(sp)
@@ -15814,11 +15816,8 @@ DriverOptions_Load:
 		movep.w	0(a0),d0
 		cmpi.w	#$534F,d0
 		bne.s	.close
-		lea	(SRAM_driver_kit).l,a0
-		movep.w	0(a0),d0
-		cmpi.b	#DACKit__Last,d0
-		bhi.s	.flags
-		move.b	d0,(DAC_DrumKit).w
+		; Skip SRAM_driver_kit → DAC_DrumKit. Title/default stays S3K;
+		; Game Options applies Song_Kit_Table only for C-play / audition.
 
 .flags:
 		lea	(SRAM_driver_noattack).l,a0
@@ -15860,6 +15859,7 @@ DriverOptions_Load:
 ; Write live Game Options / driver fields. Does not touch Sound_test_sound.
 ; Retail competition/S3/S&K blocks are untouched. Expanded fields past the
 ; retail FeRAM window are for flash carts / emulators.
+; Always write DACKit_S3K to the legacy kit slot so old sticky kits clear.
 
 DriverOptions_Save:
 		move.w	sr,-(sp)
@@ -15869,7 +15869,7 @@ DriverOptions_Save:
 		move.w	#$534F,d0
 		movep.w	d0,0(a0)
 		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
+		move.b	#DACKit_S3K,d0
 		lea	(SRAM_driver_kit).l,a0
 		movep.w	d0,0(a0)
 		moveq	#0,d0

@@ -161,6 +161,10 @@ SoundOptions_Draw:
 ; ---------------------------------------------------------------------------
 
 SoundOptions_Exit:
+		; Per-level kits live in Song_Kit_Table only. Restore the live
+		; DAC kit to S3K before SRAM save so title/level-select music
+		; does not keep the last auditioned level kit.
+		move.b	#DACKit_S3K,(DAC_DrumKit).w
 		jsr	(DriverOptions_Save).l
 		cmpi.b	#1,(Sound_options_source).w
 		bne.s	.sega
@@ -177,17 +181,18 @@ SoundOptions_Exit:
 ; =============== S U B R O U T I N E =======================================
 
 ; Soft-RAM init only — no VDP. Safe during the stock open path.
+; Do not copy Song_Kit_Table into DAC_DrumKit here — display reads the
+; table; DAC is only synced for C-play / live kit audition.
 SoundOptions_InitState:
 		clr.b	(Sound_options_cursor).w
 		clr.b	(Game_options_level_index).w
 		move.b	#1,(Game_options_remembered_act).w
-		bsr.w	SoundOptions_InitSongKits
-		bra.w	SoundOptions_SyncLiveKit
+		bra.w	SoundOptions_InitSongKits
 
 ; =============== S U B R O U T I N E =======================================
 
-; Fill invalid kit slots with S3K (not the live global DAC_DrumKit), so each
-; entry starts independent. Already-valid soft-RAM entries are left alone.
+; Fill invalid kit slots with S3K. Valid soft-RAM entries are kept so reopen
+; shows the same per-level kits within the session.
 SoundOptions_InitSongKits:
 		lea	(Song_Kit_Table).w,a1
 		moveq	#SongKit_Count-1,d1
@@ -201,7 +206,7 @@ SoundOptions_InitSongKits:
 		dbf	d1,.fill
 		rts
 
-; Copy Song_Kit_Table[level] → DAC_DrumKit (playback follows the picker).
+; Copy Song_Kit_Table[level] → DAC_DrumKit for audition / C-play only.
 SoundOptions_SyncLiveKit:
 		bsr.w	SoundOptions_KitPtr
 		move.b	(a1),(DAC_DrumKit).w
@@ -329,7 +334,6 @@ SoundOptions_LevelNav:
 		tst.b	(Game_options_level_index).w
 		beq.s	.right
 		subq.b	#1,(Game_options_level_index).w
-		bsr.w	SoundOptions_SyncLiveKit
 .right:
 		btst	#button_right,d1
 		beq.s	.a
@@ -337,7 +341,6 @@ SoundOptions_LevelNav:
 		cmpi.b	#GOLevel_Count-1,d0
 		bhs.s	.a
 		addq.b	#1,(Game_options_level_index).w
-		bsr.w	SoundOptions_SyncLiveKit
 .a:
 		btst	#button_A,d1
 		beq.s	.c
@@ -385,10 +388,8 @@ SoundOptions_StepZone:
 		move.b	d0,(Game_options_level_index).w
 		lea	(SoundOptions_LevelActs).l,a1
 		move.b	(a1,d0.w),d5
-		beq.s	.sync			; act 0 (SSZ/DDZ/2P): keep memory
+		beq.s	.done			; act 0 (SSZ/DDZ/2P): keep memory
 		move.b	d5,(Game_options_remembered_act).w
-.sync:
-		bsr.w	SoundOptions_SyncLiveKit
 .done:
 		rts
 
@@ -396,7 +397,8 @@ SoundOptions_StepZone:
 SoundOptions_VersionAdj:
 		bra.w	SoundOptions_PlayIfC
 
-; Cycle Song_Kit_Table[level] only (not a global kit). Sync live DAC.
+; Cycle Song_Kit_Table[level] only. Live DAC update is for audition while
+; music is playing — Exit restores DACKit_S3K so title is never sticky.
 SoundOptions_CycleKit:
 		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
