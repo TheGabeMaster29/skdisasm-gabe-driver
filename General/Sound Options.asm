@@ -576,66 +576,115 @@ SoundOptions_StampValues:
 ; End of function SoundOptions_StampValues
 
 ; ---------------------------------------------------------------------------
-; Rewrite the whole Choose A Level row every frame: clear RowWidth, stamp
-; "CHOOSE A LEVEL: " then the current name (LEVELSELECT tiles). Split
-; prefix/name stamps left leftovers and clipped act digits in VRAM.
-; a3 = row write cursor; CurrentName must not touch a3.
+; Level row text — same LEVELSELECT path as master LevelSelect_Text writer:
+;   move.b (str)+,d2 / move.b (str)+,d0 / move.w d0,(dst)+ / dbf d2
+; Campaign names come from LevelSelectText (known-good). Act digits use the
+; same tile values as make_art_tile('1'/'2') under codepage LEVELSELECT.
+; Fixed-width space fill of the whole RowWidth before every stamp.
 SoundOptions_StampLevelName:
 		moveq	#0,d0
-		move.b	(SoundOptions_Lines).l,d0	; level row line
+		move.b	(SoundOptions_Lines).l,d0
 		mulu.w	#40*2,d0
 		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a1
-		lea	(a1,d0.w),a1
-		move.l	a1,a3				; row start
+		lea	(RAM_start).l,a2
+		lea	(a2,d0.w),a2
+		move.l	a2,a3				; row start
+		lea	(SoundOpt_RowWidth*2)(a3),a4	; row end (exclusive)
+		; Fixed-width clear with LEVELSELECT space (tile 0), matching
+		; make_art_tile(' ',0,0) under codepage LEVELSELECT.
+		moveq	#0,d0
 		moveq	#SoundOpt_RowWidth-1,d1
 .clr:
-		clr.w	(a1)+
+		move.w	d0,(a2)+
 		dbf	d1,.clr
-		; Prefix (length-prefixed levselstr).
-		lea	(SoundOptions_ChoosePrefix).l,a0
-		move.l	a3,a1
-		moveq	#0,d1
-		move.b	(a0)+,d1			; length-1
-		moveq	#SoundOpt_RowWidth,d5
-.pchar:
-		tst.w	d5
-		beq.s	.prefixdone
-		moveq	#0,d0
-		move.b	(a0)+,d0
-		move.w	d0,(a1)+
-		subq.w	#1,d5
-		dbf	d1,.pchar
-.prefixdone:
-		; Name immediately after prefix; clamp to remaining cells.
-		move.l	a1,-(sp)			; save write cursor
-		bsr.w	SoundOptions_CurrentName	; a0 = name levselstr
-		movea.l	(sp)+,a1
-		moveq	#0,d1
-		move.b	(a0)+,d1			; length-1
-.nchar:
-		tst.w	d5
-		beq.s	.done
-		moveq	#0,d0
-		move.b	(a0)+,d0			; digits $10+, letters $1E+, space 0
-		move.w	d0,(a1)+
-		subq.w	#1,d5
-		dbf	d1,.nchar
-.done:
-		rts
-
-; Returns a0 → levselstr for Game_options_level_index.
-; Uses a2 only — must not clobber a1/a3 (plane write cursors).
-SoundOptions_CurrentName:
+		move.l	a3,a2
+		; "CHOOSE A LEVEL: "
+		lea	(SoundOptions_ChoosePrefix).l,a1
+		bsr.w	SoundOptions_WriteLevSel
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
-		blo.s	.ok
+		blo.s	.indexok
 		moveq	#0,d0
-.ok:
+.indexok:
+		cmpi.b	#GOCampaign_Count,d0
+		bhs.w	SoundOptions_StampTwopName
+		; Campaign: LevelSelectText[zone] + optional act tile.
+		lea	(SoundOptions_LevSelAct).l,a0
+		move.b	(a0,d0.w),d5			; 0 or digit tile $11/$12
+		lea	(SoundOptions_LevSelZone).l,a0
+		move.b	(a0,d0.w),d4			; zone string index ($FF = LRZ2*HP)
+		cmpi.b	#$FF,d4
+		beq.s	.lrz2hp
+		lea	(LevelSelectText).l,a1
+		bsr.w	SoundOptions_SkipLevSel
+		bsr.w	SoundOptions_WriteLevSel
+		bra.s	.act
+.lrz2hp:
+		lea	(Name_LRZ2HP).l,a1
+		bsr.w	SoundOptions_WriteLevSel
+.act:
+		tst.b	d5
+		beq.w	SoundOptions_PadLevelRow
+		cmpa.l	a4,a2
+		bhs.w	SoundOptions_PadLevelRow
+		move.w	#0,(a2)+			; space before act
+		cmpa.l	a4,a2
+		bhs.w	SoundOptions_PadLevelRow
+		moveq	#0,d0
+		move.b	d5,d0
+		move.w	d0,(a2)+			; '1' or '2' tile
+		bra.w	SoundOptions_PadLevelRow
+
+SoundOptions_StampTwopName:
+		subi.b	#GOCampaign_Count,d0
 		add.w	d0,d0
-		lea	(SoundOptions_LevelNamePtrs).l,a2
-		movea.l	(a2,d0.w),a0
+		lea	(SoundOptions_TwopNamePtrs).l,a0
+		movea.l	(a0,d0.w),a1
+		bsr.w	SoundOptions_WriteLevSel
+		bra.w	SoundOptions_PadLevelRow
+
+; Pad a2..a4 with LEVELSELECT spaces (tile 0).
+SoundOptions_PadLevelRow:
+		moveq	#0,d0
+.padloop:
+		cmpa.l	a4,a2
+		bhs.s	.done
+		move.w	d0,(a2)+
+		bra.s	.padloop
+.done:
+		rts
+
+; a1 → length-prefixed LEVELSELECT string. a2 → plane dest. a4 → end cap.
+; Identical letter loop to LevelSelect .writeletter (d0 high byte stays 0).
+SoundOptions_WriteLevSel:
+		cmpa.l	a4,a2
+		bhs.s	.done
+		moveq	#0,d0
+		moveq	#0,d2
+		move.b	(a1)+,d2			; strlen-1
+.writeletter:
+		cmpa.l	a4,a2
+		bhs.s	.done
+		move.b	(a1)+,d0
+		move.w	d0,(a2)+
+		dbf	d2,.writeletter
+.done:
+		rts
+
+; Advance a1 past d4 LevelSelectText entries (d4 = count to skip).
+SoundOptions_SkipLevSel:
+		tst.b	d4
+		beq.s	.done
+.skipone:
+		moveq	#0,d2
+		move.b	(a1)+,d2
+.skipl:
+		addq.l	#1,a1
+		dbf	d2,.skipl
+		subq.b	#1,d4
+		bne.s	.skipone
+.done:
 		rts
 
 ; ---------------------------------------------------------------------------
@@ -764,37 +813,13 @@ SoundOptions_Text:
 
 SoundOptions_ChoosePrefix:	levselstr "CHOOSE A LEVEL: "
 
-; Display names (LEVELSELECT tiles: space=0, 0-9=$10+, *=$1A, A-Z=$1E+).
-; LRZ2 is shortened so prefix+name fits one 40-cell plane row.
-Name_AIZ1:	levselstr "ANGEL ISLAND 1"
-Name_AIZ2:	levselstr "ANGEL ISLAND 2"
-Name_HCZ1:	levselstr "HYDROCITY 1"
-Name_HCZ2:	levselstr "HYDROCITY 2"
-Name_MGZ1:	levselstr "MARBLE GARDEN 1"
-Name_MGZ2:	levselstr "MARBLE GARDEN 2"
-Name_CNZ1:	levselstr "CARNIVAL NIGHT 1"
-Name_CNZ2:	levselstr "CARNIVAL NIGHT 2"
-Name_ICZ1:	levselstr "ICECAP 1"
-Name_ICZ2:	levselstr "ICECAP 2"
-Name_LBZ1:	levselstr "LAUNCH BASE 1"
-Name_LBZ2:	levselstr "LAUNCH BASE 2"
-Name_MHZ1:	levselstr "MUSHROOM HILL 1"
-Name_MHZ2:	levselstr "MUSHROOM HILL 2"
-Name_FBZ1:	levselstr "FLYING BATTERY 1"
-Name_FBZ2:	levselstr "FLYING BATTERY 2"
-Name_SOZ1:	levselstr "SANDOPOLIS 1"
-Name_SOZ2:	levselstr "SANDOPOLIS 2"
-Name_LRZ1:	levselstr "LAVA REEF 1"
-Name_LRZ2:	levselstr "LAVA REEF 2 * HPZ"
-Name_SSZ:	levselstr "SKY SANCTUARY"
-Name_DEZ1:	levselstr "DEATH EGG 1"
-Name_DEZ2:	levselstr "DEATH EGG 2"
-Name_DDZ:	levselstr "THE DOOMSDAY"
+; 2P-only titles (not in LevelSelectText). Campaign uses LevelSelectText.
 Name_ALZ:	levselstr "AZURE LAKE"
 Name_BPZ:	levselstr "BALLOON PARK"
 Name_CGZ:	levselstr "CHROME GADGET"
 Name_DPZ:	levselstr "DESERT PALACE"
 Name_EMZ:	levselstr "ENDLESS MINE"
+Name_LRZ2HP:	levselstr "LAVA REEF 2 * HPZ"
 
 	save
 	codepage LEVELSELECT
@@ -809,18 +834,24 @@ OnOff_Names:
 		dc.b "ON "
 SoundOpt_Star:
 		dc.b "*"
+; Act digit tiles — same values as make_art_tile('1'/'2') under LEVELSELECT.
+SoundOpt_Tile1:
+		dc.b	"1"
+SoundOpt_Tile2:
+		dc.b	"2"
 	restore
 	even
 
-; Shared picker: campaign (24) then 2P (5).
-SoundOptions_LevelNamePtrs:
-		dc.l	Name_AIZ1, Name_AIZ2, Name_HCZ1, Name_HCZ2
-		dc.l	Name_MGZ1, Name_MGZ2, Name_CNZ1, Name_CNZ2
-		dc.l	Name_ICZ1, Name_ICZ2, Name_LBZ1, Name_LBZ2
-		dc.l	Name_MHZ1, Name_MHZ2, Name_FBZ1, Name_FBZ2
-		dc.l	Name_SOZ1, Name_SOZ2, Name_LRZ1, Name_LRZ2
-		dc.l	Name_SSZ, Name_DEZ1, Name_DEZ2, Name_DDZ
+SoundOptions_TwopNamePtrs:
 		dc.l	Name_ALZ, Name_BPZ, Name_CGZ, Name_DPZ, Name_EMZ
+; Index into LevelSelectText for each campaign picker entry (FBZ after MHZ).
+; $FF = Name_LRZ2HP (merged Lava Reef 2 * Hidden Palace).
+SoundOptions_LevSelZone:
+		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,$FF,11,12,12,13
+; Act tile to append (0 = none). $11/$12 = LEVELSELECT '1'/'2'.
+SoundOptions_LevSelAct:
+		dc.b	$11,$12,$11,$12,$11,$12,$11,$12,$11,$12,$11,$12
+		dc.b	$11,$12,$11,$12,$11,$12,$11,0,0,$11,$12,0
 ; Zone ids: 0–12 campaign (SSZ=10, DEZ=11, DDZ=12), 13–17 = 2P one-act.
 SoundOptions_LevelZones:
 		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11,12
