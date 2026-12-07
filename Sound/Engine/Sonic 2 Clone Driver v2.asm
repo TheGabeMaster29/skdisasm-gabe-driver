@@ -3395,33 +3395,7 @@ cfSetVoice:
 	; the hold does not key on again, so FM4 dropped out for the rest of
 	; the giant-ring sound while FM5 kept going.
 	bsr.w	SetMaxRelRate
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-; d2.w = song header UVB bank (0 Retail / 1 1103 / 2 Origins)
-; Returns d2.l = UniVoicePtrs_* table for that bank, after applying UVB_Setting.
-
-    if SMPS_EnableUniversalVoiceBank
-ResolveUniVoiceBank:
-	move.b	(UVB_Setting).w,d0
-	cmpi.b	#UVB_Opt_Default,d0
-	bhs.s	.use_header			; Default or invalid: song header bank
-	move.b	.opt_to_bank(pc,d0.w),d2
-
-.use_header:
-	andi.w	#3,d2
-	add.w	d2,d2
-	add.w	d2,d2
-	lea	(UniVoicePtrTables).l,a0
-	move.l	(a0,d2.w),d2
-	rts
-
-.opt_to_bank:
-	dc.b	UVB_Bank_Origins		; UVB_Opt_Origins
-	dc.b	UVB_Bank_1103			; UVB_Opt_1103
-	dc.b	UVB_Bank_Retail			; UVB_Opt_Retail
-	even
-; End of function ResolveUniVoiceBank
-    endif
+	; Fall through into SetVoice. A routine here returns before FM is programmed.
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
@@ -3518,6 +3492,34 @@ SetVoice:
 ;locret_72CAA:
 ;	rts
 ; End of function SetVoice
+
+; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; d2.w = song header UVB bank (0 Retail / 1 1103 / 2 Origins)
+; Returns d2.l = UniVoicePtrs_* table for that bank, after applying UVB_Setting.
+; Not between cfSetVoice and SetVoice: cfSetVoice falls through into SetVoice.
+
+    if SMPS_EnableUniversalVoiceBank
+ResolveUniVoiceBank:
+	move.b	(UVB_Setting).w,d0
+	cmpi.b	#UVB_Opt_Default,d0
+	bhs.s	.use_header			; Default or invalid: song header bank
+	move.b	.opt_to_bank(pc,d0.w),d2
+
+.use_header:
+	andi.w	#3,d2
+	add.w	d2,d2
+	add.w	d2,d2
+	lea	(UniVoicePtrTables).l,a0
+	move.l	(a0,d2.w),d2
+	rts
+
+.opt_to_bank:
+	dc.b	UVB_Bank_Origins		; UVB_Opt_Origins
+	dc.b	UVB_Bank_1103			; UVB_Opt_1103
+	dc.b	UVB_Bank_Retail			; UVB_Opt_Retail
+	even
+; End of function ResolveUniVoiceBank
+    endif
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
