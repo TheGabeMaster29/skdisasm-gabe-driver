@@ -369,7 +369,15 @@ Save_pointer :=			*		; S3 uses a different address
 				ds.l 1			; pointer to the active save slot in 1 player mode
 			ds.w 1				; unused
 Emerald_flicker_flag		ds.w 1			; controls the emerald flicker in save screen and special stage results.
-			ds.b $44			; unused (Game Options RAM restored with redesign)
+; Soft-reset Game Options working RAM inside the old $44 pad only.
+; No Song_Kit / chen SRAM past FeRAM on this tip — kits are soft-RAM only.
+SongKit_Count = 29			; 24 campaign + 5 2P
+Game_options_page		ds.b 1
+Game_options_index		ds.b 1
+Game_options_remembered_act	ds.b 1
+			ds.b 1				; align
+Song_Kit_Table			ds.b SongKit_Count
+			ds.b ($44-(4+SongKit_Count))
 Saved_data :=			*		; S3 uses a different address
 				ds.b $54		; saved data from 1 player mode
 Ring_status_table		ds.b $400		; 1 word per ring
