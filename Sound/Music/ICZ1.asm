@@ -251,15 +251,15 @@ Snd_ICZ1_Loop1B:
 	smpsPSGvoice        sTone_0D
 	smpsPSGAlterVol     $FF
 
-; Rip lead on sTone_0D. Lengths are the held notes in the FLAC, $180 ticks.
+; Rip lead on sTone_0D. Durations follow the FLAC onsets. $180 ticks.
 ; A ends on G. B is the same line and ends on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
-	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
-	dc.b	nG5, $30, smpsNoAttack, $2A
-	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
-	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
-	dc.b	nEb5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $2C, nC5, $08, nRst, $09, nC6, $1B, nRst, $0D, nG5, $1B, nC5, $1F
+	dc.b	nBb5, $1B, nRst, $0D, nG5, $16, nAb5, $0D, nBb5, $0D, nEb5, $16, nF5, $1B
+	dc.b	nG5, $30, smpsNoAttack, $28
+	dc.b	nG5, $2C, nC5, $08, nRst, $09, nC6, $1B, nRst, $0D, nG5, $1B, nC5, $1F
+	dc.b	nBb5, $1B, nRst, $0D, nG5, $16, nAb5, $0D, nBb5, $0D, nEb5, $16, nF5, $1B
+	dc.b	nEb5, $30, smpsNoAttack, $28
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
@@ -277,12 +277,12 @@ Snd_ICZ1_Loop1D:
 
 ; Same rip lead as Snd_ICZ1_Loop1C, twice.
 Snd_ICZ1_Loop1E:
-	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
-	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
-	dc.b	nG5, $30, smpsNoAttack, $2A
-	dc.b	nG5, $18, nC5, $18, nRst, $0C, nC6, $1E, nRst, $0C, nG5, $18, nC5, $1E
-	dc.b	nBb5, $1E, nRst, $0C, nG5, $18, nAb5, $0C, nBb5, $0C, nEb5, $18, nF5, $18
-	dc.b	nEb5, $30, smpsNoAttack, $2A
+	dc.b	nG5, $2C, nC5, $08, nRst, $09, nC6, $1B, nRst, $0D, nG5, $1B, nC5, $1F
+	dc.b	nBb5, $1B, nRst, $0D, nG5, $16, nAb5, $0D, nBb5, $0D, nEb5, $16, nF5, $1B
+	dc.b	nG5, $30, smpsNoAttack, $28
+	dc.b	nG5, $2C, nC5, $08, nRst, $09, nC6, $1B, nRst, $0D, nG5, $1B, nC5, $1F
+	dc.b	nBb5, $1B, nRst, $0D, nG5, $16, nAb5, $0D, nBb5, $0D, nEb5, $16, nF5, $1B
+	dc.b	nEb5, $30, smpsNoAttack, $28
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
