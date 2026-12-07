@@ -475,7 +475,7 @@ Snd_S3_Miniboss_Call0D:
 ; DAC Data
 ; Shouts follow the SiIva rip, not a blanket vocal swap.
 ; dGoGadget is the whole "Go! Gadget!" phrase. dGoGadgetTail is the "-Gadget!" half.
-; The 19s and 40s hits are the full phrase cut to "Go-" by the next drum.
+; The 19s, 31s, and 40s hits are the full phrase cut to "Go-" by the next drum.
 Snd_S3_Miniboss_DAC:
 	dc.b	nRst, $30, $0C, dGoGadget, dGoGadgetTail, nRst, dHipHopHitKick, nRst, $54, nRst, $0C, dLowerEchoedClapHit_S3
 	dc.b	dEchoedClapHit_S3, $08, dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $0C, dBassHey, dHipHopHitKick
@@ -488,7 +488,7 @@ Snd_S3_Miniboss_DAC:
 	dc.b	$04, $0C, $14, $04, dEchoedClapHit_S3, $0C, dBassHey, dHipHopHitKick, $0C, dLowerEchoedClapHit_S3, dEchoedClapHit_S3, $08
 	dc.b	dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $18, dHipHopHitKick, $07, $05, dHipHopHitPowerKick
 	dc.b	$0C, dPowerKickHit, dLowPowerKickHit, dLowerPowerKickHit, dLowPowerKickHit, dGoGadgetTail, dHipHopHitPowerKick, dHipHopHitKick, $0C, dLowerEchoedClapHit_S3, dEchoedClapHit_S3, $08
-	dc.b	dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $18, nRst, $0C, dLowerEchoedClapHit_S3, dWoo
+	dc.b	dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $18, nRst, $0C, dLowerEchoedClapHit_S3, dGoGadget
 	dc.b	$08, nRst, $04, dLowerEchoedClapHit_S3, $0C, $14, $04, dEchoedClapHit_S3, $0C, dGoGadgetTail, nRst, $0C
 	dc.b	dLowerEchoedClapHit_S3, dEchoedClapHit_S3, $08, dLowerEchoedClapHit_S3, $04, $0C, $0C, $08, $04, dEchoedClapHit_S3, $18, nRst
 	dc.b	$0C, dLowerEchoedClapHit_S3, dEchoedClapHit_S3, $08, $04, $0C, dHipHopHitKick, dHipHopHitKick, dGoGadgetTail, dHipHopHitKick, dHipHopHitKick, $0C
