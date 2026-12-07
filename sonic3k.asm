@@ -62371,10 +62371,19 @@ Obj_TitleCardInit:
 		cmpi.w	#$D01,(Current_zone_and_act).w
 		beq.s	loc_2D6C2			; if we're in the ending, don't show title card
 		cmpi.b	#$E,(Current_zone).w
-		blo.s	loc_2D6C8			; If in any of the 2P stages, don't show title card
+		blo.s	loc_2D6C8			; campaign zones use the letter title card
 		cmpi.b	#$12,(Current_zone).w
-		bhi.s	loc_2D6C8
-		st	$44(a0)
+		bhi.s	loc_2D6C8			; bonus stages and bosses keep their cards
+		st	$44(a0)				; 2P zones $E-$12 use the precomposed card
+		lea	TitleCard_LevelGfx(pc),a1
+		moveq	#0,d0
+		move.b	(Current_zone).w,d0		; $E ALZ, $F BPZ, $10 DPZ, $11 CGZ, $12 EMZ
+		lsl.w	#2,d0
+		movea.l	(a1,d0.w),a1
+		move.w	#tiles_to_bytes($500),d2	; Map_TitleCard_Competition reads tiles from $500
+		jsr	(Queue_Kos_Module).l
+		bra.w	TitleCard_InitCommon
+; ---------------------------------------------------------------------------
 
 loc_2D6C2:
 		jmp	(Delete_Current_Sprite).l
@@ -62421,6 +62430,8 @@ loc_2D746:
 		movea.l	(a1,d0.w),a1
 		move.w	#tiles_to_bytes($54D),d2
 		jsr	(Queue_Kos_Module).l
+
+TitleCard_InitCommon:
 		move.w	#90,$2E(a0)			; Set wait value
 		clr.w	$32(a0)
 		st	$48(a0)
@@ -62461,6 +62472,11 @@ loc_2D7AC:
 		move.w	(a2)+,d2
 		move.b	d2,$28(a1)
 		move.b	#$40,render_flags(a1)
+		tst.b	$44(a0)
+		beq.s	+
+		clr.b	render_flags(a1)		; competition renderer treats bit 6 as camera-relative
+
++
 		move.l	#Map_TitleCard,mappings(a1)
 		move.w	a0,parent2(a1)
 		jsr	(CreateNewSprite4).l
@@ -62701,11 +62717,11 @@ TitleCard_LevelGfx:
 		dc.l ArtKosM_DEZTitleCard
 		dc.l ArtKosM_DDZTitleCard
 		dc.l ArtKosM_HPZTitleCard
-		dc.l ArtKosM_ALZTitleCard
-		dc.l ArtKosM_BPZTitleCard
-		dc.l ArtKosM_CGZTitleCard
-		dc.l ArtKosM_DPZTitleCard
-		dc.l ArtKosM_EMZTitleCard
+		dc.l ArtKosM_ALZTitleCard		; $E
+		dc.l ArtKosM_BPZTitleCard		; $F
+		dc.l ArtKosM_DPZTitleCard		; $10 Desert Palace (zone id, not menu order)
+		dc.l ArtKosM_CGZTitleCard		; $11 Chrome Gadget
+		dc.l ArtKosM_EMZTitleCard		; $12
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard

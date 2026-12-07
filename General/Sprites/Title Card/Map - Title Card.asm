@@ -200,7 +200,16 @@ Map_TitleCard_HPZ:dc.w $B
 		dc.b    0,   6, $85, $4D,   0, $50
 		dc.b    0,   6, $85, $53,   0, $60
 		dc.b    0,   6, $85, $1C,   0, $70
-Map_TitleCard_Competition:
+Map_TitleCard_Competition:dc.w 9
+		dc.b  $EC,  $F, $85,   0, $FF, $C4
+		dc.b  $EC,  $F, $85, $10, $FF, $E4
+		dc.b  $EC,  $F, $85, $20,   0,   4
+		dc.b  $EC,   9, $85, $30,   0, $24
+		dc.b  $FC,   4, $85, $36,   0, $24
+		dc.b    4,   0, $85, $35,   0, $24
+		dc.b   $C,  $C, $85, $38, $FF, $C4
+		dc.b   $C,  $C, $85, $38, $FF, $E4
+		dc.b   $C,  $C, $85, $3C,   0,   4
 Map_TitleCard_Bonus:dc.w 5
 		dc.b    0,   6, $85, $53,   0,   0
 		dc.b    0,  $A, $85, $28,   0, $10
