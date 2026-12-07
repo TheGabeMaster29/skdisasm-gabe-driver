@@ -251,15 +251,16 @@ Snd_ICZ1_Loop1B:
 	smpsPSGvoice        sTone_0D
 	smpsPSGAlterVol     $FF
 
-; Rip lead on sTone_0D. Notes join; rests only at mid-loop and the end.
-; A releases on G. B is the same line and releases on Eb. $180 ticks.
+; Rip lead on sTone_0D. Onsets are the FLAC, in song ticks.
+; Notes join. The only rests are the mid-loop gap and the end. $180 ticks.
+; A releases on G. B is the same line and releases on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nG5, $27, nC5, $18, nC6, $28, nG5, $18, nC5, $25, nBb5, $17
-	dc.b	nRst, $0D, nG5, $17, nAb5, $0D, nBb5, $0A, nEb5, $17, nF5, $1A
-	dc.b	nG5, $2B, nRst, $2E
-	dc.b	nG5, $27, nC5, $18, nC6, $28, nG5, $18, nC5, $25, nBb5, $17
-	dc.b	nRst, $0D, nG5, $17, nAb5, $0D, nBb5, $0A, nEb5, $17, nF5, $1A
-	dc.b	nEb5, $32, nRst, $27
+	dc.b	nG5, $1B, nC5, $21, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
+	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
+	dc.b	nG5, $31, nRst, $2E
+	dc.b	nG5, $17, nC5, $25, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
+	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
+	dc.b	nEb5, $3B, nRst, $24
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
@@ -277,12 +278,12 @@ Snd_ICZ1_Loop1D:
 
 ; Same rip lead as Snd_ICZ1_Loop1C, twice.
 Snd_ICZ1_Loop1E:
-	dc.b	nG5, $27, nC5, $18, nC6, $28, nG5, $18, nC5, $25, nBb5, $17
-	dc.b	nRst, $0D, nG5, $17, nAb5, $0D, nBb5, $0A, nEb5, $17, nF5, $1A
-	dc.b	nG5, $2B, nRst, $2E
-	dc.b	nG5, $27, nC5, $18, nC6, $28, nG5, $18, nC5, $25, nBb5, $17
-	dc.b	nRst, $0D, nG5, $17, nAb5, $0D, nBb5, $0A, nEb5, $17, nF5, $1A
-	dc.b	nEb5, $32, nRst, $27
+	dc.b	nG5, $1B, nC5, $21, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
+	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
+	dc.b	nG5, $31, nRst, $2E
+	dc.b	nG5, $17, nC5, $25, nC6, $24, nG5, $18, nC5, $24, nBb5, $18
+	dc.b	nRst, $0C, nG5, $0D, nAb5, $16, nBb5, $0E, nEb5, $17, nF5, $19
+	dc.b	nEb5, $3B, nRst, $24
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
