@@ -276,17 +276,21 @@ SRAM_SKgame_backup	ds.w SRAM_SKgame_size	; $54 bytes
 ; two addresses apart, so each field is two words of address space.
 ; Isolation tip: master FeRAM-window layout for title open parity.
 SRAM_driver_magic	ds.w 2			; $534F once the block has been written
-SRAM_driver_kit		ds.w 2			; low byte is the drum kit id
+SRAM_driver_kit		ds.w 2			; legacy global kit slot (always saved as S3K)
 			ds.w 2			; unused. Was the spindash charge slot.
 						; Left in place so the later fields stay put.
 SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-	ds.w 3	; unused
+; Per-level kits: one odd byte each. Starts in the old unused tail and
+; continues past retail FeRAM ($2003FF) for Fusion / flash carts. Retail
+; competition / S3 / S&K story blocks above are untouched.
+SongKit_Count = 29			; 24 campaign + 5 2P (shared picker)
+SRAM_driver_kits	ds.w SongKit_Count
 SRAM_end	=		*
-	if SRAM_end<>$2003FF
-		fatal "SRAM_end moved; the driver-option words must stay inside the old unused tail"
+	if SRAM_end<=$2003FF
+		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
 	endif
 	dephase
 
@@ -369,9 +373,8 @@ Save_pointer :=			*		; S3 uses a different address
 				ds.l 1			; pointer to the active save slot in 1 player mode
 			ds.w 1				; unused
 Emerald_flicker_flag		ds.w 1			; controls the emerald flicker in save screen and special stage results.
-; Soft-reset Game Options working RAM inside the old $44 pad only.
-; Per-song kits are soft-RAM this pass — no FeRAM expansion.
-SongKit_Count = 29			; 24 campaign + 5 2P (shared picker)
+; Soft-reset Game Options working RAM inside the old $44 pad.
+; Song_Kit_Table mirrors SRAM_driver_kits (loaded on open, saved on Back).
 Game_options_level_index	ds.b 1	; shared Choose A Level index
 Game_options_remembered_act	ds.b 1
 			ds.b 2				; align / pad

@@ -7,7 +7,7 @@
 ;
 ; Rows: Choose A Level: <name>, Version, Drum Kit (per shared picker index),
 ;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
-; Campaign + 2P share one picker (2P appended). Kits are soft-RAM per index.
+; Campaign + 2P share one picker (2P appended). Kits: Song_Kit_Table ↔ FeRAM.
 ; ---------------------------------------------------------------------------
 
 SoundOpt_Level = 0
@@ -181,18 +181,18 @@ SoundOptions_Exit:
 ; =============== S U B R O U T I N E =======================================
 
 ; Soft-RAM init only — no VDP. Safe during the stock open path.
-; Do not copy Song_Kit_Table into DAC_DrumKit here — display reads the
-; table; DAC is only synced for C-play / live kit audition.
+; Reload Song_Kit_Table from FeRAM on every open; never copy into DAC_DrumKit
+; here (DAC sync is C-play / kit audition only).
 SoundOptions_InitState:
 		clr.b	(Sound_options_cursor).w
 		clr.b	(Game_options_level_index).w
 		move.b	#1,(Game_options_remembered_act).w
+		jsr	(DriverOptions_Load).l
 		bra.w	SoundOptions_InitSongKits
 
 ; =============== S U B R O U T I N E =======================================
 
-; Fill invalid kit slots with S3K. Valid soft-RAM entries are kept so reopen
-; shows the same per-level kits within the session.
+; Fill invalid kit slots with S3K after FeRAM load (or cold soft-RAM).
 SoundOptions_InitSongKits:
 		lea	(Song_Kit_Table).w,a1
 		moveq	#SongKit_Count-1,d1
@@ -241,6 +241,21 @@ SoundOptions_BuildPlane:
 		move.w	d0,(a3)+
 		dbf	d2,.writechar
 		dbf	d1,.writename
+		; Static "CHOOSE A LEVEL: " prefix — StampLevelName only touches the name field.
+		moveq	#0,d0
+		move.b	(SoundOptions_Lines).l,d0
+		mulu.w	#40*2,d0
+		addi.w	#SoundOpt_LabelCol*2,d0
+		lea	(RAM_start).l,a2
+		lea	(a2,d0.w),a2
+		lea	(SoundOpt_RowWidth*2)(a2),a4
+		lea	(SoundOptions_ChoosePrefix).l,a1
+		bsr.w	SoundOptions_WriteLevSel
+		; Version is stuck at DEFAULT — stamp once, never restamp per frame.
+		lea	(SoundOptions_DefaultName).l,a0
+		moveq	#SoundOpt_Version,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy7
 		bsr.w	SoundOptions_StampValues
 		move	#$2700,sr
 		lea	(RAM_start).l,a1
@@ -507,13 +522,8 @@ SoundOptions_SoundTest:
 ; =============== S U B R O U T I N E =======================================
 
 SoundOptions_StampValues:
-		; Level name only (prefix is static from BuildPlane — no flicker).
+		; Level name field only (prefix + Version DEFAULT are static).
 		bsr.w	SoundOptions_StampLevelName
-		; Version = Default
-		lea	(SoundOptions_DefaultName).l,a0
-		moveq	#SoundOpt_Version,d0
-		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_Copy7
 		; Kit for the shared picker index (never the global DAC alone).
 		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
@@ -578,31 +588,26 @@ SoundOptions_StampValues:
 ; End of function SoundOptions_StampValues
 
 ; ---------------------------------------------------------------------------
-; Level row text — same LEVELSELECT path as master LevelSelect_Text writer:
-;   move.b (str)+,d2 / move.b (str)+,d0 / move.w d0,(dst)+ / dbf d2
-; Campaign names come from LevelSelectText (known-good). Act digits use the
-; same tile values as make_art_tile('1'/'2') under codepage LEVELSELECT.
-; Fixed-width space fill of the whole RowWidth before every stamp.
+; Level name field only — prefix stays static from BuildPlane so the
+; highlight does not white-flash the "CHOOSE A LEVEL: " label. Campaign
+; names from LevelSelectText; act digits $11/$12 (LEVELSELECT '1'/'2').
+; Clears/pads the name field to the plane edge so leftover act digits die.
 SoundOptions_StampLevelName:
 		moveq	#0,d0
 		move.b	(SoundOptions_Lines).l,d0
 		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a2
-		lea	(a2,d0.w),a2
-		move.l	a2,a3				; row start
-		lea	(SoundOpt_RowWidth*2)(a3),a4	; row end (exclusive)
-		; Fixed-width clear with LEVELSELECT space (tile 0), matching
-		; make_art_tile(' ',0,0) under codepage LEVELSELECT.
+		addi.w	#SoundOpt_LabelCol*2,d0		; label start offset
+		lea	(RAM_start).l,a1
+		lea	(a1,d0.w),a1			; a1 = label start
+		lea	(SoundOpt_LevelPrefixLen*2)(a1),a2 ; name field start
+		lea	(SoundOpt_RowWidth*2)(a1),a4	; row end (exclusive)
+		move.l	a2,a3
 		moveq	#0,d0
-		moveq	#SoundOpt_RowWidth-1,d1
+		moveq	#SoundOpt_NameFieldWidth-1,d1
 .clr:
 		move.w	d0,(a2)+
 		dbf	d1,.clr
 		move.l	a3,a2
-		; "CHOOSE A LEVEL: "
-		lea	(SoundOptions_ChoosePrefix).l,a1
-		bsr.w	SoundOptions_WriteLevSel
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
@@ -744,15 +749,31 @@ SoundOptions_HexDigit:
 
 ; =============== S U B R O U T I N E =======================================
 
+; Draw unselected rows white. Skip the cursor row so it is never painted
+; white then yellow in the same frame (yellow/white flicker on level change
+; and on the stuck Version row).
 SoundOptions_DrawAll:
+		moveq	#0,d6
+		move.b	(Sound_options_cursor).w,d6
+		cmpi.b	#SoundOpt_Rows,d6
+		blo.s	.cursorok
+		moveq	#0,d6
+.cursorok:
 		lea	(SoundOptions_Lines).l,a2
-		moveq	#SoundOpt_Rows-1,d5
+		moveq	#0,d5
 
 .row:
+		cmp.b	d6,d5
+		beq.s	.skip
 		moveq	#0,d4
-		move.b	(a2)+,d4
+		move.b	(a2,d5.w),d4
+		movem.l	d5-d6,-(sp)
 		bsr.w	SoundOptions_DrawRow
-		dbf	d5,.row
+		movem.l	(sp)+,d5-d6
+.skip:
+		addq.w	#1,d5
+		cmpi.w	#SoundOpt_Rows,d5
+		blo.s	.row
 		rts
 ; End of function SoundOptions_DrawAll
 
@@ -804,8 +825,8 @@ SoundOptions_DrawRow:
 SoundOptions_Lines:
 		dc.b	8,10,12,14,16,18,20,22
 		even
-; Static skeleton labels. Level row is fully rewritten by StampLevelName
-; every frame (placeholder only keeps BuildPlane row count aligned).
+; Static skeleton labels. Level row placeholder is replaced by ChoosePrefix
+; in BuildPlane; StampLevelName only restamps the name field after that.
 SoundOptions_Text:
 		levselstr " "
 		levselstr "VERSION"
@@ -828,8 +849,9 @@ Name_LRZ2HP:	levselstr "LAVA REEF 2 * HPZ"
 
 	save
 	codepage LEVELSELECT
+; Uppercase only — LEVELSELECT has no lowercase (old "Default" flickered).
 SoundOptions_DefaultName:
-		dc.b	"Default"
+		dc.b	"DEFAULT"
 DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "

@@ -15803,10 +15803,11 @@ locret_C260:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Read the driver options from the unused SRAM tail. A missing signature
-; leaves the live RAM values alone. The sound test id is not in this block.
-; Per-level drum kits live in Song_Kit_Table (soft-RAM). The SRAM kit slot
-; is legacy only — do not apply it to DAC_DrumKit (avoids title-music bleed).
+; Read the driver options from the unused SRAM tail (+ expanded kit table).
+; A missing signature leaves the live RAM values alone. The sound test id
+; is not in this block. Legacy SRAM_driver_kit is never applied to
+; DAC_DrumKit (title stays on default S3K). Per-level kits load into
+; Song_Kit_Table only.
 
 DriverOptions_Load:
 		move.w	sr,-(sp)
@@ -15816,8 +15817,7 @@ DriverOptions_Load:
 		movep.w	0(a0),d0
 		cmpi.w	#$534F,d0
 		bne.s	.close
-		; Skip SRAM_driver_kit → DAC_DrumKit. Title/default stays S3K;
-		; Game Options applies Song_Kit_Table only for C-play / audition.
+		; Skip SRAM_driver_kit → DAC_DrumKit.
 
 .flags:
 		lea	(SRAM_driver_noattack).l,a0
@@ -15844,8 +15844,24 @@ DriverOptions_Load:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.close
+		bhi.s	.kits
 		move.b	d0,(UVB_Setting).w
+
+.kits:
+		; Odd bytes past the retail window → Song_Kit_Table.
+		lea	(SRAM_driver_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+
+.kitloop:
+		move.b	(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.kitok
+		move.b	#DACKit_S3K,d0
+.kitok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.kitloop
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -15857,9 +15873,9 @@ DriverOptions_Load:
 ; =============== S U B R O U T I N E =======================================
 
 ; Write live Game Options / driver fields. Does not touch Sound_test_sound.
-; Retail competition/S3/S&K blocks are untouched. Expanded fields past the
-; retail FeRAM window are for flash carts / emulators.
-; Always write DACKit_S3K to the legacy kit slot so old sticky kits clear.
+; Retail competition/S3/S&K blocks are untouched. Song_Kit_Table is written
+; to SRAM_driver_kits (extends past retail FeRAM for Fusion / flash carts).
+; Legacy kit slot is always DACKit_S3K — never a sticky title default.
 
 DriverOptions_Save:
 		move.w	sr,-(sp)
@@ -15888,6 +15904,19 @@ DriverOptions_Save:
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	d0,0(a0)
+		lea	(SRAM_driver_kits).l,a0
+		lea	(Song_Kit_Table).w,a1
+		moveq	#SongKit_Count-1,d1
+
+.kitloop:
+		move.b	(a1)+,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.kitok
+		move.b	#DACKit_S3K,d0
+.kitok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.kitloop
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts
