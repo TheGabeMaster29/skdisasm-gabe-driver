@@ -264,10 +264,10 @@ Snd_ICZ1_Loop1C:
 	smpsPSGvoice        sTone_0D
 	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $09
 	dc.b	nG5, $18, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0C, nRst, $01
-	dc.b	nG5, $15, nRst, $03, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
+	dc.b	nG5, $15, nRst, $02, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
 	dc.b	nRst, $02
 	smpsPSGvoice        sTone_2A
-	dc.b	nEb5, $5E
+	dc.b	nEb5, $5F
 	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
@@ -294,10 +294,10 @@ Snd_ICZ1_Loop1E:
 	smpsPSGvoice        sTone_0D
 	dc.b	nRst, $01, nG5, $17, nC5, $1A, nRst, $0A, nC6, $1A, nBb5, $09
 	dc.b	nG5, $18, nC5, $17, nRst, $10, nBb5, $16, nAb5, $0C, nRst, $01
-	dc.b	nG5, $15, nRst, $03, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
+	dc.b	nG5, $15, nRst, $02, nAb5, $0C, nBb5, $0C, nEb5, $17, nRst, $01, nF5, $17
 	dc.b	nRst, $02
 	smpsPSGvoice        sTone_2A
-	dc.b	nEb5, $5E
+	dc.b	nEb5, $5F
 	smpsPSGvoice        sTone_0D
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGAlterVol     $01
