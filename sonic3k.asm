@@ -62375,13 +62375,21 @@ Obj_TitleCardInit:
 		cmpi.b	#$12,(Current_zone).w
 		bhi.s	loc_2D6C8			; bonus stages and bosses keep their cards
 		st	$44(a0)				; 2P zones $E-$12 use the precomposed card
-		lea	TitleCard_LevelGfx(pc),a1
 		moveq	#0,d0
 		move.b	(Current_zone).w,d0		; $E ALZ, $F BPZ, $10 DPZ, $11 CGZ, $12 EMZ
+		move.w	d0,d1
+		subi.w	#$E,d1
+		add.w	d1,d1
+		lea	TitleCard_2PVRAM(pc),a1
+		move.w	(a1,d1.w),d2
+		move.w	d2,d1
+		subi.w	#$500,d1			; mappings are built at tile $500
+		move.w	d1,$40(a0)			; art_tile delta so they land in 2P pattern VRAM
+		lsl.w	#5,d2				; tile index to VRAM address
+		lea	TitleCard_LevelGfx(pc),a1
 		lsl.w	#2,d0
 		movea.l	(a1,d0.w),a1
-		move.w	#tiles_to_bytes($500),d2	; Map_TitleCard_Competition reads tiles from $500
-		jsr	(Queue_Kos_Module).l
+		jsr	(Queue_Kos_Module).l		; not tile $500: that is Plane B in competition mode
 		bra.w	TitleCard_InitCommon
 ; ---------------------------------------------------------------------------
 
@@ -62475,6 +62483,7 @@ loc_2D7AC:
 		tst.b	$44(a0)
 		beq.s	+
 		clr.b	render_flags(a1)		; competition renderer treats bit 6 as camera-relative
+		move.w	$40(a0),art_tile(a1)
 
 +
 		move.l	#Map_TitleCard,mappings(a1)
@@ -62725,6 +62734,15 @@ TitleCard_LevelGfx:
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard
+; 2P pattern VRAM for the 64-tile competition card. Tile $500 is Plane B while
+; Competition_mode is set, and each zone's block art and misc art take the
+; low pattern space up to a different address.
+TitleCard_2PVRAM:
+		dc.w $2D0				; ALZ, after level tiles ($2CA), before 2P art ($391)
+		dc.w $200				; BPZ, after level tiles ($1EF), before misc ($300)
+		dc.w $1C0				; DPZ, after level tiles ($19D), before misc ($280)
+		dc.w $2C0				; CGZ, after level tiles ($28A), before misc ($300)
+		dc.w $2A0				; EMZ, after level tiles ($296), before misc ($300)
 ObjArray_TtlCard:
 		dc.l Obj_TitleCardName
 		dc.w   $120
