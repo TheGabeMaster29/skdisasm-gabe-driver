@@ -1,12 +1,8 @@
 ; ---------------------------------------------------------------------------
-; Game Options (formerly Sound Options). Multi-page menu for S3&K / Complete.
+; Game Options (formerly Sound Options). S3&K / Complete only.
 ;
-; Open/draw path matches the last working master Sound Options menu:
-; build a 40x28 plane buffer in RAM_start, upload Plane A, highlight with
-; DrawRow, VInt_ID_16 main loop. Page changes rebuild the plane without a
-; mid-menu palette fade (master never faded between rows; fades only bookend
-; entering and leaving).
-;
+; Rebuilt from current master Sound Options open/draw/main path. Sub-pages
+; swap in place (rebuild Plane A only — no palette fade between pages).
 ; Pages: Home, Music, Sound Driver, Campaign / 2P pickers, Common Theme shell.
 ; Channel enables persist to SRAM. No Global drum kit row.
 ; ---------------------------------------------------------------------------
@@ -52,7 +48,7 @@ GOFocus_Count = 4
 GOCampaign_Count = 24
 GOTwop_Count = 5
 
-; Same columns as the last working Sound Options menu on master.
+; Same columns as master Sound Options.
 SoundOpt_LabelCol = 10
 SoundOpt_ValueCol = 28
 SoundOpt_ValueWidth = 7
@@ -75,11 +71,18 @@ SoundOptions:
 		bsr.w	GameOptions_InitSongKits
 		cmpi.b	#1,(Sound_options_source).w
 		beq.w	SoundOptions_FromLevel
-		; Drop any leftover Nem queue before fade. Pal_Fade* runs
-		; Process_Nem_Queue_Init every step; a stale piece can starve
-		; VInts (music crawl) and hang Wait_VSync (dead pads).
-		jsr	(Clear_Nem_Queue).l
+		; Exact master title open path (fade, then VDP/art with ints on).
 		jsr	(Pal_FadeToBlack).l
+		; Title uses $8B03 line H-scroll. Switch to full scroll and clear
+		; the line buffer before any plane work so VInt_16 cannot DMA
+		; leftover line-scroll soup over the menu.
+		lea	(VDP_control_port).l,a6
+		move.w	#$8B00,(a6)
+		move.w	#$9200,(a6)
+		move.w	#$8F02,(a6)
+		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
+		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
+		clr.l	(V_scroll_value).w
 		; Title theme is still fading. Leave ints on through the art
 		; load so a blank VInt can run the sound driver (master path).
 		clr.b	(V_int_routine).w
@@ -96,6 +99,7 @@ SoundOptions:
 		move.w	#$8F02,(a6)
 		move.w	#$9001,(a6)
 		move.w	#$8B00,(a6)
+		move.w	#$9200,(a6)
 		clearRAM	Sprite_table_input,(Sprite_table_input_end-Sprite_table_input)
 		clearRAM	Object_RAM,(Object_RAM_end2-Object_RAM)
 		clr.w	(DMA_queue).w
@@ -108,6 +112,7 @@ SoundOptions:
 		move.w	#make_art_tile($000,3,0),d0
 		jsr	(Eni_Decomp).l
 		lea	(RAM_start).l,a1
+		move.w	#$8F02,(VDP_control_port).l
 		move.l	#vdpComm(VRAM_Plane_B_Name_Table,VRAM,WRITE),d0
 		moveq	#40-1,d1
 		moveq	#28-1,d2
@@ -126,6 +131,7 @@ SoundOptions:
 		clr.l	(a1)+
 		dbf	d1,.saveline3
 		move	#$2700,sr
+		move.w	#$8F02,(VDP_control_port).l
 		moveq	#palette_line_0,d3
 		bsr.w	GameOptions_DrawAll
 		move.w	#palette_line_3,d3
@@ -140,12 +146,20 @@ SoundOptions:
 		bra.w	SoundOptions_Main
 
 ; Level select already has this font and background. Only the name table
-; changes, so the song is not stopped for another art decompress.
+; changes. Still force scroll/window/auto-inc so a title→select→options
+; path cannot keep $8B03 line scroll.
 SoundOptions_FromLevel:
-		jsr	(Clear_Nem_Queue).l
 		jsr	(Pal_FadeToBlack).l
+		lea	(VDP_control_port).l,a6
+		move.w	#$8F02,(a6)
+		move.w	#$8B00,(a6)
+		move.w	#$9200,(a6)
+		clearRAM	H_scroll_buffer,(H_scroll_buffer_end-H_scroll_buffer)
+		clearRAM	Sprite_table,(Sprite_table_end-Sprite_table)
+		clr.l	(V_scroll_value).w
 		bsr.w	GameOptions_BuildPlane
 		move	#$2700,sr
+		move.w	#$8F02,(VDP_control_port).l
 		moveq	#palette_line_0,d3
 		bsr.w	GameOptions_DrawAll
 		move.w	#palette_line_3,d3
@@ -157,18 +171,18 @@ SoundOptions_Main:
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
 		bsr.w	GameOptions_Controls
-		; d0: 0 stay, 1 rebuild page (no fade), 2 exit
+		; d0: 0 stay, 1 in-place page swap, 2 exit
 		tst.b	d0
 		beq.s	SoundOptions_Draw
 		cmpi.b	#2,d0
 		beq.w	SoundOptions_Exit
-		; Page change: rebuild plane immediately (master never mid-faded).
 		clr.b	(Sound_options_cursor).w
 		bsr.w	GameOptions_BuildPlane
-		; fall through to draw
+		; fall through — no mid-menu fade
 
 SoundOptions_Draw:
 		move	#$2700,sr
+		move.w	#$8F02,(VDP_control_port).l
 		bsr.w	GameOptions_StampDynamic
 		moveq	#palette_line_0,d3
 		bsr.w	GameOptions_DrawAll
@@ -217,7 +231,6 @@ GameOptions_InitSongKits:
 		dbf	d1,.fillloop
 		rts
 
-; ---------------------------------------------------------------------------
 GameOptions_ClampPage:
 		moveq	#0,d0
 		move.b	(Game_options_page).w,d0
@@ -228,7 +241,8 @@ GameOptions_ClampPage:
 .ok:
 		rts
 
-; Build plane buffer then upload Plane A (same shape as master Sound Options).
+; ---------------------------------------------------------------------------
+; Build plane buffer then upload Plane A — same shape as master Sound Options.
 GameOptions_BuildPlane:
 		lea	(RAM_start).l,a3
 		move.w	#bytesToWcnt($28*$1C*2),d1
@@ -348,7 +362,7 @@ GameOptions_WriteCentered:
 		rts
 
 ; ---------------------------------------------------------------------------
-; Controls. d0 = 0 stay, 1 change page, 2 exit Game Options.
+; Controls. d0 = 0 stay, 1 change page, 2 exit.
 GameOptions_Controls:
 		bsr.w	GameOptions_ClampPage
 		add.w	d0,d0
@@ -364,7 +378,6 @@ GameOptions_CtrlJump:
 		dc.w	GameOptions_CtrlCommon-GameOptions_CtrlJump
 
 GameOptions_MoveCursor:
-		; d2 = row count
 		move.b	(Ctrl_1_pressed).w,d1
 		andi.b	#button_up_mask|button_down_mask,d1
 		bne.s	.move
@@ -559,7 +572,7 @@ GameOptions_DriverAdjust:
 		beq.s	.dac
 		cmpi.b	#GODriver_PSG1,d0
 		bhs.s	.toggle
-		addq.b	#1,d0			; FM1-6 rows 0-5 -> enable 1-6
+		addq.b	#1,d0
 		bra.s	.toggle
 .dac:
 		moveq	#0,d0
@@ -598,7 +611,6 @@ GameOptions_CtrlPicker:
 		beq.s	.version
 		cmpi.b	#GOFocus_Kit,d0
 		beq.s	.kit
-		; Level name focus
 		btst	#button_start,d1
 		bne.s	.leaveMus
 		bsr.w	GameOptions_PickerNav
@@ -716,7 +728,6 @@ GameOptions_PickerNav:
 		rts
 
 GameOptions_StepZone:
-		; d3 = +1 / -1. Campaign only; 2P has no zones to step.
 		cmpi.b	#GOPage_Twop,(Game_options_page).w
 		beq.s	.done
 		moveq	#0,d0
@@ -728,7 +739,7 @@ GameOptions_StepZone:
 		cmpi.b	#12,d1
 		bhi.s	.done
 		move.b	(Game_options_remembered_act).w,d6
-		moveq	#-1,d2			; first match of target zone
+		moveq	#-1,d2
 		moveq	#0,d0
 .find:
 		cmp.b	(a0,d0.w),d1
@@ -778,14 +789,14 @@ GameOptions_CycleKit:
 		rts
 
 DrumKit_Next:
-		dc.b	DACKit_S1P	; S3K
-		dc.b	DACKit_S3K	; S2
-		dc.b	DACKit_S12	; S1P
+		dc.b	DACKit_S1P
+		dc.b	DACKit_S3K
+		dc.b	DACKit_S12
 		even
 DrumKit_Prev:
-		dc.b	DACKit_S12	; S3K
-		dc.b	DACKit_S1P	; S2
-		dc.b	DACKit_S3K	; S1P
+		dc.b	DACKit_S12
+		dc.b	DACKit_S1P
+		dc.b	DACKit_S3K
 		even
 
 GameOptions_PlayLevelMusic:
@@ -1083,7 +1094,6 @@ GameOptions_DrawRow:
 		rts
 
 ; ---------------------------------------------------------------------------
-; Data
 GameOptions_RowCounts:
 		dc.b	GOHome_Rows, GOMusic_Rows, GODriver_Rows, 0, 0, 1
 		even
@@ -1115,8 +1125,8 @@ GameOptions_PickerFocusRows:
 		dc.b	8,12,14,20
 		even
 
-	save
-	codepage LEVELSELECT
+; levselstr switches codepage itself. Keep ASCII name tables in one block
+; like master Sound Options (no outer codepage wrapping levselstr).
 GameOptions_TitleHome:		levselstr "GAME OPTIONS"
 GameOptions_TitleMusic:		levselstr "MUSIC OPTIONS"
 GameOptions_TitleDriver:	levselstr "SOUND DRIVER OPTIONS"
@@ -1157,17 +1167,6 @@ GameOptions_DriverText:
 GameOptions_PickerRows:
 		levselstr "VERSION"
 		levselstr "DRUM KIT"
-GameOptions_DefaultName:
-		dc.b	"Default"
-DrumKit_Names:
-		dc.b	"S3K"
-		dc.b	"S2 "
-		dc.b	"S1P"
-OnOff_Names:
-		dc.b	"OFF"
-		dc.b	"ON "
-SoundOpt_Star:
-		dc.b	"*"
 
 Name_AIZ1:	levselstr "ANGEL ISLAND 1"
 Name_AIZ2:	levselstr "ANGEL ISLAND 2"
@@ -1198,6 +1197,20 @@ Name_BPZ:	levselstr "BALLOON PARK"
 Name_CGZ:	levselstr "CHROME GADGET"
 Name_DPZ:	levselstr "DESERT PALACE"
 Name_EMZ:	levselstr "ENDLESS MINE"
+
+	save
+	codepage LEVELSELECT
+GameOptions_DefaultName:
+		dc.b	"Default"
+DrumKit_Names:
+		dc.b	"S3K"
+		dc.b	"S2 "
+		dc.b	"S1P"
+OnOff_Names:
+		dc.b	"OFF"
+		dc.b	"ON "
+SoundOpt_Star:
+		dc.b	"*"
 	restore
 	even
 
