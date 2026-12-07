@@ -249,11 +249,17 @@ Snd_ICZ1_Loop1B:
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_16
+	smpsPSGAlterVol     $FF
 
+; Meet the Flintstones, Eb. Flint-stones, Meet the Flint-stones /
+; They're the mod-ern stone-age fam-i-ly. $180 ticks, tie on "ly".
 Snd_ICZ1_Loop1C:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nBb5, $18, nEb5, $30, nEb6, $18
+	dc.b	nC6, $18, nBb5, nEb5, $30
+	dc.b	nBb5, $0C, nAb5, nG5, $18, nG5, $0C, nAb5, nBb5, $18
+	dc.b	nEb5, $0C, nF5, nG5, $18, smpsNoAttack, $30
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1C
+	smpsPSGAlterVol     $01
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
 	smpsNoteFill        $09
@@ -265,11 +271,16 @@ Snd_ICZ1_Loop1D:
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_16
+	smpsPSGAlterVol     $FF
 
+; Same Flintstones cell as Snd_ICZ1_Loop1C.
 Snd_ICZ1_Loop1E:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nBb5, $18, nEb5, $30, nEb6, $18
+	dc.b	nC6, $18, nBb5, nEb5, $30
+	dc.b	nBb5, $0C, nAb5, nG5, $18, nG5, $0C, nAb5, nBb5, $18
+	dc.b	nEb5, $0C, nF5, nG5, $18, smpsNoAttack, $30
 	smpsLoop            $01, $04, Snd_ICZ1_Loop1E
+	smpsPSGAlterVol     $01
 	smpsJump            Snd_ICZ1_PSG1
 
 ; PSG2 Data
