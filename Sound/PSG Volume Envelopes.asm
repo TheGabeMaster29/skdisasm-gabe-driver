@@ -94,6 +94,7 @@ ptr_kcpsg0E:	dc.l KC_PSG0E
 	endif
 
 	; Insert custom envelopes' addresses here
+ptr_iczFade:	dc.l ICZ_PSGFade
 
 ; ---------------------------------------------------------------------------
 ; PSG instruments used in music
@@ -190,5 +191,14 @@ KC_PSG0E:	binclude "Sound/PSG/Knuckles' Chaotix/PSG E.bin"
 	endif
 
 	; Insert custom envelopes here
+; Flat for 0.6 s, then a fade to silence. Used on the long Flintstones holds.
+ICZ_PSGFade:
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	1,1,1, 2,2,2, 3,3,3, 4,4,4, 5,5,5
+	dc.b	6,6,6, 7,7,7, 8,8,8, 9,9,9, 10,10,10
+	dc.b	11,11,11, 12,12,12, 13,13,13, 14,14,14, 15,15,15
+	dc.b	$83
 
 	even
