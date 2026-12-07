@@ -154,7 +154,6 @@ dLowTimpani_S1P =		dacS1PLowTimpani.id
 dVLowTimpani_S1P =		dacS1PVLowTimpani.id
 	endif
 
-	if SMPS_IncludeSegaPCM
 dSega =				dacE0.id
-dac__Last =			dSega
-	endif
+
+dac__Last = dSega

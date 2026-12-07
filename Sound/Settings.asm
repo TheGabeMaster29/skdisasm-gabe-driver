@@ -26,12 +26,6 @@ SMPS_First_ContSFX		= sfx_SlideSkidLoud
 SMPS_IdlingSegaSound		= 0
 ;	| If 1, the Sega sound makes the 68k idle. Needed for stock Sonic 1
 ;
-	ifndef SMPS_IncludeSegaPCM
-SMPS_IncludeSegaPCM		= 1
-	endif
-;	| If 0, SegaPCM is not linked and sfx_Sega returns without playing.
-;	| sonic3k.asm sets 0 for the Complete ROM. Leave unset to keep the chant.
-;
 SMPS_EnableUniversalVoiceBank	= 1
 ;	| If 1, include the Universal Voice Bank, used by S3 and S&K
 ;

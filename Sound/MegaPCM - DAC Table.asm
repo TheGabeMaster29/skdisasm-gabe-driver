@@ -153,9 +153,7 @@ dacS1PLowTimpani:	dcSample	TYPE_PCM, Timpani, 6321		; Low-Timpani (was 7138 at 2
 dacS1PVLowTimpani:	dcSample	TYPE_PCM, Timpani, 6178		; Very Low-Timpani (was 6957 at 29, proto 34)
 	endif
 
-	if SMPS_IncludeSegaPCM
 dacE0:	dcSample	TYPE_PCM, SegaPCM, 16000, FLAGS_SFX		; $E0	- Sega!
-	endif
 			dc.w -1						; end marker
 
 	; The menu is the only writer of the live kit. Without it, DAC_Remap

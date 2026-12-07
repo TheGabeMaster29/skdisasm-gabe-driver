@@ -30,10 +30,6 @@ OptimiseStopZ80	= 2	; if 1, remove stopZ80 and startZ80, if 2, use only for cont
 ; does not read it. Sonic & Knuckles and Sonic 3 & Knuckles both keep the
 ; Sonic & Knuckles music and SFX.
 SonicDriverVer = 4
-; Complete leaves out the SEGA chant PCM. s3.asm does not set this, so
-; Settings.asm keeps the chant in Sonic 3 Alone. sfx_Sega still exists;
-; with the sample gone it returns without playing.
-SMPS_IncludeSegaPCM = 0
 		include "Sound/Definitions.asm"
 ; SMPS_SoundOptionsMenu is the Settings.asm switch. This build is the one
 ; that includes the menu. Sonic 3 Alone sets the gate to 0 in s3.asm.
