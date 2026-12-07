@@ -5,32 +5,35 @@
 ; Open path matches tip 1cf4448 through Pal_FadeFromBlack: BuildPlane draws
 ; this single list before fade. No StartRedesign / post-fade plane rebuild.
 ;
-; Rows: Choose A Level:<name>, Version, Drum Kit (campaign song),
-;       2P Level:<name>, Version, Drum Kit (2P song),
+; Rows: Choose A Level: <name>, Version, Drum Kit (per shared picker index),
 ;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
-; No titles. No FM1–5 / DAC / PSG / UVB. Kits are soft-RAM per song.
+; Campaign + 2P share one picker (2P appended). Kits are soft-RAM per index.
 ; ---------------------------------------------------------------------------
 
-SoundOpt_CampaignLevel = 0
-SoundOpt_CampaignVer = 1
-SoundOpt_CampaignKit = 2
-SoundOpt_TwopLevel = 3
-SoundOpt_TwopVer = 4
-SoundOpt_TwopKit = 5
-SoundOpt_FM6 = 6
-SoundOpt_NoAttack = 7
-SoundOpt_Delay = 8
-SoundOpt_SoundTest = 9
-SoundOpt_Back = 10
-SoundOpt_Rows = 11
-SoundOpt_LabelCol = 8
-SoundOpt_ValueCol = 30
+SoundOpt_Level = 0
+SoundOpt_Version = 1
+SoundOpt_Kit = 2
+SoundOpt_FM6 = 3
+SoundOpt_NoAttack = 4
+SoundOpt_Delay = 5
+SoundOpt_SoundTest = 6
+SoundOpt_Back = 7
+SoundOpt_Rows = 8
+
+; Horizontally centered block (40-wide plane).
+SoundOpt_LabelCol = 6
+SoundOpt_ValueCol = 28
 SoundOpt_DefaultNameLen = 7
-; Label through Default / kit / *XX* value.
+; Highlight covers label through Default / kit / *XX*.
 SoundOpt_RowWidth = SoundOpt_ValueCol+SoundOpt_DefaultNameLen-SoundOpt_LabelCol
+
+; "CHOOSE A LEVEL: " length including trailing space (name stamps after this).
+SoundOpt_LevelPrefixLen = 16
 
 GOCampaign_Count = 24
 GOTwop_Count = 5
+GOLevel_Count = GOCampaign_Count+GOTwop_Count	; 29
+GOZone_Last = 17				; 0–12 campaign, 13–17 2P
 
 SoundOptions:
 		; Title_screen_option survives a soft reset. 1 PLAYER and
@@ -173,36 +176,32 @@ SoundOptions_Exit:
 ; Soft-RAM init only — no VDP. Safe during the stock open path.
 SoundOptions_InitState:
 		clr.b	(Sound_options_cursor).w
-		clr.b	(Game_options_campaign_index).w
-		clr.b	(Game_options_twop_index).w
+		clr.b	(Game_options_level_index).w
 		move.b	#1,(Game_options_remembered_act).w
-		bra.w	SoundOptions_InitSongKits
+		bsr.w	SoundOptions_InitSongKits
+		bra.w	SoundOptions_SyncLiveKit
 
 ; =============== S U B R O U T I N E =======================================
 
+; Fill invalid kit slots with S3K (not the live global DAC_DrumKit), so each
+; entry starts independent. Already-valid soft-RAM entries are left alone.
 SoundOptions_InitSongKits:
 		lea	(Song_Kit_Table).w,a1
 		moveq	#SongKit_Count-1,d1
-		moveq	#0,d2
-.check:
-		move.b	(a1,d2.w),d0
-		cmpi.b	#DACKit__Last,d0
-		bhi.s	.fill
-		addq.w	#1,d2
-		dbf	d1,.check
-		rts
 .fill:
-		moveq	#0,d0
-		move.b	(DAC_DrumKit).w,d0
+		move.b	(a1),d0
 		cmpi.b	#DACKit__Last,d0
-		bls.s	.kitok
-		moveq	#DACKit_S3K,d0
-.kitok:
-		lea	(Song_Kit_Table).w,a1
-		moveq	#SongKit_Count-1,d1
-.fillloop:
-		move.b	d0,(a1)+
-		dbf	d1,.fillloop
+		bls.s	.next
+		move.b	#DACKit_S3K,(a1)
+.next:
+		addq.w	#1,a1
+		dbf	d1,.fill
+		rts
+
+; Copy Song_Kit_Table[level] → DAC_DrumKit (playback follows the picker).
+SoundOptions_SyncLiveKit:
+		bsr.w	SoundOptions_KitPtr
+		move.b	(a1),(DAC_DrumKit).w
 		rts
 
 ; =============== S U B R O U T I N E =======================================
@@ -289,18 +288,12 @@ SoundOptions_Adjust:
 		beq.w	SoundOptions_SoundTest
 		cmpi.b	#SoundOpt_Back,d0
 		beq.s	SoundOptions_AdjustDone
-		cmpi.b	#SoundOpt_CampaignLevel,d0
-		beq.w	SoundOptions_CampaignNav
-		cmpi.b	#SoundOpt_TwopLevel,d0
-		beq.w	SoundOptions_TwopNav
-		cmpi.b	#SoundOpt_CampaignVer,d0
-		beq.w	SoundOptions_CampaignVerAdj
-		cmpi.b	#SoundOpt_TwopVer,d0
-		beq.w	SoundOptions_TwopVerAdj
-		cmpi.b	#SoundOpt_CampaignKit,d0
-		beq.w	SoundOptions_CampaignKitAdj
-		cmpi.b	#SoundOpt_TwopKit,d0
-		beq.w	SoundOptions_TwopKitAdj
+		cmpi.b	#SoundOpt_Level,d0
+		beq.w	SoundOptions_LevelNav
+		cmpi.b	#SoundOpt_Version,d0
+		beq.w	SoundOptions_VersionAdj
+		cmpi.b	#SoundOpt_Kit,d0
+		beq.w	SoundOptions_CycleKit
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_ch_enable+6).w,a1
 		cmpi.b	#SoundOpt_FM6,d0
 		beq.s	SoundOptions_Flip
@@ -324,48 +317,25 @@ SoundOptions_Flip:
 		rts
 ; ---------------------------------------------------------------------------
 
-SoundOptions_CampaignNav:
-		moveq	#0,d2			; 0 = campaign
-		bra.w	SoundOptions_LevelNav
-
-SoundOptions_TwopNav:
-		moveq	#1,d2			; 1 = 2P
-		bra.w	SoundOptions_LevelNav
-
-; d2 = 0 campaign / 1 2P. Left/Right step (no wrap). A/B zone step (campaign).
-; C plays that entry's music. Kit for the current entry is synced on play.
+; Left/Right step shared list (no wrap). A zone-steps with Remember Act
+; (SSZ/DDZ/2P are one-act). C plays that entry.
 SoundOptions_LevelNav:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_left,d1
 		beq.s	.right
-		tst.b	d2
-		bne.s	.twopleft
-		tst.b	(Game_options_campaign_index).w
+		tst.b	(Game_options_level_index).w
 		beq.s	.right
-		subq.b	#1,(Game_options_campaign_index).w
-		bra.s	.right
-.twopleft:
-		tst.b	(Game_options_twop_index).w
-		beq.s	.right
-		subq.b	#1,(Game_options_twop_index).w
+		subq.b	#1,(Game_options_level_index).w
+		bsr.w	SoundOptions_SyncLiveKit
 .right:
 		btst	#button_right,d1
-		beq.s	.ab
-		tst.b	d2
-		bne.s	.twopright
-		move.b	(Game_options_campaign_index).w,d0
-		cmpi.b	#GOCampaign_Count-1,d0
-		bhs.s	.ab
-		addq.b	#1,(Game_options_campaign_index).w
-		bra.s	.ab
-.twopright:
-		move.b	(Game_options_twop_index).w,d0
-		cmpi.b	#GOTwop_Count-1,d0
-		bhs.s	.ab
-		addq.b	#1,(Game_options_twop_index).w
-.ab:
-		tst.b	d2
-		bne.s	.c			; no A zone step on 2P list
+		beq.s	.a
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count-1,d0
+		bhs.s	.a
+		addq.b	#1,(Game_options_level_index).w
+		bsr.w	SoundOptions_SyncLiveKit
+.a:
 		btst	#button_A,d1
 		beq.s	.c
 		moveq	#1,d3
@@ -374,22 +344,19 @@ SoundOptions_LevelNav:
 .c:
 		btst	#button_C,d1
 		beq.s	.done
-		move.w	d2,-(sp)
 		bsr.w	SoundOptions_PlayLevelMusic
-		move.w	(sp)+,d2
 .done:
 		rts
 
-; A steps campaign zone forward (shared remembered act). B leave is handled
-; in Main, so only A uses this on the single page.
+; A steps zone forward using shared remembered act (SSZ/DDZ/2P act=0).
 SoundOptions_StepZone:
 		moveq	#0,d0
-		move.b	(Game_options_campaign_index).w,d0
-		lea	(SoundOptions_CampaignZones).l,a0
+		move.b	(Game_options_level_index).w,d0
+		lea	(SoundOptions_LevelZones).l,a0
 		move.b	(a0,d0.w),d1
 		add.b	d3,d1
 		bmi.s	.done
-		cmpi.b	#12,d1
+		cmpi.b	#GOZone_Last,d1
 		bhi.s	.done
 		move.b	(Game_options_remembered_act).w,d6
 		moveq	#-1,d2
@@ -401,44 +368,32 @@ SoundOptions_StepZone:
 		bpl.s	.havefirst
 		move.w	d0,d2
 .havefirst:
-		lea	(SoundOptions_CampaignActs).l,a1
+		lea	(SoundOptions_LevelActs).l,a1
 		cmp.b	(a1,d0.w),d6
 		beq.s	.got
 .next:
 		addq.w	#1,d0
-		cmpi.w	#GOCampaign_Count,d0
+		cmpi.w	#GOLevel_Count,d0
 		blo.s	.find
 		tst.w	d2
 		bmi.s	.done
 		move.w	d2,d0
 .got:
-		move.b	d0,(Game_options_campaign_index).w
-		lea	(SoundOptions_CampaignActs).l,a1
+		move.b	d0,(Game_options_level_index).w
+		lea	(SoundOptions_LevelActs).l,a1
 		move.b	(a1,d0.w),d5
-		beq.s	.done
+		beq.s	.sync			; act 0 (SSZ/DDZ/2P): keep memory
 		move.b	d5,(Game_options_remembered_act).w
+.sync:
+		bsr.w	SoundOptions_SyncLiveKit
 .done:
 		rts
 
-; Version is stuck at Default — Left/Right no-op. C still plays that entry.
-SoundOptions_CampaignVerAdj:
-		moveq	#0,d2
-		bra.s	SoundOptions_PlayIfC
+; Version stuck at Default — L/R no-op. C plays current entry.
+SoundOptions_VersionAdj:
+		bra.w	SoundOptions_PlayIfC
 
-SoundOptions_TwopVerAdj:
-		moveq	#1,d2
-		bra.s	SoundOptions_PlayIfC
-
-SoundOptions_CampaignKitAdj:
-		moveq	#0,d2
-		bra.s	SoundOptions_CycleKit
-
-SoundOptions_TwopKitAdj:
-		moveq	#1,d2
-; fall through
-
-; d2 = 0 campaign / 1 2P. Cycles that entry's soft-RAM kit and live DAC_DrumKit.
-; C plays/replays that entry's music (same as on the level row).
+; Cycle Song_Kit_Table[level] only (not a global kit). Sync live DAC.
 SoundOptions_CycleKit:
 		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
@@ -448,7 +403,8 @@ SoundOptions_CycleKit:
 		moveq	#DACKit_S3K,d0
 .known:
 		move.b	(Ctrl_1_pressed).w,d1
-		andi.b	#button_left_mask|button_right_mask,d1
+		move.b	d1,d2
+		andi.b	#button_left_mask|button_right_mask,d2
 		beq.s	SoundOptions_PlayIfC
 		btst	#button_left,d1
 		beq.s	.right
@@ -481,44 +437,29 @@ SoundOptions_KitPrev:
 		even
 ; ---------------------------------------------------------------------------
 
-; d2 = 0 campaign / 1 2P. Returns a1 → Song_Kit_Table entry.
+; a1 → Song_Kit_Table[Game_options_level_index]
 SoundOptions_KitPtr:
 		moveq	#0,d0
-		tst.b	d2
-		bne.s	.twop
-		move.b	(Game_options_campaign_index).w,d0
-		bra.s	.ptr
-.twop:
-		move.b	(Game_options_twop_index).w,d0
-		addi.w	#GOCampaign_Count,d0
-.ptr:
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		blo.s	.ok
+		moveq	#0,d0
+		move.b	d0,(Game_options_level_index).w
+.ok:
 		lea	(Song_Kit_Table).w,a1
 		lea	(a1,d0.w),a1
 		rts
 
-; d2 = 0 campaign / 1 2P.
 SoundOptions_PlayLevelMusic:
-		bsr.w	SoundOptions_KitPtr
-		move.b	(a1),(DAC_DrumKit).w
+		bsr.w	SoundOptions_SyncLiveKit
 		moveq	#0,d0
-		tst.b	d2
-		bne.s	.twop
-		move.b	(Game_options_campaign_index).w,d0
-		lea	(SoundOptions_CampaignMusic).l,a0
+		move.b	(Game_options_level_index).w,d0
+		lea	(SoundOptions_LevelMusic).l,a0
 		move.b	(a0,d0.w),d0
-		bra.s	.play
-.twop:
-		move.b	(Game_options_twop_index).w,d0
-		lea	(SoundOptions_TwopMusic).l,a0
-		move.b	(a0,d0.w),d0
-.play:
 		andi.w	#$FF,d0
 		jmp	(Play_Music).l
 
 ; ---------------------------------------------------------------------------
-; Same controls as the level select sound test, plus B stepping the high
-; digit down. The id is not written to SRAM.
-
 SoundOptions_SoundTest:
 		move.w	(Sound_test_sound).w,d0
 		move.b	(Ctrl_1_pressed).w,d1
@@ -561,54 +502,26 @@ SoundOptions_SoundTest:
 ; =============== S U B R O U T I N E =======================================
 
 SoundOptions_StampValues:
-		; Campaign level label: "CHOOSE A LEVEL: <name>"
-		moveq	#0,d2
-		moveq	#SoundOpt_CampaignLevel,d4
-		lea	(SoundOptions_ChoosePrefix).l,a0
-		bsr.w	SoundOptions_StampLevelLabel
-		; Campaign Version = Default
+		; Level name only (prefix is static from BuildPlane — no flicker).
+		bsr.w	SoundOptions_StampLevelName
+		; Version = Default
 		lea	(SoundOptions_DefaultName).l,a0
-		moveq	#SoundOpt_CampaignVer,d0
+		moveq	#SoundOpt_Version,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy7
-		; Campaign kit
-		moveq	#0,d2
+		; Kit for the shared picker index (never the global DAC alone).
 		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
 		move.b	(a1),d0
 		cmpi.b	#DACKit__Last,d0
-		bls.s	.ckitok
-		moveq	#0,d0
-.ckitok:
+		bls.s	.kitok
+		moveq	#DACKit_S3K,d0
+		move.b	d0,(a1)
+.kitok:
 		bsr.w	SoundOptions_NameOff
 		lea	(DrumKit_Names).l,a0
 		lea	(a0,d0.w),a0
-		moveq	#SoundOpt_CampaignKit,d0
-		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_Copy3
-		; 2P level label: "2P LEVEL: <name>"
-		moveq	#1,d2
-		moveq	#SoundOpt_TwopLevel,d4
-		lea	(SoundOptions_TwopPrefix).l,a0
-		bsr.w	SoundOptions_StampLevelLabel
-		; 2P Version = Default
-		lea	(SoundOptions_DefaultName).l,a0
-		moveq	#SoundOpt_TwopVer,d0
-		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_Copy7
-		; 2P kit
-		moveq	#1,d2
-		bsr.w	SoundOptions_KitPtr
-		moveq	#0,d0
-		move.b	(a1),d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.tkitok
-		moveq	#0,d0
-.tkitok:
-		bsr.w	SoundOptions_NameOff
-		lea	(DrumKit_Names).l,a0
-		lea	(a0,d0.w),a0
-		moveq	#SoundOpt_TwopKit,d0
+		moveq	#SoundOpt_Kit,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
 		; Enable FM6
@@ -660,79 +573,51 @@ SoundOptions_StampValues:
 ; End of function SoundOptions_StampValues
 
 ; ---------------------------------------------------------------------------
-; a0 = length-prefixed prefix string (levselstr).
-; d2 = 0 campaign / 1 2P. d4 = row index.
-; Writes prefix + current level name into the label columns, clearing the rest
-; of the highlight width so leftover letters do not stick.
-SoundOptions_StampLevelLabel:
-		move.w	d2,-(sp)
-		move.w	d4,d0
-		lea	(SoundOptions_Lines).l,a2
-		move.b	(a2,d0.w),d0
-		andi.w	#$FF,d0
+; Stamp only the level name after the static "CHOOSE A LEVEL: " prefix.
+; Does not rewrite the prefix (avoids highlight flicker). Does not clobber
+; the plane write pointer when resolving the name.
+SoundOptions_StampLevelName:
+		moveq	#0,d0
+		move.b	(SoundOptions_Lines).l,d0	; level row line
 		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a1
-		lea	(a1,d0.w),a1
-		move.l	a1,-(sp)
-		; Clear through the end of the 40-cell row (not only RowWidth),
-		; so a shorter name never leaves leftover letters.
-		moveq	#(40-SoundOpt_LabelCol)-1,d1
+		addi.w	#(SoundOpt_LabelCol+SoundOpt_LevelPrefixLen)*2,d0
+		lea	(RAM_start).l,a3
+		lea	(a3,d0.w),a3			; name start in plane buffer
+		; Cells remaining on the row after the prefix.
+		moveq	#(40-SoundOpt_LabelCol-SoundOpt_LevelPrefixLen),d5
+		move.w	d5,d1
+		subq.w	#1,d1
+		move.l	a3,a1
 .clr:
 		clr.w	(a1)+
 		dbf	d1,.clr
-		movea.l	(sp)+,a1
-		move.w	#(40-SoundOpt_LabelCol),d5	; cells left on this line
+		bsr.w	SoundOptions_CurrentName		; a0 = levselstr; a3 preserved
 		moveq	#0,d1
-		move.b	(a0)+,d1			; prefix length-1
-.pchar:
-		tst.w	d5
-		beq.s	.pdone
-		moveq	#0,d0
-		move.b	(a0)+,d0
-		move.w	d0,(a1)+
-		subq.w	#1,d5
-		dbf	d1,.pchar
-		bra.s	.prefixdone
-.pdone:
-		; Prefix exhausted the row; skip remaining prefix bytes.
-		tst.w	d1
-		bmi.s	.prefixdone
-.pskip:
-		addq.l	#1,a0
-		dbf	d1,.pskip
-.prefixdone:
-		move.w	(sp)+,d2
-		bsr.w	SoundOptions_CurrentName
-		moveq	#0,d1
-		move.b	(a0)+,d1			; name length-1
+		move.b	(a0)+,d1			; length-1
+		move.l	a3,a1
 .nchar:
 		tst.w	d5
-		beq.s	.ndone
+		beq.s	.done
 		moveq	#0,d0
 		move.b	(a0)+,d0
 		move.w	d0,(a1)+
 		subq.w	#1,d5
 		dbf	d1,.nchar
-		rts
-.ndone:
+.done:
 		rts
 
-; d2 = 0 campaign / 1 2P. Returns a0 → levselstr of current name.
+; Returns a0 → levselstr for Game_options_level_index. Uses a2 for the
+; pointer table so the caller's plane pointer (a3/a1) is not clobbered.
 SoundOptions_CurrentName:
 		moveq	#0,d0
-		tst.b	d2
-		bne.s	.twop
-		move.b	(Game_options_campaign_index).w,d0
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		blo.s	.ok
+		moveq	#0,d0
+.ok:
 		add.w	d0,d0
-		lea	(SoundOptions_CampaignNamePtrs).l,a1
-		movea.l	(a1,d0.w),a0
-		rts
-.twop:
-		move.b	(Game_options_twop_index).w,d0
-		add.w	d0,d0
-		lea	(SoundOptions_TwopNamePtrs).l,a1
-		movea.l	(a1,d0.w),a0
+		lea	(SoundOptions_LevelNamePtrs).l,a2
+		movea.l	(a2,d0.w),a0
 		rts
 
 ; ---------------------------------------------------------------------------
@@ -843,17 +728,14 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
-; 11 rows, every-other line starting at 6 (fits 28-line plane).
+; 8 rows, vertically centered on the 28-line plane (span 6…20).
 SoundOptions_Lines:
-		dc.b	6,8,10,12,14,16,18,20,22,24,26
+		dc.b	6,8,10,12,14,16,18,20
 		even
-; Static skeleton labels. Level rows are rewritten by StampValues with the
-; baked "…: <name>" string; placeholders keep BuildPlane length-safe.
+; Static labels. Level row keeps a fixed prefix; StampValues writes the name
+; after it each frame (prefix itself is not rewritten → no flicker).
 SoundOptions_Text:
-		levselstr "CHOOSE A LEVEL:"
-		levselstr "VERSION"
-		levselstr "DRUM KIT"
-		levselstr "2P LEVEL:"
+		levselstr "CHOOSE A LEVEL: "
 		levselstr "VERSION"
 		levselstr "DRUM KIT"
 		levselstr "ENABLE FM6"
@@ -862,10 +744,7 @@ SoundOptions_Text:
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 
-SoundOptions_ChoosePrefix:	levselstr "CHOOSE A LEVEL: "
-SoundOptions_TwopPrefix:	levselstr "2P LEVEL: "
-
-; Full retail Complete campaign display names (design note order).
+; Full retail Complete campaign + 2P competition display names.
 Name_AIZ1:	levselstr "ANGEL ISLAND 1"
 Name_AIZ2:	levselstr "ANGEL ISLAND 2"
 Name_HCZ1:	levselstr "HYDROCITY 1"
@@ -900,7 +779,6 @@ Name_EMZ:	levselstr "ENDLESS MINE"
 	codepage LEVELSELECT
 SoundOptions_DefaultName:
 		dc.b	"Default"
-; The level select font has no slash and no plus.
 DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "
@@ -913,27 +791,29 @@ SoundOpt_Star:
 	restore
 	even
 
-SoundOptions_CampaignNamePtrs:
+; Shared picker: campaign (24) then 2P (5).
+SoundOptions_LevelNamePtrs:
 		dc.l	Name_AIZ1, Name_AIZ2, Name_HCZ1, Name_HCZ2
 		dc.l	Name_MGZ1, Name_MGZ2, Name_CNZ1, Name_CNZ2
 		dc.l	Name_ICZ1, Name_ICZ2, Name_LBZ1, Name_LBZ2
 		dc.l	Name_MHZ1, Name_MHZ2, Name_FBZ1, Name_FBZ2
 		dc.l	Name_SOZ1, Name_SOZ2, Name_LRZ1, Name_LRZ2
 		dc.l	Name_SSZ, Name_DEZ1, Name_DEZ2, Name_DDZ
-SoundOptions_TwopNamePtrs:
 		dc.l	Name_ALZ, Name_BPZ, Name_CGZ, Name_DPZ, Name_EMZ
-; Zone ids for A-step (0=AIZ … 12=DDZ). SSZ/DDZ are one-act (act 0).
-SoundOptions_CampaignZones:
+; Zone ids: 0–12 campaign (SSZ=10, DEZ=11, DDZ=12), 13–17 = 2P one-act.
+SoundOptions_LevelZones:
 		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11,12
-SoundOptions_CampaignActs:
+		dc.b	13,14,15,16,17
+; Act bytes: 1/2 for two-act zones; 0 for SSZ/DDZ/2P (Remember Act like SSZ/DDZ).
+SoundOptions_LevelActs:
 		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,0,1,2,0
-SoundOptions_CampaignMusic:
+		dc.b	0,0,0,0,0
+SoundOptions_LevelMusic:
 		dc.b	mus_AIZ1, mus_AIZ2, mus_HCZ1, mus_HCZ2
 		dc.b	mus_MGZ1, mus_MGZ2, mus_CNZ1, mus_CNZ2
 		dc.b	mus_ICZ1, mus_ICZ2, mus_LBZ1, mus_LBZ2
 		dc.b	mus_MHZ1, mus_MHZ2, mus_FBZ1, mus_FBZ2
 		dc.b	mus_SOZ1, mus_SOZ2, mus_LRZ1, mus_LRZ2
 		dc.b	mus_SSZ, mus_DEZ1, mus_DEZ2, mus_DDZ
-SoundOptions_TwopMusic:
 		dc.b	mus_ALZ, mus_BPZ, mus_CGZ, mus_DPZ, mus_EMZ
 		even
