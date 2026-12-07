@@ -62378,6 +62378,8 @@ Obj_TitleCardInit:
 		cmpi.b	#$12,(Current_zone).w
 		bhi.s	loc_2D6C8			; bonus stages and bosses keep their cards
 		st	$44(a0)				; 2P zones $E-$12 use the precomposed card
+		clr.b	$42(a0)
+		clr.w	(Palette_fade_timer).w		; hold the card until the level fade is armed
 		moveq	#0,d0
 		move.b	(Current_zone).w,d0		; $E ALZ, $F BPZ, $10 DPZ, $11 CGZ, $12 EMZ
 		move.w	d0,d1
@@ -62537,6 +62539,15 @@ loc_2D84C:
 ; ---------------------------------------------------------------------------
 
 Obj_TitleCardWait2:
+		tst.b	$44(a0)
+		beq.s	TitleCard_Wait2Count
+		tst.b	$42(a0)
+		bne.s	TitleCard_Wait2Count		; fade already started; keep the campaign timing
+		tst.w	(Palette_fade_timer).w
+		beq.s	locret_2D802			; Nemesis load still running; do not slide yet
+		st	$42(a0)
+
+TitleCard_Wait2Count:
 		tst.w	$2E(a0)
 		beq.s	loc_2D862
 		subq.w	#1,$2E(a0)
@@ -103439,12 +103450,31 @@ loc_4ED26:
 ; ---------------------------------------------------------------------------
 
 Refresh_PlaneFull_Competition:
+		bsr.s	Refresh_PlaneFull_WaitVBlank
 		movem.l	d0-d2/d6/a0,-(sp)
 		jsr	Setup_TileRowDraw_Competition(pc)
 		jsr	VInt_DrawLevel_Competition(pc)
 		movem.l	(sp)+,d0-d2/d6/a0
+		move	#$2300,sr			; let H-int swap P2 sprites before the next row
 		addi.w	#$10,d0
 		dbf	d2,Refresh_PlaneFull_Competition
+		rts
+; ---------------------------------------------------------------------------
+; One row per VBlank. Writing the whole plane in active display lands on
+; whichever half of the 2P split is being scanned, which flickers that screen.
+
+Refresh_PlaneFull_WaitVBlank:
+		move	#$2700,sr
+
+.waitOff:
+		move.w	(VDP_control_port).l,d4
+		andi.w	#8,d4
+		bne.s	.waitOff
+
+.waitOn:
+		move.w	(VDP_control_port).l,d4
+		andi.w	#8,d4
+		beq.s	.waitOn
 		rts
 ; ---------------------------------------------------------------------------
 
