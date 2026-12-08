@@ -63,8 +63,9 @@ Snd_ICZ2_Loop0C:
 	smpsLoop            $01, $04, Snd_ICZ2_Loop0C
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30, nRst, $30, nRst, nRst
+; Early Hard Times is one $180 cell (about 27.8–34.7 s). Muted.
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30, nRst, $30, nRst, nRst
 	dc.b	nRst, nRst, nRst, nRst, nRst
 	smpsSetvoice        $01
 	smpsAlterPitch      $0C
@@ -74,9 +75,11 @@ Snd_ICZ2_Loop0C:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
+; Late Hard Times, four $180 cells (about 55.5–83.3 s). Muted. The
+; extended ending after this loop is already rests and stays that way.
 Snd_ICZ2_Loop0D:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $04, Snd_ICZ2_Loop0D
 
 Snd_ICZ2_Loop0E:
@@ -222,9 +225,16 @@ Snd_ICZ2_Loop1A:
 	smpsLoop            $01, $10, Snd_ICZ2_Loop1A
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
+	smpsPSGvoice        sTone_0D
+; Early hook is one cell, so only the first Flintstones half (G cadence).
+; Ticks match Snd_ICZ1_Loop1C's first half. Flat sTone_0D, fade on sTone_2A.
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nG5, $60
 	smpsPSGvoice        sTone_16
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
 	smpsNoteFill        $09
@@ -235,12 +245,27 @@ Snd_ICZ2_Loop1B:
 	dc.b	nRst, $30, nRst
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
-	smpsPSGvoice        sTone_16
+	smpsPSGvoice        sTone_0D
 
+; Late hook is four cells: the ICZ1 pair (G cadence, then Eb) twice.
+; The ending dings after this loop are not a Hard Times hook.
 Snd_ICZ2_Loop1C:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
-	smpsLoop            $01, $04, Snd_ICZ2_Loop1C
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nG5, $60
+	smpsPSGvoice        sTone_0D
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nEb5, $60
+	smpsPSGvoice        sTone_0D
+	smpsLoop            $01, $02, Snd_ICZ2_Loop1C
+	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
 	smpsNoteFill        $09
@@ -268,8 +293,10 @@ Snd_ICZ2_Loop16:
 	smpsPSGvoice        sTone_16
 	smpsPSGAlterVol     $02
 	smpsModSet          $01, $01, $01, $03
-	dc.b	nRst, $18, nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C
-	dc.b	nBb4, $30, nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $18
+; Early Hard Times muted. Leading $18 rest stays; the tie stays short ($18).
+	dc.b	nRst, $18
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsPSGvoice        sTone_01
 	smpsAlterPitch      $18
@@ -285,14 +312,15 @@ Snd_ICZ2_Loop17:
 	smpsPSGvoice        sTone_16
 	smpsPSGAlterVol     $02
 	smpsModSet          $01, $01, $01, $03
+; Late Hard Times muted. Leading $18 rest stays; last cell keeps the short tie.
 	dc.b	nRst, $18
 
 Snd_ICZ2_Loop18:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $03, Snd_ICZ2_Loop18
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $18
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
