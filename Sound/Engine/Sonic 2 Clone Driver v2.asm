@@ -3653,9 +3653,14 @@ S3D_Apply:
 	movea.l	#AudioPtr(Snd_S3_Continue_Header),a4
 	bra.w	.yes
 .invinc:
-	tst.b	(S3_Invinc).w
+	move.b	(S3_Invinc).w,d1
 	beq.w	.no
+	cmpi.b	#1,d1
+	bne.s	.s3dinv
 	movea.l	#AudioPtr(Snd_S3_Invic_Header),a4
+	bra.w	.yes
+.s3dinv:
+	movea.l	#AudioPtr(S3D_Snd_Invic_Header),a4
 	bra.w	.yes
 .knuckles:
 	tst.b	(S3_Knuckles).w

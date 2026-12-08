@@ -568,8 +568,8 @@ SoundOptions_VersionInfo:
 		rts
 .binv:
 		lea	(S3_Invinc).w,a1
-		moveq	#8,d2
-		moveq	#1,d3
+		moveq	#10,d2
+		moveq	#2,d3
 		rts
 .bknux:
 		lea	(S3_Knuckles).w,a1
@@ -652,6 +652,8 @@ SoundOptions_StampVersion:
 		bra.w	.copy
 .s3d:
 		move.b	(a0),d0
+		cmpi.b	#10,d2
+		beq.s	.s3dinv
 		cmpi.b	#9,d2
 		beq.w	.default
 		cmpi.b	#7,d2
@@ -672,6 +674,14 @@ SoundOptions_StampVersion:
 		beq.s	.credits
 		lea	(SoundOptions_EndingName).l,a0
 		moveq	#6-1,d1
+		bra.w	.copy
+.s3dinv:
+		tst.b	d0
+		beq.w	.default
+		cmpi.b	#1,d0
+		beq.s	.s3name
+		lea	(SoundOptions_S3DName).l,a0
+		moveq	#3-1,d1
 		bra.w	.copy
 .s3bin:
 		tst.b	d0
@@ -1250,6 +1260,8 @@ SoundOptions_LvSelName:
 		dc.b	"LV SEL"
 SoundOptions_S3Name:
 		dc.b	"S3"
+SoundOptions_S3DName:
+		dc.b	"S3D"
 DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "

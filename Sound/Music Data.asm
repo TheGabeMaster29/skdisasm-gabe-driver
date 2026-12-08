@@ -194,6 +194,8 @@ S3D_LevSel:	include "Sound/Music/S3D/Level Select.asm"
 	even
 S3D_SpecialSong:	include "Sound/Music/S3D/Special Stage.asm"
 	even
+S3D_InvincSong:	include "Sound/Music/S3D/Invincible.asm"
+	even
 ; Sonic 3 Alone songs that Complete does not already link. Miniboss and
 ; the S3 credits are already Music2E and Music26.
 S3_TitleSong:	include "Sound/Music/Title (Sonic 3).asm"

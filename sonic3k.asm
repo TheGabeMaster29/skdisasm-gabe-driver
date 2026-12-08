@@ -14808,7 +14808,7 @@ DriverOptions_Load:
 		bra.s	.close
 ; Indexed by d1 as it counts down. d1=0 is Knuckles (last option).
 .s3dmax:
-		dc.b	1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
+		dc.b	1, 1, 2, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
 .jvermax:
 		dc.b	0, 0, 0, 0, 0, 0
 		even
@@ -14929,7 +14929,7 @@ DriverOptions_Save:
 		blo.s	.jver
 		bra.s	.s3ddone
 .s3dmax:
-		dc.b	1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
+		dc.b	1, 1, 2, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
 .jvermax:
 		dc.b	0, 0, 0, 0, 0, 0
 		even
