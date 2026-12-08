@@ -61,7 +61,6 @@ DACKit_ListS3K:
 DACKit_ListS12:
 	kit	dKickS3,		dKick_S1			; Kick
 	kit	dKick,			dKick_S1			; Kick (S1/S2 id)
-	kit	dKickExtraBass,		dKick_S1			; Bassy kick
 	kit	dLooseKick,		dKick_S1			; Loose kick
 	kit	dModLooseKick,		dKick_S1			; Mod loose kick
 	kit	dHipHopHitKick,		dKick_S1			; Hip hop hit kick
@@ -69,7 +68,6 @@ DACKit_ListS12:
 	kit	dDanceStyleKick,	dKick_S1			; Dance-style kick
 	kit	dHipHopHitKick2,	dKick_S1			; Hip hop hit kick 2
 	kit	dPowerKick2,		dKick_S1			; Power kick 2
-	kit	dKickHey,		dKick_S1			; Kick + "Hey!"
 	kit	dPowerKickHit,		dKick_S1			; Power kick hit
 	kit	dLowPowerKickHit,	dKick_S1			; Low power kick hit
 	kit	dLowerPowerKickHit,	dKick_S1			; Lower power kick hit
@@ -83,7 +81,6 @@ DACKit_ListS12:
 	kit	dLooseSnare,		dSnare_S1			; Loose snare
 	kit	dLooserSnare,		dSnare_S1			; Looser snare
 	kit	dQuickLooseSnare,	dSnare_S1			; Quick loose snare
-	kit	dOddSnareKick,		dSnare_S1			; Snare + kick
 	kit	dDanceSnare,		dSnare_S1			; Dance snare
 	kit	dSnareGo,		dGoSnare_S2			; Snare + "Go!" (Launch Base)
 	kit	dQuickHit,		dClap_S2			; Quick hit
@@ -131,7 +128,6 @@ DACKit_ListS12:
 DACKit_ListS1P:
 	kit	dKickS3,		dKick_S1P			; Kick
 	kit	dKick,			dKick_S1P			; Kick (S1/S2 id)
-	kit	dKickExtraBass,		dKick_S1P			; Bassy kick
 	kit	dLooseKick,		dKick_S1P			; Loose kick
 	kit	dModLooseKick,		dKick_S1P			; Mod loose kick
 	kit	dHipHopHitKick,		dKick_S1P			; Hip hop hit kick
@@ -139,7 +135,6 @@ DACKit_ListS1P:
 	kit	dDanceStyleKick,	dKick_S1P			; Dance-style kick
 	kit	dHipHopHitKick2,	dKick_S1P			; Hip hop hit kick 2
 	kit	dPowerKick2,		dKick_S1P			; Power kick 2
-	kit	dKickHey,		dKick_S1P			; Kick + "Hey!"
 	kit	dPowerKickHit,		dKick_S1P			; Power kick hit
 	kit	dLowPowerKickHit,	dKick_S1P			; Low power kick hit
 	kit	dLowerPowerKickHit,	dKick_S1P			; Lower power kick hit
@@ -152,7 +147,6 @@ DACKit_ListS1P:
 	kit	dLooseSnare,		dSnare_S1P			; Loose snare
 	kit	dLooserSnare,		dSnare_S1P			; Looser snare
 	kit	dQuickLooseSnare,	dSnare_S1P			; Quick loose snare
-	kit	dOddSnareKick,		dSnare_S1P			; Snare + kick
 	kit	dDanceSnare,		dSnare_S1P			; Dance snare
 	kit	dSnareGo,		dGoSnare_S1P			; Snare + "Go!" (Launch Base, proto snare)
 
