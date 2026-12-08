@@ -14805,13 +14805,26 @@ DriverOptions_Load:
 		addq.w	#1,d1
 		cmpi.w	#Jingle_Count,d1
 		blo.s	.jver
-		bra.s	.close
+		bra.s	.slotkits
 ; Indexed by d1 as it counts down. d1=11 is the $34 track, d1=0 is Special Stage.
 .s3dmax:
 		dc.b	1, 1, 2, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
 .jvermax:
 		dc.b	1, 0, 0, 0, 0, 0
 		even
+.slotkits:
+		lea	(SRAM_slot_kits).l,a0
+		lea	(Slot_Kit_Table).w,a1
+		moveq	#SlotKit_Count-1,d1
+.slotkit:
+		move.b	(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.slotok
+		move.b	#DACKit_S3K,d0
+.slotok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.slotkit
 	endif
 
 .close:
@@ -14927,12 +14940,25 @@ DriverOptions_Save:
 		addq.w	#1,d1
 		cmpi.w	#Jingle_Count,d1
 		blo.s	.jver
-		bra.s	.s3ddone
+		bra.s	.slotkits
 .s3dmax:
 		dc.b	1, 1, 2, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
 .jvermax:
 		dc.b	1, 0, 0, 0, 0, 0
 		even
+.slotkits:
+		lea	(SRAM_slot_kits).l,a0
+		lea	(Slot_Kit_Table).w,a1
+		moveq	#SlotKit_Count-1,d1
+.slotkit:
+		move.b	(a1)+,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.slotok
+		move.b	#DACKit_S3K,d0
+.slotok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.slotkit
 .s3ddone:
 	endif
 		move.b	#0,(SRAM_access_flag).l

@@ -383,7 +383,7 @@ SoundOptions_LevelNav:
 		btst	#button_right,d1
 		beq.s	.a
 		move.b	(Game_options_level_index).w,d0
-		cmpi.b	#GOLevel_Count+Jingle_Count+S3D_TrackCount-1,d0
+		cmpi.b	#GOLevel_Count+PickerExtra+S3D_TrackCount-1,d0
 		bhs.s	.a
 		addq.b	#1,(Game_options_level_index).w
 		bsr.w	SoundOptions_NoteAct
@@ -395,7 +395,7 @@ SoundOptions_LevelNav:
 		beq.s	.b
 		move.b	(Game_options_level_index).w,d0
 		addq.b	#1,d0
-		cmpi.b	#GOLevel_Count+Jingle_Count+S3D_TrackCount,d0
+		cmpi.b	#GOLevel_Count+PickerExtra+S3D_TrackCount,d0
 		blo.s	.astore
 		moveq	#0,d0
 .astore:
@@ -408,7 +408,7 @@ SoundOptions_LevelNav:
 		move.b	(Game_options_level_index).w,d0
 		subq.b	#1,d0
 		bcc.s	.bstore
-		moveq	#GOLevel_Count+Jingle_Count+S3D_TrackCount-1,d0
+		moveq	#GOLevel_Count+PickerExtra+S3D_TrackCount-1,d0
 .bstore:
 		move.b	d0,(Game_options_level_index).w
 		bsr.w	SoundOptions_NoteAct
@@ -526,20 +526,17 @@ SoundOptions_VersionInfo:
 		bra.s	.soundid
 .pastzones:
 		subi.b	#GOLevel_Count,d0
-		cmpi.b	#Jingle_Count,d0
+		cmpi.b	#PickerExtra,d0
 		bhs.w	.none
-		cmpi.b	#5,d0
-		beq.s	.jinv
-		tst.b	d0
-		bne.w	.none
-		lea	(Jingle_Ver_Table).w,a1
-		moveq	#8,d2
-		moveq	#1,d3
-		rts
-.jinv:
-		lea	(S3_Invinc).w,a1
-		moveq	#10,d2
-		moveq	#2,d3
+		move.w	d0,d1
+		lea	(SoundOptions_ExtraMode).l,a0
+		move.b	(a0,d0.w),d2
+		bmi.w	.none
+		lea	(SoundOptions_ExtraMax).l,a0
+		move.b	(a0,d0.w),d3
+		lsl.w	#2,d1
+		lea	(SoundOptions_ExtraPtr).l,a0
+		movea.l	(a0,d1.w),a1
 		rts
 .icz1:
 		lea	(Song_Ver_ICZ1).w,a1
@@ -870,13 +867,15 @@ SoundOptions_KitPtr:
 		cmpi.b	#GOLevel_Count,d0
 		blo.s	.campaign
 		subi.b	#GOLevel_Count,d0
-		cmpi.b	#Jingle_Count,d0
+		cmpi.b	#PickerExtra,d0
 		bhs.s	.s3dkits
-		lea	(Jingle_Kit_Table).w,a1
-		lea	(a1,d0.w),a1
+		andi.w	#$FF,d0
+		lsl.w	#2,d0
+		lea	(SoundOptions_ExtraKit).l,a1
+		movea.l	(a1,d0.w),a1
 		rts
 .s3dkits:
-		subi.b	#Jingle_Count,d0
+		subi.b	#PickerExtra,d0
 		cmpi.b	#S3D_TrackCount,d0
 		bhs.s	.campaign
 		lea	(S3D_Kit_Table).w,a1
@@ -900,14 +899,14 @@ SoundOptions_PlayLevelMusic:
 		cmpi.b	#GOLevel_Count,d0
 		blo.s	.level
 		subi.b	#GOLevel_Count,d0
-		cmpi.b	#Jingle_Count,d0
+		cmpi.b	#PickerExtra,d0
 		bhs.s	.s3dplay
-		lea	(SoundOptions_JingleMusic).l,a0
+		lea	(SoundOptions_ExtraMusic).l,a0
 		move.b	(a0,d0.w),d0
 		andi.w	#$FF,d0
 		jmp	(Play_Music).l
 .s3dplay:
-		subi.b	#Jingle_Count,d0
+		subi.b	#PickerExtra,d0
 		move.b	d0,(S3D_Track).w
 		moveq	#$34,d0
 		jmp	(Play_Music).l
@@ -1055,16 +1054,16 @@ SoundOptions_StampLevelName:
 		cmpi.b	#GOLevel_Count,d0
 		blo.s	.indexok
 		subi.b	#GOLevel_Count,d0
-		cmpi.b	#Jingle_Count,d0
+		cmpi.b	#PickerExtra,d0
 		bhs.s	.s3drow
 		andi.w	#$FF,d0
 		lsl.w	#2,d0
-		lea	(SoundOptions_JingleNames).l,a0
+		lea	(SoundOptions_ExtraNames).l,a0
 		movea.l	(a0,d0.w),a1
 		bsr.w	SoundOptions_WriteLevSel
 		bra.w	SoundOptions_PadLevelRow
 .s3drow:
-		subi.b	#Jingle_Count,d0
+		subi.b	#PickerExtra,d0
 		cmpi.b	#S3D_TrackCount,d0
 		blo.s	.s3dname
 		moveq	#0,d0
@@ -1361,17 +1360,61 @@ SoundOptions_TwopNamePtrs:
 Jingle_Name_1UP:	levselstr "1UP"
 Jingle_Name_Clear:	levselstr "ACT CLEAR"
 Jingle_Name_Emerald:	levselstr "CHAOS EMERALD"
+Jingle_Name_Cont:	levselstr "CONTINUE"
 Jingle_Name_Drown:	levselstr "DROWNING"
 Jingle_Name_GameOver:	levselstr "GAME OVER"
 Jingle_Name_Invinc:	levselstr "INVINCIBILITY"
+Jingle_Name_Knux:	levselstr "KNUCKLES"
+Jingle_Name_Title:	levselstr "TITLE SCREEN"
+Slot_Name_Sphere:	levselstr "BLUE SPHERE"
+Slot_Name_Boss:		levselstr "BOSS"
+Slot_Name_Comp:		levselstr "COMPETITION MENU"
+Slot_Name_Credits:	levselstr "CREDITS"
+Slot_Name_Data:		levselstr "DATA SELECT"
+Slot_Name_Ending:	levselstr "ENDING"
+Slot_Name_Final:	levselstr "FINAL BOSS"
+Slot_Name_Menu:		levselstr "MAIN MENU"
+Slot_Name_Mini:		levselstr "MINI BOSS"
 		even
-SoundOptions_JingleNames:
+; Block 1 alphabetical, then block 2 alphabetical. No hyphen: the font has none.
+SoundOptions_ExtraNames:
 		dc.l	Jingle_Name_1UP, Jingle_Name_Clear, Jingle_Name_Emerald
-		dc.l	Jingle_Name_Drown, Jingle_Name_GameOver, Jingle_Name_Invinc
-SoundOptions_JingleMusic:
+		dc.l	Jingle_Name_Cont, Jingle_Name_Drown, Jingle_Name_GameOver
+		dc.l	Jingle_Name_Invinc, Jingle_Name_Knux, Jingle_Name_Title
+		dc.l	Slot_Name_Sphere, Slot_Name_Boss, Slot_Name_Comp
+		dc.l	Slot_Name_Credits, Slot_Name_Data, Slot_Name_Ending
+		dc.l	Slot_Name_Final, Slot_Name_Menu, Slot_Name_Mini
+SoundOptions_ExtraMusic:
 		dc.b	mus_ExtraLife, mus_GotThroughAct, mus_Emerald
-		dc.b	mus_Drowning, mus_GameOver, mus_Invincibility
+		dc.b	mus_Continue, mus_Drowning, mus_GameOver
+		dc.b	mus_Invincibility, mus_Knuckles, mus_TitleScreen
+		dc.b	mus_SpecialStage, mus_EndBoss, mus_CompetitionMenu
+		dc.b	mus_CreditsK, mus_DataSelect, mus_Ending
+		dc.b	mus_FinalBoss, mus_DataSelect, mus_MinibossK
 		even
+; Version byte, or the zero byte when the row stays Default.
+SoundOptions_ExtraPtr:
+		dc.l	Jingle_Ver_Table, SoundOptions_NoVersion, SoundOptions_NoVersion
+		dc.l	S3_Continue, SoundOptions_NoVersion, SoundOptions_NoVersion
+		dc.l	S3_Invinc, S3_Knuckles, S3_Title
+		dc.l	S3D_Special, S3D_BossMain, S3D_Menu
+		dc.l	S3D_Credits, S3D_Menu, S3D_Ending
+		dc.l	S3D_Final, S3D_Menu, S3D_BossMini
+; $FF = Default only. Otherwise the StampVersion mode.
+SoundOptions_ExtraMode:
+		dc.b	8, $FF, $FF, 8, $FF, $FF, 10, 8, 8
+		dc.b	12, 2, 6, 10, 6, 10, 3, 6, 7
+SoundOptions_ExtraMax:
+		dc.b	1, 0, 0, 1, 0, 0, 2, 1, 1
+		dc.b	1, 3, 2, 2, 2, 2, 1, 2, 4
+		even
+SoundOptions_ExtraKit:
+		dc.l	Jingle_Kit_Table+0, Jingle_Kit_Table+1, Jingle_Kit_Table+2
+		dc.l	Slot_Kit_Table+0, Jingle_Kit_Table+3, Jingle_Kit_Table+4
+		dc.l	Jingle_Kit_Table+5, Slot_Kit_Table+1, Slot_Kit_Table+2
+		dc.l	Slot_Kit_Table+3, Slot_Kit_Table+4, Slot_Kit_Table+5
+		dc.l	Slot_Kit_Table+6, Slot_Kit_Table+7, Slot_Kit_Table+8
+		dc.l	Slot_Kit_Table+9, Slot_Kit_Table+10, Slot_Kit_Table+11
 S3D_Name_GG1:	levselstr "GREEN GROVE 1"
 S3D_Name_GG2:	levselstr "GREEN GROVE 2"
 S3D_Name_RR1:	levselstr "RUSTY RUIN 1"

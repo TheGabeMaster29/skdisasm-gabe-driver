@@ -302,7 +302,15 @@ SRAM_driver_ver_soz2	ds.w 1
 ; so older 'SK' saves still line up through Sandopolis.
 S3D_TrackCount = 14		; zone/act themes on dummy id $34
 S3D_OptCount = 12
-Jingle_Count = 6		; 1UP, Act Clear, Chaos Emerald, Drowning, Game Over, Invincibility
+Jingle_Count = 6		; kit/version tables: 1UP, Act Clear, Emerald, Drowning, Game Over, Invincibility
+; On-screen rows after the 29 zones and before the S3D themes.
+; Block 1 is the common jingles, alphabetical, including Continue, Knuckles, Title.
+; Block 2 is the other slot rows, alphabetical. Kits for the 12 new rows
+; live outside the $44 pad so Saved_data stays put.
+JingleBlock = 9
+SlotBlock = 9
+PickerExtra = JingleBlock+SlotBlock
+SlotKit_Count = 12
 SRAM_s3d_track		ds.w 1
 SRAM_s3d_boss_mini	ds.w 1	; 0 S&K, 1 S3 Alone, 2 Boss 1, 3 Boss 2, 4 unused
 SRAM_s3d_boss_main	ds.w 1	; 0 retail, 1 Boss 1, 2 Boss 2, 3 unused
@@ -318,6 +326,7 @@ SRAM_s3d_special	ds.w 1	; 0 Blue Sphere, 1 S3D special stage
 SRAM_s3d_kits		ds.w S3D_TrackCount
 SRAM_jingle_kits	ds.w Jingle_Count
 SRAM_jingle_ver		ds.w Jingle_Count	; 1UP may be 1 (Sonic 3 Alone). The other five stay 0.
+SRAM_slot_kits		ds.w SlotKit_Count	; appended; 0 = S3K. Old saves still line up.
 	endif
 SRAM_end	=		*
 	if SRAM_end<=$2003FF
@@ -992,7 +1001,8 @@ Loser_time_left			ds.b 1			; left over from Sonic 2
 	if Sonic3_Complete
 ; Per-jingle Version bytes. Every max is 0 today (Default only).
 Jingle_Ver_Table		ds.b Jingle_Count
-			ds.b $23-Jingle_Count
+Slot_Kit_Table			ds.b SlotKit_Count
+			ds.b $23-Jingle_Count-SlotKit_Count
 	else
 			ds.b $23			; unused
 	endif
