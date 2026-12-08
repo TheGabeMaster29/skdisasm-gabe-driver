@@ -456,6 +456,7 @@ SonicAndKnucklesStartup:
 		bsr.w	Init_VDP
 		bsr.w	SoundDriverLoad
 		bsr.w	Init_Controllers
+		move.b	#1,(Comp_TitleCard).w		; default on; SRAM_Load overwrites a saved choice
 		jsr	(SRAM_Load).l
 	if AudioMapper
 		jsr	(Init_AudioMapper).l
@@ -791,6 +792,7 @@ VInt_8:
 VInt_8_NoFlash:
 		tst.b	(Water_full_screen_flag).w
 		bne.s	+
+		jsr	(TitleCard_HoldColors).l
 		dma68kToVDP Normal_palette,0,Normal_palette_end-Normal_palette,CRAM
 		bra.s	++
 
@@ -869,6 +871,7 @@ VInt_A_C:
 
 		tst.b	(Water_full_screen_flag).w
 		bne.s	+
+		jsr	(TitleCard_HoldColors).l
 		dma68kToVDP Normal_palette,0,Normal_palette_end-Normal_palette,CRAM
 		bra.s	++
 
@@ -2732,6 +2735,11 @@ Process_Kos_Module_Queue:
 
 +
 		move.w	(Kos_module_destination).w,d2
+		cmp.w	(TitleCard_ColorHold).w,d2
+		bne.s	+
+		jsr	(TitleCard_RemapArt).l		; card pixels use a palette line the sprites do not
+
++
 		move.w	d2,d0
 		add.w	d3,d0
 		add.w	d3,d0
@@ -6902,9 +6910,17 @@ loc_663A:
 		move.w	d0,(_unkFF7E).w
 
 loc_665A:
+		; Stock competition fade: all four palette lines. Players, the HUD,
+		; level objects and the countdown share line 0, so they fade with the
+		; level. The title card, when enabled, is on line 1 and is not in this window.
 		move.w	#$40-1,(Palette_fade_info).w
 		jsr	(Pal_FillBlack).l
 		move.w	#$16,(Palette_fade_timer).w
+		tst.b	(Comp_TitleCard).w
+		beq.s	+
+		move.w	#$16,(Dynamic_object_RAM+(object_size*5)+objoff_2E).w
+
++
 		move.w	#0,(_unkFF7C).w
 		bclr	#7,(Game_mode).w
 
@@ -14722,8 +14738,17 @@ DriverOptions_Load:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.kits
+		bhi.s	.titlecard
 		move.b	d0,(UVB_Setting).w
+
+.titlecard:
+		; 0 and $FF were never saved. 1 is off, 2 is on.
+		lea	(SRAM_driver_titlecard).l,a0
+		movep.w	0(a0),d0
+		subq.b	#1,d0
+		cmpi.b	#1,d0
+		bhi.s	.kits
+		move.b	d0,(Comp_TitleCard).w
 
 .kits:
 		lea	(SRAM_driver_kits).l,a0
@@ -14862,6 +14887,11 @@ DriverOptions_Save:
 		moveq	#0,d0
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
+		movep.w	d0,0(a0)
+		moveq	#0,d0
+		move.b	(Comp_TitleCard).w,d0
+		addq.b	#1,d0				; RAM 0/1 becomes SRAM 1/2 at $2003F9
+		lea	(SRAM_driver_titlecard).l,a0
 		movep.w	d0,0(a0)
 		lea	(SRAM_driver_kits).l,a0
 		lea	(Song_Kit_Table).w,a1
@@ -61444,10 +61474,32 @@ Obj_TitleCardInit:
 		cmpi.w	#$D01,(Current_zone_and_act).w
 		beq.s	loc_2D6C2			; if we're in the ending, don't show title card
 		cmpi.b	#$E,(Current_zone).w
-		blo.s	loc_2D6C8			; If in any of the 2P stages, don't show title card
+		blo.s	loc_2D6C8			; campaign zones use the letter title card
 		cmpi.b	#$12,(Current_zone).w
-		bhi.s	loc_2D6C8
+		bhi.s	loc_2D6C8			; bonus stages and bosses keep their cards
 		st	$44(a0)
+		tst.b	(Comp_TitleCard).w
+		beq.s	loc_2D6C2			; off: stock deletes the card and does not load it
+		clr.b	$42(a0)
+		clr.w	(Palette_fade_timer).w		; hold the card until the level fade is armed
+		moveq	#0,d0
+		move.b	(Current_zone).w,d0		; $E ALZ, $F BPZ, $10 DPZ, $11 CGZ, $12 EMZ
+		move.w	d0,d1
+		subi.w	#$E,d1
+		add.w	d1,d1
+		lea	TitleCard_2PVRAM(pc),a1
+		move.w	(a1,d1.w),d2
+		move.w	d2,d1
+		subi.w	#$500,d1			; mappings are built at tile $500
+		move.w	d1,$40(a0)			; art_tile delta so they land in 2P pattern VRAM
+		lsl.w	#5,d2				; tile index to VRAM address
+		move.w	d2,(TitleCard_ColorHold).w	; VInt keeps this card's colors out of the fade
+		lea	TitleCard_LevelGfx(pc),a1
+		lsl.w	#2,d0
+		movea.l	(a1,d0.w),a1
+		jsr	(Queue_Kos_Module).l		; not tile $500: that is Plane B in competition mode
+		bra.w	TitleCard_InitCommon
+; ---------------------------------------------------------------------------
 
 loc_2D6C2:
 		jmp	(Delete_Current_Sprite).l
@@ -61494,6 +61546,8 @@ loc_2D746:
 		movea.l	(a1,d0.w),a1
 		move.w	#tiles_to_bytes($54D),d2
 		jsr	(Queue_Kos_Module).l
+
+TitleCard_InitCommon:
 		move.w	#90,$2E(a0)			; Set wait value
 		clr.w	$32(a0)
 		st	$48(a0)
@@ -61534,6 +61588,12 @@ loc_2D7AC:
 		move.w	(a2)+,d2
 		move.b	d2,$28(a1)
 		move.b	#$40,render_flags(a1)
+		tst.b	$44(a0)
+		beq.s	+
+		clr.b	render_flags(a1)		; competition renderer treats bit 6 as camera-relative
+		move.w	$40(a0),art_tile(a1)
+
++
 		move.l	#Map_TitleCard,mappings(a1)
 		move.w	a0,parent2(a1)
 		jsr	(CreateNewSprite4).l
@@ -61582,6 +61642,15 @@ loc_2D84C:
 ; ---------------------------------------------------------------------------
 
 Obj_TitleCardWait2:
+		tst.b	$44(a0)
+		beq.s	TitleCard_Wait2Count
+		tst.b	$42(a0)
+		bne.s	TitleCard_Wait2Count		; fade already started; keep the campaign timing
+		tst.w	(Palette_fade_timer).w
+		beq.s	locret_2D802			; fade not armed yet; do not slide
+		st	$42(a0)
+
+TitleCard_Wait2Count:
 		tst.w	$2E(a0)
 		beq.s	loc_2D862
 		subq.w	#1,$2E(a0)
@@ -61634,6 +61703,14 @@ loc_2D8CA:
 		jsr	(PLCLoad_AnimalsAndExplosion).l
 
 loc_2D8DC:
+		tst.b	$44(a0)
+		beq.s	+
+		; Hand line 1's card slots back to the level palette.
+		move.l	(Target_palette_line_2+$16).w,(Normal_palette_line_2+$16).w
+		move.l	(Target_palette_line_2+$1A).w,(Normal_palette_line_2+$1A).w
+		clr.w	(TitleCard_ColorHold).w
+
++
 		jmp	(Delete_Current_Sprite).l
 ; ---------------------------------------------------------------------------
 
@@ -61759,6 +61836,51 @@ loc_2D9FA:
 loc_2DA10:
 		jmp	(Draw_Sprite).l
 ; ---------------------------------------------------------------------------
+; The competition card is drawn with palette line 1, indices $B-$E, which the
+; 2P ring art does not use. VInt writes these four colors back after every
+; fade step so the card stays solid while players, the HUD and the countdown
+; (all on line 0) fade with the level.
+
+TitleCard_HoldColors:
+		tst.w	(TitleCard_ColorHold).w
+		beq.s	.rts
+		move.w	#$0EEE,(Normal_palette_line_2+$16).w	; index $B, was tile color 1
+		move.w	#$0CAA,(Normal_palette_line_2+$18).w	; index $C, was tile color $D
+		move.w	#$0866,(Normal_palette_line_2+$1A).w	; index $D, was tile color $E
+		move.w	#$0222,(Normal_palette_line_2+$1C).w	; index $E, was tile color $F
+
+.rts:
+		rts
+; ---------------------------------------------------------------------------
+
+TitleCard_RemapArt:
+		movem.l	d0-d2/a0-a1,-(sp)
+		lea	(Kos_decomp_buffer).w,a0
+		lea	TitleCard_NibbleMap(pc),a1
+		move.w	d3,d0
+		add.w	d0,d0				; word count to bytes
+		subq.w	#1,d0
+
+.loop:
+		moveq	#0,d1
+		move.b	(a0),d1
+		move.b	d1,d2
+		lsr.b	#4,d1
+		andi.w	#$F,d1
+		andi.w	#$F,d2
+		move.b	(a1,d1.w),d1
+		lsl.b	#4,d1
+		move.b	(a1,d2.w),d2
+		or.b	d2,d1
+		move.b	d1,(a0)+
+		dbf	d0,.loop
+		movem.l	(sp)+,d0-d2/a0-a1
+		rts
+; ---------------------------------------------------------------------------
+TitleCard_NibbleMap:
+		dc.b	0,$B,2,3,4,5,6,7,8,9,$A,$B,$C,$C,$D,$E
+		even
+; ---------------------------------------------------------------------------
 TitleCard_LevelGfx:
 		dc.l ArtKosM_AIZTitleCard
 		dc.l ArtKosM_HCZTitleCard
@@ -61774,14 +61896,23 @@ TitleCard_LevelGfx:
 		dc.l ArtKosM_DEZTitleCard
 		dc.l ArtKosM_DDZTitleCard
 		dc.l ArtKosM_HPZTitleCard
-		dc.l ArtKosM_ALZTitleCard
-		dc.l ArtKosM_BPZTitleCard
-		dc.l ArtKosM_CGZTitleCard
-		dc.l ArtKosM_DPZTitleCard
-		dc.l ArtKosM_EMZTitleCard
+		dc.l ArtKosM_ALZTitleCard		; $E
+		dc.l ArtKosM_BPZTitleCard		; $F
+		dc.l ArtKosM_DPZTitleCard		; $10 Desert Palace (zone id, not menu order)
+		dc.l ArtKosM_CGZTitleCard		; $11 Chrome Gadget
+		dc.l ArtKosM_EMZTitleCard		; $12
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard
 		dc.l ArtKosM_BonusTitleCard
+; 2P pattern VRAM for the 64-tile competition card. Tile $500 is Plane B while
+; Competition_mode is set, and each zone's block art and misc art take the
+; low pattern space up to a different address.
+TitleCard_2PVRAM:
+		dc.w $2D0				; ALZ, after level tiles ($2CA), before 2P art ($391)
+		dc.w $200				; BPZ, after level tiles ($1EF), before misc ($300)
+		dc.w $1C0				; DPZ, after level tiles ($19D), before misc ($280)
+		dc.w $2C0				; CGZ, after level tiles ($28A), before misc ($300)
+		dc.w $2A0				; EMZ, after level tiles ($296), before misc ($300)
 ObjArray_TtlCard:
 		dc.l Obj_TitleCardName
 		dc.w   $120
@@ -102475,10 +102606,14 @@ loc_4ED26:
 ; ---------------------------------------------------------------------------
 
 Refresh_PlaneFull_Competition:
+		move.b	#VInt_ID_C,(V_int_routine).w
+		jsr	(Wait_VSync).l			; V-int uploads P1 and arms the P2 H-int
+		move	#$2700,sr
 		movem.l	d0-d2/d6/a0,-(sp)
 		jsr	Setup_TileRowDraw_Competition(pc)
 		jsr	VInt_DrawLevel_Competition(pc)
 		movem.l	(sp)+,d0-d2/d6/a0
+		move	#$2300,sr			; one row fits before line $6B, so H-int still swaps P2
 		addi.w	#$10,d0
 		dbf	d2,Refresh_PlaneFull_Competition
 		rts

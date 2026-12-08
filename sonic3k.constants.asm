@@ -287,8 +287,12 @@ SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-; Per-level kits: one odd byte each. Continues past retail FeRAM ($2003FF)
-; for Fusion / flash carts. Retail competition / S3 / S&K blocks untouched.
+; $2003F1-$2003F7 stay empty so the title-card word can stay at $2003F9.
+		ds.w 4
+SRAM_driver_titlecard	ds.w 2			; $2003F9: 0 unset, 1 off, 2 on
+		ds.w 2				; $2003FD and $2003FF, still unused
+; Per-level kits: one odd byte each, after the retail FeRAM end ($2003FF).
+; Retail competition / S3 / S&K blocks untouched.
 SongKit_Count = 30			; 29 picker rows + Yellow Desert ($3F), not a row
 SRAM_driver_kits	ds.w SongKit_Count
 ; One odd byte per act. 0 = the song's own header, 1 = the alternate.
@@ -298,8 +302,9 @@ SRAM_driver_ver_icz2	ds.w 1
 SRAM_driver_ver_soz1	ds.w 1
 SRAM_driver_ver_soz2	ds.w 1
 	if Sonic3_Complete
-; S3D options. 0 = the retail header. Appended after the version bytes
-; so older 'SK' saves still line up through Sandopolis.
+; S3D options. 0 = the retail header. Appended after the version bytes.
+; The title-card word at $2003F9 shifts this whole tail by $10 from the
+; layout that started kits at $2003F1. Relative order is unchanged.
 S3D_TrackCount = 14		; zone/act themes on dummy id $34
 S3D_OptCount = 12
 Jingle_Count = 6		; kit/version tables: 1UP, Act Clear, Emerald, Drowning, Game Over, Invincibility
@@ -329,6 +334,12 @@ SRAM_jingle_ver		ds.w Jingle_Count	; 1UP may be 1 (Sonic 3 Alone). The other fiv
 SRAM_slot_kits		ds.w SlotKit_Count	; appended; 0 = S3K. Old saves still line up.
 	endif
 SRAM_end	=		*
+	if SRAM_driver_titlecard<>$2003F9
+		fatal "SRAM_driver_titlecard must stay at $2003F9"
+	endif
+	if SRAM_driver_kits<=$2003FF
+		fatal "song kits must start after the retail FeRAM end"
+	endif
 	if SRAM_end<=$2003FF
 		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
 	endif
@@ -890,7 +901,7 @@ System_stack =			*			; this is the top of the stack, it grows downwards
 
 CrossResetRAM:	; RAM in this region will not be cleared after a soft reset.
 
-			ds.w 1				; unused
+TitleCard_ColorHold		ds.w 1			; 2P title-card VRAM address while its colors are held, else 0
 Restart_level_flag		ds.w 1
 Level_frame_counter		ds.w 1			; the number of frames which have elapsed since the level started
 Debug_object			ds.b 1			; the current position in the debug mode object list
@@ -1053,7 +1064,7 @@ Respawn_table_keep		ds.b 1			; if set, respawn table is not reset during level l
 _tempFF98		ds.w 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
 Saved_apparent_zone_and_act	ds.w 1
 Saved2_apparent_zone_and_act	ds.w 1
-			ds.b 1				; unused
+Comp_TitleCard			ds.b 1			; 0 off, 1 on. Competition title cards. Default on; SRAM copy
 
 Blue_spheres_header_flag	ds.b 1			; 0 = SEGA GENESIS, 1 = SEGA MEGA DRIVE
 Blue_spheres_mode		ds.b 1			; 0 = single stage, 1 = full game

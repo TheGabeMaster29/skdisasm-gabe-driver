@@ -3,7 +3,8 @@
 ; S3&K / Complete only.
 ;
 ; Rows: Music Event: <name>, Version, Drum Kit (per shared picker index),
-;       Enable FM6, Z80 No Attack, Delay First Frame, Sound Test, Back.
+;       Enable FM6, Z80 No Attack, Delay First Frame, Comp Title Card,
+;       Sound Test, Back.
 ; Campaign + 2P share one picker. Kits: Song_Kit_Table ↔ FeRAM.
 ; ---------------------------------------------------------------------------
 
@@ -13,13 +14,18 @@ SoundOpt_Kit = 2
 SoundOpt_FM6 = 3
 SoundOpt_NoAttack = 4
 SoundOpt_Delay = 5
-SoundOpt_SoundTest = 6
-SoundOpt_Back = 7
-SoundOpt_Rows = 8
+SoundOpt_TitleCard = 6
+SoundOpt_SoundTest = 7
+SoundOpt_Back = 8
+SoundOpt_Rows = 9
 
 ; Horizontally centered block (40-wide plane).
 SoundOpt_LabelCol = 4
 SoundOpt_ValueCol = 28
+; Label is columns 4–27 (24 characters) before the value at column 28.
+	if strlen("Comp Title Card")>(SoundOpt_ValueCol-SoundOpt_LabelCol)
+		fatal "Comp Title Card does not fit the options row label"
+	endif
 SoundOpt_DefaultNameLen = 7
 ; Highlight/draw from label through the right edge so act digits and clears
 ; always reach VRAM (old ValueCol-based width clipped "ANGEL ISLAND 1").
@@ -355,7 +361,12 @@ SoundOptions_Adjust:
 		cmpi.b	#SoundOpt_NoAttack,d0
 		beq.s	SoundOptions_Flip
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,a1
-		bra.s	SoundOptions_Flip
+		cmpi.b	#SoundOpt_Delay,d0
+		beq.s	SoundOptions_Flip
+		lea	(Comp_TitleCard).w,a1
+		cmpi.b	#SoundOpt_TitleCard,d0
+		beq.s	SoundOptions_Flip
+		bra.s	SoundOptions_AdjustDone
 
 SoundOptions_AdjustDone:
 		rts
@@ -1007,6 +1018,16 @@ SoundOptions_StampValues:
 		moveq	#SoundOpt_Delay,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_Copy3
+		; Comp Title Card
+		moveq	#0,d0
+		move.b	(Comp_TitleCard).w,d0
+		andi.b	#1,d0
+		bsr.w	SoundOptions_NameOff
+		lea	(OnOff_Names).l,a0
+		lea	(a0,d0.w),a0
+		moveq	#SoundOpt_TitleCard,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy3
 		; Sound Test *XX*
 		moveq	#SoundOpt_SoundTest,d0
 		bsr.w	SoundOptions_ValueAt
@@ -1280,9 +1301,9 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
-; 8 rows, nudged down on the 28-line plane (span 8…22).
+; 9 rows, nudged down on the 28-line plane (span 8…24).
 SoundOptions_Lines:
-		dc.b	8,10,12,14,16,18,20,22
+		dc.b	8,10,12,14,16,18,20,22,24
 		even
 ; Static skeleton labels. Music row placeholder is replaced by MusicPrefix
 ; in BuildPlane; StampLevelName only restamps the name field after that.
@@ -1293,6 +1314,7 @@ SoundOptions_Text:
 		levselstr "ENABLE FM6"
 		levselstr "Z80 NO ATTACK"
 		levselstr "DELAY FIRST FRAME"
+		levselstr "Comp Title Card"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 
