@@ -19,22 +19,27 @@ SoundOpt_SoundTest = 7
 SoundOpt_Back = 8
 SoundOpt_Rows = 9
 
-; Horizontally centered block (40-wide plane).
-SoundOpt_LabelCol = 4
-SoundOpt_ValueCol = 28
-; Label is columns 4–27 (24 characters) before the value at column 28.
-	if strlen("Comp Title Card")>(SoundOpt_ValueCol-SoundOpt_LabelCol)
-		fatal "Comp Title Card does not fit the options row label"
+; Each row is centered on the 40-column plane: start = (40 - width) / 2.
+; An odd width leaves the extra blank column on the right. Width is the
+; label plus, when the row has a value, one blank cell and that value.
+; Music names and version strings use the text on screen, so the line
+; stays centered as those change. A later row stays centered if it is
+; drawn with SoundOptions_PlaceRow (its label in SoundOptions_Text, value
+; length in d1) or that same formula. Do not pin a column.
+SoundOpt_PlaneWidth = 40
+	if strlen("DELAY FIRST FRAME")+1+3>SoundOpt_PlaneWidth
+		fatal "Game Options row does not fit the plane"
+	endif
+	if strlen("Comp Title Card")+1+3>SoundOpt_PlaneWidth
+		fatal "Comp Title Card does not fit the plane"
+	endif
+	if strlen("MUSIC EVENT: ")+strlen("LAVA REEF 2 * HPZ")>SoundOpt_PlaneWidth
+		fatal "Music Event row does not fit the plane"
+	endif
+	if strlen("VERSION")+1+strlen("Flintstones")>SoundOpt_PlaneWidth
+		fatal "Version row does not fit the plane"
 	endif
 SoundOpt_DefaultNameLen = 7
-; Highlight/draw from label through the right edge so act digits and clears
-; always reach VRAM (old ValueCol-based width clipped "ANGEL ISLAND 1").
-SoundOpt_RowWidth = 40-SoundOpt_LabelCol
-
-; "MUSIC EVENT: " (13) + name must fit in RowWidth (36). LRZ2 uses the
-; short Name_LRZ2HP display string so prefix+name stay on one row.
-SoundOpt_LevelPrefixLen = 13
-SoundOpt_NameFieldWidth = SoundOpt_RowWidth-SoundOpt_LevelPrefixLen
 
 GOCampaign_Count = 24
 GOTwop_Count = 5
@@ -262,37 +267,7 @@ SoundOptions_BuildPlane:
 .clear:
 		clr.w	(a3)+
 		dbf	d1,.clear
-		lea	(SoundOptions_Text).l,a1
-		lea	(SoundOptions_Lines).l,a2
-		moveq	#SoundOpt_Rows-1,d1
-
-.writename:
-		moveq	#0,d0
-		move.b	(a2)+,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a3
-		lea	(a3,d0.w),a3
-		moveq	#0,d2
-		move.b	(a1)+,d2
-
-.writechar:
-		moveq	#0,d0
-		move.b	(a1)+,d0
-		move.w	d0,(a3)+
-		dbf	d2,.writechar
-		dbf	d1,.writename
-		; Static "MUSIC EVENT: " prefix — StampLevelName only touches the name field.
-		moveq	#0,d0
-		move.b	(SoundOptions_Lines).l,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
-		lea	(RAM_start).l,a2
-		lea	(a2,d0.w),a2
-		lea	(SoundOpt_RowWidth*2)(a2),a4
-		lea	(SoundOptions_MusicPrefix).l,a1
-		bsr.w	SoundOptions_WriteLevSel
-		bsr.w	SoundOptions_StampVersion
+		; StampValues centers every row, including the music line.
 		bsr.w	SoundOptions_StampValues
 		move	#$2700,sr
 		lea	(RAM_start).l,a1
@@ -687,18 +662,10 @@ SoundOptions_VersionInfo:
 		moveq	#-1,d2
 		rts
 
-; Clear the 12-column value field, then write DEFAULT, Flintstones, or Meta YDZ.
+; Center "VERSION" with the name that is on screen (DEFAULT, Flintstones, …).
 SoundOptions_StampVersion:
 		bsr.w	SoundOptions_VersionInfo
-		movem.l	d2/a1,-(sp)
-		moveq	#SoundOpt_Version,d0
-		bsr.w	SoundOptions_ValueAt
-		moveq	#12-1,d1
-.clear:
-		clr.w	(a1)+
-		dbf	d1,.clear
-		lea	-(12*2)(a1),a1
-		movem.l	(sp)+,d2/a0
+		movea.l	a1,a0
 		; Signed. cmp #2 / bhs treats -1 as "has a version" and then
 		; prints Ending or S3 from whatever byte a1 still points at.
 		tst.b	d2
@@ -814,10 +781,15 @@ SoundOptions_StampVersion:
 		lea	(SoundOptions_UnusedName).l,a0
 		moveq	#6-1,d1
 .copy:
+		addq.w	#1,d1			; PlaceRow wants the character count
+		moveq	#SoundOpt_Version,d0
+		bsr.w	SoundOptions_PlaceRow
+		subq.w	#1,d1
+.char:
 		moveq	#0,d0
 		move.b	(a0)+,d0
 		move.w	d0,(a1)+
-		dbf	d1,.copy
+		dbf	d1,.char
 		rts
 
 ; Cycle Song_Kit_Table[level] only. Live DAC update is for audition while
@@ -971,7 +943,6 @@ SoundOptions_SoundTest:
 
 SoundOptions_StampValues:
 		bsr.w	SoundOptions_StampVersion
-		; Level name field only (prefix is static).
 		bsr.w	SoundOptions_StampLevelName
 		; Kit for the shared picker index (never the global DAC alone).
 		bsr.w	SoundOptions_KitPtr
@@ -986,7 +957,8 @@ SoundOptions_StampValues:
 		lea	(DrumKit_Names).l,a0
 		lea	(a0,d0.w),a0
 		moveq	#SoundOpt_Kit,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
 		; Enable FM6
 		moveq	#0,d0
@@ -996,7 +968,8 @@ SoundOptions_StampValues:
 		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
 		moveq	#SoundOpt_FM6,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
 		; Z80 No Attack
 		moveq	#0,d0
@@ -1006,7 +979,8 @@ SoundOptions_StampValues:
 		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
 		moveq	#SoundOpt_NoAttack,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
 		; Delay First Frame
 		moveq	#0,d0
@@ -1016,7 +990,8 @@ SoundOptions_StampValues:
 		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
 		moveq	#SoundOpt_Delay,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
 		; Comp Title Card
 		moveq	#0,d0
@@ -1026,11 +1001,13 @@ SoundOptions_StampValues:
 		lea	(OnOff_Names).l,a0
 		lea	(a0,d0.w),a0
 		moveq	#SoundOpt_TitleCard,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
 		; Sound Test *XX*
 		moveq	#SoundOpt_SoundTest,d0
-		bsr.w	SoundOptions_ValueAt
+		moveq	#4,d1
+		bsr.w	SoundOptions_PlaceRow
 		moveq	#0,d0
 		move.b	(SoundOpt_Star).l,d0
 		move.w	d0,(a1)+
@@ -1043,30 +1020,66 @@ SoundOptions_StampValues:
 		moveq	#0,d0
 		move.b	(SoundOpt_Star).l,d0
 		move.w	d0,(a1)
-		rts
+		moveq	#SoundOpt_Back,d0
+		moveq	#0,d1
+		bra.w	SoundOptions_PlaceRow
 ; End of function SoundOptions_StampValues
 
 ; ---------------------------------------------------------------------------
-; Level name field only — prefix stays static from BuildPlane so the
-; highlight does not white-flash the "MUSIC EVENT: " label. Campaign
-; names from LevelSelectText; act digits $11/$12 (LEVELSELECT '1'/'2').
-; Clears/pads the name field to the plane edge so leftover act digits die.
+; Center "MUSIC EVENT: " + the current name. Campaign names come from
+; LevelSelectText; act digits are $11/$12. The whole line is cleared
+; first so a shorter name does not leave the previous one behind.
 SoundOptions_StampLevelName:
+		bsr.w	SoundOptions_LevelNamePtr	; a1 = name, d5 = act tile or 0
+		move.l	a1,-(sp)
+		move.w	d5,-(sp)
+		moveq	#0,d2
+		move.b	(SoundOptions_MusicPrefix).l,d2
+		addq.w	#1,d2				; prefix characters
 		moveq	#0,d0
-		move.b	(SoundOptions_Lines).l,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0		; label start offset
-		lea	(RAM_start).l,a1
-		lea	(a1,d0.w),a1			; a1 = label start
-		lea	(SoundOpt_LevelPrefixLen*2)(a1),a2 ; name field start
-		lea	(SoundOpt_RowWidth*2)(a1),a4	; row end (exclusive)
-		move.l	a2,a3
-		moveq	#0,d0
-		moveq	#SoundOpt_NameFieldWidth-1,d1
+		move.b	(a1),d0
+		addq.w	#1,d0				; name characters
+		add.w	d0,d2
+		tst.b	d5
+		beq.s	.noact
+		addq.w	#2,d2				; blank + act digit
+.noact:
+		bsr.w	SoundOptions_CenterCol		; d0 = column
+		moveq	#0,d1
+		move.b	(SoundOptions_Lines).l,d1
+		mulu.w	#SoundOpt_PlaneWidth*2,d1
+		lea	(RAM_start).l,a2
+		adda.w	d1,a2
+		lea	(SoundOpt_PlaneWidth*2)(a2),a4	; end cap
+		moveq	#SoundOpt_PlaneWidth-1,d1
+		moveq	#0,d3
 .clr:
-		move.w	d0,(a2)+
+		move.w	d3,(a2)+
 		dbf	d1,.clr
-		move.l	a3,a2
+		lea	-(SoundOpt_PlaneWidth*2)(a2),a2
+		add.w	d0,d0
+		adda.w	d0,a2
+		lea	(SoundOptions_MusicPrefix).l,a1
+		bsr.w	SoundOptions_WriteLevSel
+		move.w	(sp)+,d5
+		movea.l	(sp)+,a1
+		bsr.w	SoundOptions_WriteLevSel
+		tst.b	d5
+		beq.s	.done
+		cmpa.l	a4,a2
+		bhs.s	.done
+		clr.w	(a2)+				; blank before the act
+		cmpa.l	a4,a2
+		bhs.s	.done
+		moveq	#0,d0
+		move.b	d5,d0
+		move.w	d0,(a2)+
+.done:
+		rts
+
+; a1 = length-prefixed name. d5.b = 0, or the LEVELSELECT '1'/'2' tile.
+SoundOptions_LevelNamePtr:
+		moveq	#0,d5
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
@@ -1078,8 +1091,7 @@ SoundOptions_StampLevelName:
 		lsl.w	#2,d0
 		lea	(SoundOptions_ExtraNames).l,a0
 		movea.l	(a0,d0.w),a1
-		bsr.w	SoundOptions_WriteLevSel
-		bra.w	SoundOptions_PadLevelRow
+		rts
 .s3drow:
 		subi.b	#PickerExtra,d0
 		cmpi.b	#S3D_TrackCount,d0
@@ -1091,58 +1103,29 @@ SoundOptions_StampLevelName:
 		lsl.w	#2,d0
 		lea	(SoundOptions_S3DNames).l,a0
 		movea.l	(a0,d0.w),a1
-		bsr.w	SoundOptions_WriteLevSel
-		bra.w	SoundOptions_PadLevelRow
+		rts
 .indexok:
 		cmpi.b	#GOCampaign_Count,d0
-		bhs.w	SoundOptions_StampTwopName
-		; Campaign: LevelSelectText[zone] + optional act tile.
+		bhs.s	.twop
 		lea	(SoundOptions_LevSelAct).l,a0
-		move.b	(a0,d0.w),d5			; 0 or digit tile $11/$12
+		move.b	(a0,d0.w),d5
 		lea	(SoundOptions_LevSelZone).l,a0
-		move.b	(a0,d0.w),d4			; zone string index ($FF = LRZ2*HP)
+		moveq	#0,d4
+		move.b	(a0,d0.w),d4
 		cmpi.b	#$FF,d4
 		beq.s	.lrz2hp
 		lea	(LevelSelectText).l,a1
-		bsr.w	SoundOptions_SkipLevSel
-		bsr.w	SoundOptions_WriteLevSel
-		bra.s	.act
+		bra.w	SoundOptions_SkipLevSel
 .lrz2hp:
 		lea	(Name_LRZ2HP).l,a1
-		bsr.w	SoundOptions_WriteLevSel
-.act:
-		tst.b	d5
-		beq.w	SoundOptions_PadLevelRow
-		cmpa.l	a4,a2
-		bhs.w	SoundOptions_PadLevelRow
-		move.w	#0,(a2)+			; space before act
-		cmpa.l	a4,a2
-		bhs.w	SoundOptions_PadLevelRow
-		moveq	#0,d0
-		move.b	d5,d0
-		move.w	d0,(a2)+			; '1' or '2' tile
-		bra.w	SoundOptions_PadLevelRow
-
-SoundOptions_StampTwopName:
+		rts
+.twop:
+		; TwopNamePtrs is dc.l — index*4, not index*2.
 		subi.b	#GOCampaign_Count,d0
-		; TwopNamePtrs is dc.l — index*4, not index*2 (index 0/ALZ
-		; worked; Balloon Park onward read misaligned pointer garbage).
 		andi.w	#$FF,d0
 		lsl.w	#2,d0
 		lea	(SoundOptions_TwopNamePtrs).l,a0
 		movea.l	(a0,d0.w),a1
-		bsr.w	SoundOptions_WriteLevSel
-		bra.w	SoundOptions_PadLevelRow
-
-; Pad a2..a4 with LEVELSELECT spaces (tile 0).
-SoundOptions_PadLevelRow:
-		moveq	#0,d0
-.padloop:
-		cmpa.l	a4,a2
-		bhs.s	.done
-		move.w	d0,(a2)+
-		bra.s	.padloop
-.done:
 		rts
 
 ; a1 → length-prefixed LEVELSELECT string. a2 → plane dest. a4 → end cap.
@@ -1185,15 +1168,82 @@ SoundOptions_NameOff:
 		add.w	d1,d0
 		rts
 
-; d0 = row. Returns a1 at the value column.
-SoundOptions_ValueAt:
-		lea	(SoundOptions_Lines).l,a2
-		move.b	(a2,d0.w),d0
-		andi.w	#$FF,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_ValueCol*2,d0
+; d2.w = content width. Returns d0.w = start column. Widths past the
+; plane pin to column 0. Preserves d1–d7/a0–a6.
+SoundOptions_CenterCol:
+		moveq	#0,d0
+		cmpi.w	#SoundOpt_PlaneWidth,d2
+		bhs.s	.pin
+		moveq	#SoundOpt_PlaneWidth,d0
+		sub.w	d2,d0
+		lsr.w	#1,d0
+.pin:
+		rts
+
+; d0.w = row. Returns a0 at that row's length-prefixed label.
+; Preserves d0. Clobbers d1/d2.
+SoundOptions_LabelPtr:
+		lea	(SoundOptions_Text).l,a0
+		tst.w	d0
+		beq.s	.got
+		move.w	d0,d1
+.skip:
+		moveq	#0,d2
+		move.b	(a0),d2
+		addq.w	#2,d2			; length byte + characters
+		adda.w	d2,a0
+		subq.w	#1,d1
+		bne.s	.skip
+.got:
+		rts
+
+; d0.w = row. d1.w = value characters (0 = label only).
+; Clears the row and writes its label, centered with the value field.
+; Returns a1 at the first value cell when d1 != 0. Preserves d1/a0.
+SoundOptions_PlaceRow:
+		move.w	d1,-(sp)
+		move.l	a0,-(sp)
+		bsr.w	SoundOptions_LabelPtr
+		moveq	#0,d2
+		move.b	(a0)+,d2
+		addq.w	#1,d2			; label characters
+		move.w	d2,d3
+		move.w	4(sp),d1
+		beq.s	.full
+		addq.w	#1,d2			; blank between label and value
+		add.w	d1,d2
+.full:
+		move.w	d0,-(sp)		; row, CenterCol reuses d0
+		bsr.w	SoundOptions_CenterCol
+		move.w	(sp)+,d4
+		lea	(SoundOptions_Lines).l,a1
+		move.b	(a1,d4.w),d4
+		andi.w	#$FF,d4
+		mulu.w	#SoundOpt_PlaneWidth*2,d4
 		lea	(RAM_start).l,a1
-		lea	(a1,d0.w),a1
+		adda.w	d4,a1
+		moveq	#SoundOpt_PlaneWidth-1,d4
+		moveq	#0,d1
+.clr:
+		move.w	d1,(a1)+
+		dbf	d4,.clr
+		lea	-(SoundOpt_PlaneWidth*2)(a1),a1
+		add.w	d0,d0
+		adda.w	d0,a1
+		subq.w	#1,d3
+		bcs.s	.wrote
+.wchar:
+		moveq	#0,d1
+		move.b	(a0)+,d1
+		move.w	d1,(a1)+
+		dbf	d3,.wchar
+.wrote:
+		tst.w	4(sp)
+		beq.s	.noval
+		addq.w	#2,a1			; skip the blank cell
+.noval:
+		movea.l	(sp)+,a0
+		move.w	(sp)+,d1
 		rts
 
 SoundOptions_Copy3:
@@ -1274,15 +1324,15 @@ SoundOptions_DrawSelected:
 		move.b	(a2,d0.w),d4
 
 ; d3 = palette to add. d4 = nametable line.
+; The whole visible line is copied so a centered row is drawn wherever
+; its width puts it.
 SoundOptions_DrawRow:
 		move.w	d4,d0
-		mulu.w	#40*2,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
+		mulu.w	#SoundOpt_PlaneWidth*2,d0
 		lea	(RAM_start).l,a1
 		lea	(a1,d0.w),a1
 		move.w	d4,d0
 		lsl.w	#7,d0
-		addi.w	#SoundOpt_LabelCol*2,d0
 		addi.w	#VRAM_Plane_A_Name_Table,d0
 		lsl.l	#2,d0
 		lsr.w	#2,d0
@@ -1290,7 +1340,7 @@ SoundOptions_DrawRow:
 		swap	d0
 		move.l	d0,(VDP_control_port).l
 		lea	(VDP_data_port).l,a6
-		moveq	#SoundOpt_RowWidth-1,d2
+		moveq	#SoundOpt_PlaneWidth-1,d2
 
 .cell:
 		move.w	(a1)+,d0
@@ -1305,8 +1355,10 @@ SoundOptions_DrawRow:
 SoundOptions_Lines:
 		dc.b	8,10,12,14,16,18,20,22,24
 		even
-; Static skeleton labels. Music row placeholder is replaced by MusicPrefix
-; in BuildPlane; StampLevelName only restamps the name field after that.
+; Row labels, one per SoundOpt_* index. Index 0 is a placeholder: the
+; music line is drawn by StampLevelName. Every other row is centered by
+; PlaceRow from the string here. A new row needs a levselstr at the same
+; index as its SoundOptions_Lines byte, then a PlaceRow with its value length.
 SoundOptions_Text:
 		levselstr " "
 		levselstr "VERSION"
