@@ -145,4 +145,65 @@ Music33:	include "Sound/Music/Credits (Sonic & Knuckles).asm"
 	if Sonic3_Complete
 Music3F:	include "Sound/Music/Yellow Desert.asm"
 	even
+; Sonic 3D Blast (Clownacy improved). Game Over, Act Clear, 1-up,
+; invincibility, and the chaos emerald are not here: they match S3&K
+; or are not part of this set.
+S3D_GreenGZ1:	include "Sound/Music/S3D/GreenGZ1.asm"
+	even
+S3D_GreenGZ2:	include "Sound/Music/S3D/GreenGZ2.asm"
+	even
+S3D_RRZ1:	include "Sound/Music/S3D/RRZ1.asm"
+	even
+S3D_RRZ2:	include "Sound/Music/S3D/RRZ2.asm"
+	even
+S3D_SSZ1:	include "Sound/Music/S3D/SSZ1.asm"
+	even
+S3D_SSZ2:	include "Sound/Music/S3D/SSZ2.asm"
+	even
+S3D_DDZ1:	include "Sound/Music/S3D/DDZ1.asm"
+	even
+S3D_DDZ2:	include "Sound/Music/S3D/DDZ2.asm"
+	even
+S3D_VVZ1:	include "Sound/Music/S3D/VVZ1.asm"
+	even
+S3D_VVZ2:	include "Sound/Music/S3D/VVZ2.asm"
+	even
+S3D_GeneGZ1:	include "Sound/Music/S3D/GeneGZ1.asm"
+	even
+S3D_GeneGZ2:	include "Sound/Music/S3D/GeneGZ2.asm"
+	even
+S3D_PPZ1:	include "Sound/Music/S3D/PPZ1.asm"
+	even
+S3D_PPZ2:	include "Sound/Music/S3D/PPZ2.asm"
+	even
+S3D_Boss1:	include "Sound/Music/S3D/Boss1.asm"
+	even
+S3D_Boss2:	include "Sound/Music/S3D/Boss2.asm"
+	even
+S3D_UnusedBoss:	include "Sound/Music/S3D/Unused boss theme.asm"
+	even
+S3D_FinalFight:	include "Sound/Music/S3D/The Final Fight.asm"
+	even
+S3D_CreditsSong:	include "Sound/Music/S3D/Credits.asm"
+	even
+S3D_EndingSong:	include "Sound/Music/S3D/Ending.asm"
+	even
+S3D_MenuSong:	include "Sound/Music/S3D/Menu.asm"
+	even
+S3D_LevSel:	include "Sound/Music/S3D/Level Select.asm"
+	even
+S3D_SpecialSong:	include "Sound/Music/S3D/Special Stage.asm"
+	even
+; Sonic 3 Alone songs that Complete does not already link. Miniboss and
+; the S3 credits are already Music2E and Music26.
+S3_TitleSong:	include "Sound/Music/Title (Sonic 3).asm"
+	even
+S3_ContinueSong:	include "Sound/Music/Continue (Sonic 3).asm"
+	even
+S3_InvincSong:	include "Sound/Music/Invincible (Sonic 3).asm"
+	even
+S3_KnucklesSong:	include "Sound/Music/Knuckles (Sonic 3).asm"
+	even
+S3_Ending:	include "Sound/Music/Game Complete (Sonic 3).asm"
+	even
 	endif

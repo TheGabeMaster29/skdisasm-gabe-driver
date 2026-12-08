@@ -1020,12 +1020,14 @@ PlaySoundID:	; For the love of god, don't rearrange the order of the groups, it 
 	cmpi.w	#MusID__End,d7				; Is this music ($01 up to the last slot)?
 	bhs.s	.notmusic
     if Sonic3_Complete
-	; Sound test $34-$3E are empty slots and must still play nothing.
+	; $34 is the S3D level picker. $35-$3E stay empty.
 	; $3F is Yellow Desert. $40 remains the first SFX (MusID__End).
-	cmpi.w	#mus_YellowDesert,d7
-	bhs.s	.playmusic
 	cmpi.w	#$34,d7
-	bhs.w	CycleSoundQueue.locret
+	beq.s	.playmusic
+	cmpi.w	#$35,d7
+	blo.s	.playmusic
+	cmpi.w	#mus_YellowDesert,d7
+	blo.w	CycleSoundQueue.locret
     endif
 .playmusic:
 	if MSUMode
@@ -3512,6 +3514,8 @@ SetVoice:
 ; A stored version replaces the header only. Current_music is not touched.
     if Sonic3_Complete
 SongVersion_Retarget:
+	bsr.w	S3D_Apply
+	bcs.s	.keep
 	cmpi.w	#mus_ICZ1,d0
 	bne.s	.not_icz1
 	cmpi.b	#1,(Song_Ver_ICZ1).w
@@ -3540,6 +3544,156 @@ SongVersion_Retarget:
 	movea.l	#AudioPtr(YellowDesert_Header),a4
 .keep:
 	rts
+
+; Carry set if a4 was replaced. 0 in an option byte keeps the retail header.
+S3D_Apply:
+	cmpi.w	#$34,d0
+	beq.s	.track
+	cmpi.w	#mus_MinibossK,d0
+	beq.w	.mini
+	cmpi.w	#mus_EndBoss,d0
+	beq.w	.main
+	cmpi.w	#mus_FinalBoss,d0
+	beq.w	.final
+	cmpi.w	#mus_CreditsK,d0
+	beq.w	.credits
+	cmpi.w	#mus_Ending,d0
+	beq.w	.ending
+	cmpi.w	#mus_DataSelect,d0
+	beq.w	.menu
+	cmpi.w	#mus_CompetitionMenu,d0
+	beq.w	.menu
+	cmpi.w	#mus_SpecialStage,d0
+	beq.w	.special
+	cmpi.w	#mus_TitleScreen,d0
+	beq.w	.title
+	cmpi.w	#mus_Continue,d0
+	beq.w	.continue
+	cmpi.w	#mus_Invincibility,d0
+	beq.w	.invinc
+	cmpi.w	#mus_Knuckles,d0
+	beq.w	.knuckles
+	bra.w	.no
+.track:
+	moveq	#0,d1
+	move.b	(S3D_Track).w,d1
+	cmpi.w	#S3D_TrackCount,d1
+	blo.s	.tr
+	moveq	#0,d1
+.tr:
+	lea	S3D_TrackTable(pc),a1
+	bra.w	.load
+.mini:
+	move.b	(S3D_BossMini).w,d1
+	beq.w	.no
+	cmpi.b	#1,d1
+	bne.s	.s3dboss
+	movea.l	#AudioPtr(Snd_S3_Miniboss_Header),a4
+	bra.w	.yes
+.s3dboss:
+	subq.b	#2,d1
+	cmpi.b	#3,d1
+	bhs.w	.no
+	lea	S3D_BossTable(pc),a1
+	bra.w	.load
+.main:
+	move.b	(S3D_BossMain).w,d1
+	subq.b	#1,d1
+	cmpi.b	#3,d1
+	bhs.w	.no
+	lea	S3D_BossTable(pc),a1
+	bra.w	.load
+.final:
+	tst.b	(S3D_Final).w
+	beq.w	.no
+	movea.l	#AudioPtr(S3D_Snd_FinalFight_Header),a4
+	bra.w	.yes
+.credits:
+	move.b	(S3D_Credits).w,d1
+	beq.w	.no
+	cmpi.b	#1,d1
+	bne.s	.s3credits
+	; Ordinary kicks and snares. Hold the S3K kit so S2/S1P do not remap them.
+	move.b	#DACKit_S3K,(DAC_DrumKit).w
+	movea.l	#AudioPtr(S3D_Snd_Credits_Header),a4
+	bra.w	.yes
+.s3credits:
+	movea.l	#AudioPtr(Snd_S3Credits_Header),a4
+	bra.w	.yes
+.ending:
+	move.b	(S3D_Ending).w,d1
+	beq.w	.no
+	cmpi.b	#1,d1
+	bne.s	.s3ending
+	movea.l	#AudioPtr(S3D_Snd_Ending_Header),a4
+	bra.w	.yes
+.s3ending:
+	movea.l	#AudioPtr(Snd_S3_PresSega_Header),a4
+	bra.w	.yes
+.special:
+	tst.b	(S3D_Special).w
+	beq.w	.no
+	movea.l	#AudioPtr(S3D_Snd_SpecialS_Header),a4
+	bra.w	.yes
+.menu:
+	move.b	(S3D_Menu).w,d1
+	subq.b	#1,d1
+	cmpi.b	#2,d1
+	bhs.w	.no
+	lea	S3D_MenuTable(pc),a1
+	bra.w	.load
+.title:
+	tst.b	(S3_Title).w
+	beq.w	.no
+	movea.l	#AudioPtr(Snd_S3_Title_Header),a4
+	bra.w	.yes
+.continue:
+	tst.b	(S3_Continue).w
+	beq.w	.no
+	movea.l	#AudioPtr(Snd_S3_Continue_Header),a4
+	bra.w	.yes
+.invinc:
+	tst.b	(S3_Invinc).w
+	beq.w	.no
+	movea.l	#AudioPtr(Snd_S3_Invic_Header),a4
+	bra.w	.yes
+.knuckles:
+	tst.b	(S3_Knuckles).w
+	beq.w	.no
+	movea.l	#AudioPtr(Snd_S3_Knux_Header),a4
+	bra.w	.yes
+.load:
+	andi.w	#$FF,d1
+	lsl.w	#2,d1
+	movea.l	(a1,d1.w),a4
+.yes:
+	ori	#1,ccr
+	rts
+.no:
+	andi	#$FE,ccr
+	rts
+S3D_TrackTable:
+	dc.l	AudioPtr(S3D_Snd_DDZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_DDZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_GeneGZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_GeneGZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_GreenGZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_GreenGZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_PPZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_PPZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_RRZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_RRZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_SSZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_SSZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_VVZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_VVZ2_Header)
+S3D_BossTable:
+	dc.l	AudioPtr(S3D_Snd_Boss1_Header)
+	dc.l	AudioPtr(S3D_Snd_Boss2_Header)
+	dc.l	AudioPtr(S3D_UnusedBoss_Header)
+S3D_MenuTable:
+	dc.l	AudioPtr(S3D_Snd_Menu_Header)
+	dc.l	AudioPtr(S3D_Snd_LevSel_Header)
     endif
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||

@@ -381,7 +381,7 @@ SoundOptions_LevelNav:
 		btst	#button_right,d1
 		beq.s	.a
 		move.b	(Game_options_level_index).w,d0
-		cmpi.b	#GOLevel_Count-1,d0
+		cmpi.b	#GOLevel_Count+Jingle_Count+S3D_TrackCount-1,d0
 		bhs.s	.a
 		addq.b	#1,(Game_options_level_index).w
 		bsr.w	SoundOptions_NoteAct
@@ -411,6 +411,8 @@ SoundOptions_LevelNav:
 SoundOptions_NoteAct:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		bhs.s	.done
 		lea	(SoundOptions_LevelActs).l,a1
 		move.b	(a1,d0.w),d0
 		beq.s	.done
@@ -465,6 +467,8 @@ SoundOptions_CycleVersion:
 		move.b	d1,d0
 		andi.b	#button_left_mask|button_right_mask,d0
 		beq.w	SoundOptions_PlayIfC
+		cmpi.b	#2,d2
+		bhs.s	.multi
 		move.b	(a1),d0
 		cmpi.b	#1,d0
 		bls.s	.toggle
@@ -473,12 +477,120 @@ SoundOptions_CycleVersion:
 		eori.b	#1,d0
 		move.b	d0,(a1)
 		bra.w	SoundOptions_PlayIfC
+.multi:
+		btst	#button_left,d1
+		beq.s	.up
+		subq.b	#1,(a1)
+		bpl.w	SoundOptions_PlayIfC
+		move.b	d3,(a1)
+		bra.w	SoundOptions_PlayIfC
+.up:
+		addq.b	#1,(a1)
+		cmp.b	(a1),d3
+		bls.w	SoundOptions_PlayIfC
+		clr.b	(a1)
+		bra.w	SoundOptions_PlayIfC
 
 ; d2.b = -1 if this level has no alternate, 0 Flintstones, 1 Meta YDZ.
 ; a1 → that act's version byte when d2 is not -1.
 SoundOptions_VersionInfo:
+	if Sonic3_Complete
+		move.w	(Sound_test_sound).w,d0
+		cmpi.b	#$18,d0
+		beq.s	.bmini
+		cmpi.b	#$19,d0
+		beq.s	.bmain
+		cmpi.b	#$30,d0
+		beq.s	.bfinal
+		cmpi.b	#$33,d0
+		beq.s	.bcredits
+		cmpi.b	#$32,d0
+		beq.s	.bending
+		cmpi.b	#$2F,d0
+		beq.s	.bmenu
+		cmpi.b	#$2D,d0
+		beq.s	.bmenu
+		cmpi.b	#$1C,d0
+		beq.s	.bspecial
+		cmpi.b	#$25,d0
+		beq.s	.btitle
+		cmpi.b	#$28,d0
+		beq.s	.bcont
+		cmpi.b	#$2C,d0
+		beq.s	.binv
+		cmpi.b	#$1F,d0
+		beq.s	.bknux
+		bra.w	.blevel
+.bmini:
+		lea	(S3D_BossMini).w,a1
+		moveq	#7,d2
+		moveq	#4,d3
+		rts
+.bmain:
+		lea	(S3D_BossMain).w,a1
+		moveq	#2,d2
+		moveq	#3,d3
+		rts
+.bfinal:
+		lea	(S3D_Final).w,a1
+		moveq	#3,d2
+		moveq	#1,d3
+		rts
+.bcredits:
+		lea	(S3D_Credits).w,a1
+		moveq	#4,d2
+		moveq	#2,d3
+		rts
+.bending:
+		lea	(S3D_Ending).w,a1
+		moveq	#5,d2
+		moveq	#2,d3
+		rts
+.bmenu:
+		lea	(S3D_Menu).w,a1
+		moveq	#6,d2
+		moveq	#2,d3
+		rts
+.bspecial:
+		lea	(S3D_Special).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.btitle:
+		lea	(S3_Title).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.bcont:
+		lea	(S3_Continue).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.binv:
+		lea	(S3_Invinc).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.bknux:
+		lea	(S3_Knuckles).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.blevel:
+	endif
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		blo.s	.levelver
+		subi.b	#GOLevel_Count,d0
+		cmpi.b	#Jingle_Count,d0
+		bhs.s	.none
+		lea	(Jingle_Ver_Table).w,a1
+		adda.w	d0,a1
+		moveq	#9,d2
+		moveq	#0,d3
+		rts
+.levelver:
 		cmpi.b	#8,d0
 		bne.s	.not_icz1
 		lea	(Song_Ver_ICZ1).w,a1
@@ -518,6 +630,8 @@ SoundOptions_StampVersion:
 		dbf	d1,.clear
 		lea	-(12*2)(a1),a1
 		movem.l	(sp)+,d2/a0
+		cmpi.b	#2,d2
+		bhs.s	.s3d
 		tst.b	d2
 		bmi.s	.default
 		move.b	(a0),d0
@@ -527,14 +641,89 @@ SoundOptions_StampVersion:
 		bne.s	.ydz
 		lea	(SoundOptions_FlintName).l,a0
 		moveq	#11-1,d1
-		bra.s	.copy
+		bra.w	.copy
 .ydz:
 		lea	(SoundOptions_YdzName).l,a0
 		moveq	#8-1,d1
-		bra.s	.copy
+		bra.w	.copy
 .default:
 		lea	(SoundOptions_DefaultName).l,a0
 		moveq	#SoundOpt_DefaultNameLen-1,d1
+		bra.w	.copy
+.s3d:
+		move.b	(a0),d0
+		cmpi.b	#9,d2
+		beq.w	.default
+		cmpi.b	#7,d2
+		beq.s	.miniboss
+		cmpi.b	#8,d2
+		beq.s	.s3bin
+		cmpi.b	#2,d2
+		beq.w	.boss
+		cmpi.b	#6,d2
+		beq.w	.s3dmenu
+		tst.b	d0
+		beq.w	.default
+		cmpi.b	#1,d0
+		bne.s	.s3name
+		cmpi.b	#3,d2
+		beq.s	.final
+		cmpi.b	#4,d2
+		beq.s	.credits
+		lea	(SoundOptions_EndingName).l,a0
+		moveq	#6-1,d1
+		bra.w	.copy
+.s3bin:
+		tst.b	d0
+		beq.w	.default
+.s3name:
+		lea	(SoundOptions_S3Name).l,a0
+		moveq	#2-1,d1
+		bra.w	.copy
+.miniboss:
+		tst.b	d0
+		beq.w	.default
+		cmpi.b	#1,d0
+		beq.s	.s3name
+		subq.b	#1,d0
+		bra.w	.boss
+.final:
+		lea	(SoundOptions_FinalName).l,a0
+		moveq	#5-1,d1
+		bra.w	.copy
+.credits:
+		lea	(SoundOptions_CreditsName).l,a0
+		moveq	#7-1,d1
+		bra.w	.copy
+.s3dmenu:
+		tst.b	d0
+		beq.w	.default
+		cmpi.b	#1,d0
+		bne.s	.lvsel
+		lea	(SoundOptions_MenuName).l,a0
+		moveq	#4-1,d1
+		bra.w	.copy
+.lvsel:
+		lea	(SoundOptions_LvSelName).l,a0
+		moveq	#6-1,d1
+		bra.w	.copy
+.boss:
+		tst.b	d0
+		beq.w	.default
+		cmpi.b	#1,d0
+		bne.s	.boss2
+		lea	(SoundOptions_Boss1Name).l,a0
+		moveq	#6-1,d1
+		bra.w	.copy
+.boss2:
+		cmpi.b	#2,d0
+		bne.s	.unused
+		lea	(SoundOptions_Boss2Name).l,a0
+		moveq	#6-1,d1
+		bra.w	.copy
+.unused:
+		lea	(SoundOptions_UnusedName).l,a0
+		moveq	#6-1,d1
 .copy:
 		moveq	#0,d0
 		move.b	(a0)+,d0
@@ -592,9 +781,26 @@ SoundOptions_KitPtr:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
+		blo.s	.campaign
+		subi.b	#GOLevel_Count,d0
+		cmpi.b	#Jingle_Count,d0
+		bhs.s	.s3dkits
+		lea	(Jingle_Kit_Table).w,a1
+		lea	(a1,d0.w),a1
+		rts
+.s3dkits:
+		subi.b	#Jingle_Count,d0
+		cmpi.b	#S3D_TrackCount,d0
+		bhs.s	.campaign
+		lea	(S3D_Kit_Table).w,a1
+		lea	(a1,d0.w),a1
+		rts
+.campaign:
+		moveq	#0,d0
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
 		blo.s	.ok
 		moveq	#0,d0
-		move.b	d0,(Game_options_level_index).w
 .ok:
 		lea	(Song_Kit_Table).w,a1
 		lea	(a1,d0.w),a1
@@ -604,6 +810,21 @@ SoundOptions_PlayLevelMusic:
 		bsr.w	SoundOptions_SyncLiveKit
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		blo.s	.level
+		subi.b	#GOLevel_Count,d0
+		cmpi.b	#Jingle_Count,d0
+		bhs.s	.s3dplay
+		lea	(SoundOptions_JingleMusic).l,a0
+		move.b	(a0,d0.w),d0
+		andi.w	#$FF,d0
+		jmp	(Play_Music).l
+.s3dplay:
+		subi.b	#Jingle_Count,d0
+		move.b	d0,(S3D_Track).w
+		moveq	#$34,d0
+		jmp	(Play_Music).l
+.level:
 		lea	(SoundOptions_LevelMusic).l,a0
 		move.b	(a0,d0.w),d0
 		andi.w	#$FF,d0
@@ -746,7 +967,28 @@ SoundOptions_StampLevelName:
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
 		blo.s	.indexok
+		subi.b	#GOLevel_Count,d0
+		cmpi.b	#Jingle_Count,d0
+		bhs.s	.s3drow
+		andi.w	#$FF,d0
+		lsl.w	#2,d0
+		lea	(SoundOptions_JingleNames).l,a0
+		movea.l	(a0,d0.w),a1
+		bsr.w	SoundOptions_WriteLevSel
+		bra.w	SoundOptions_PadLevelRow
+.s3drow:
+		subi.b	#Jingle_Count,d0
+		cmpi.b	#S3D_TrackCount,d0
+		blo.s	.s3dname
 		moveq	#0,d0
+		bra.s	.indexok
+.s3dname:
+		andi.w	#$FF,d0
+		lsl.w	#2,d0
+		lea	(SoundOptions_S3DNames).l,a0
+		movea.l	(a0,d0.w),a1
+		bsr.w	SoundOptions_WriteLevSel
+		bra.w	SoundOptions_PadLevelRow
 .indexok:
 		cmpi.b	#GOCampaign_Count,d0
 		bhs.w	SoundOptions_StampTwopName
@@ -990,6 +1232,24 @@ SoundOptions_FlintName:
 		dc.b	"Flintstones"
 SoundOptions_YdzName:
 		dc.b	"Meta YDZ"
+SoundOptions_Boss1Name:
+		dc.b	"BOSS 1"
+SoundOptions_Boss2Name:
+		dc.b	"BOSS 2"
+SoundOptions_UnusedName:
+		dc.b	"UNUSED"
+SoundOptions_FinalName:
+		dc.b	"FINAL"
+SoundOptions_CreditsName:
+		dc.b	"CREDITS"
+SoundOptions_EndingName:
+		dc.b	"ENDING"
+SoundOptions_MenuName:
+		dc.b	"MENU"
+SoundOptions_LvSelName:
+		dc.b	"LV SEL"
+SoundOptions_S3Name:
+		dc.b	"S3"
 DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "
@@ -1004,6 +1264,39 @@ SoundOpt_Star:
 
 SoundOptions_TwopNamePtrs:
 		dc.l	Name_ALZ, Name_BPZ, Name_CGZ, Name_DPZ, Name_EMZ
+
+Jingle_Name_1UP:	levselstr "1UP"
+Jingle_Name_Clear:	levselstr "ACT CLEAR"
+Jingle_Name_Emerald:	levselstr "CHAOS EMERALD"
+Jingle_Name_Drown:	levselstr "DROWNING"
+Jingle_Name_GameOver:	levselstr "GAME OVER"
+Jingle_Name_Invinc:	levselstr "INVINCIBILITY"
+SoundOptions_JingleNames:
+		dc.l	Jingle_Name_1UP, Jingle_Name_Clear, Jingle_Name_Emerald
+		dc.l	Jingle_Name_Drown, Jingle_Name_GameOver, Jingle_Name_Invinc
+SoundOptions_JingleMusic:
+		dc.b	mus_ExtraLife, mus_GotThroughAct, mus_Emerald
+		dc.b	mus_Drowning, mus_GameOver, mus_Invincibility
+		even
+S3D_Name_DD1:	levselstr "DIAMOND DUST 1"
+S3D_Name_DD2:	levselstr "DIAMOND DUST 2"
+S3D_Name_GN1:	levselstr "GENE GADGET 1"
+S3D_Name_GN2:	levselstr "GENE GADGET 2"
+S3D_Name_GG1:	levselstr "GREEN GROVE 1"
+S3D_Name_GG2:	levselstr "GREEN GROVE 2"
+S3D_Name_PP1:	levselstr "PANIC PUPPET 1"
+S3D_Name_PP2:	levselstr "PANIC PUPPET 2"
+S3D_Name_RR1:	levselstr "RUSTY RUIN 1"
+S3D_Name_RR2:	levselstr "RUSTY RUIN 2"
+S3D_Name_SS1:	levselstr "SPRING STADIUM 1"
+S3D_Name_SS2:	levselstr "SPRING STADIUM 2"
+S3D_Name_VV1:	levselstr "VOLCANO VALLEY 1"
+S3D_Name_VV2:	levselstr "VOLCANO VALLEY 2"
+SoundOptions_S3DNames:
+		dc.l	S3D_Name_DD1, S3D_Name_DD2, S3D_Name_GN1, S3D_Name_GN2
+		dc.l	S3D_Name_GG1, S3D_Name_GG2, S3D_Name_PP1, S3D_Name_PP2
+		dc.l	S3D_Name_RR1, S3D_Name_RR2, S3D_Name_SS1, S3D_Name_SS2
+		dc.l	S3D_Name_VV1, S3D_Name_VV2
 ; Index into LevelSelectText for each campaign picker entry (FBZ after MHZ).
 ; $FF = Name_LRZ2HP (merged Lava Reef 2 * Hidden Palace).
 SoundOptions_LevSelZone:

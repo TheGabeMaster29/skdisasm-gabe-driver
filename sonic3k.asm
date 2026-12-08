@@ -14753,6 +14753,67 @@ DriverOptions_Load:
 		addq.w	#2,a0
 		dbf	d1,.verloop
 
+	if Sonic3_Complete
+		lea	(SRAM_s3d_track).l,a0
+		lea	(S3D_Track).w,a1
+		moveq	#S3D_OptCount-1,d1
+.s3dopt:
+		move.b	(a0),d0
+		move.b	.s3dmax(pc,d1.w),d2
+		cmp.b	d2,d0
+		bls.s	.s3dok
+		moveq	#0,d0
+.s3dok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.s3dopt
+		lea	(SRAM_s3d_kits).l,a0
+		lea	(S3D_Kit_Table).w,a1
+		moveq	#S3D_TrackCount-1,d1
+.s3dkit:
+		move.b	(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.s3dkitok
+		move.b	#DACKit_S3K,d0
+.s3dkitok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.s3dkit
+		lea	(SRAM_jingle_kits).l,a0
+		lea	(Jingle_Kit_Table).w,a1
+		moveq	#Jingle_Count-1,d1
+.jkit:
+		move.b	(a0),d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.jkitok
+		move.b	#DACKit_S3K,d0
+.jkitok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.jkit
+		lea	(SRAM_jingle_ver).l,a0
+		lea	(Jingle_Ver_Table).w,a1
+		moveq	#0,d1
+.jver:
+		move.b	(a0),d0
+		cmp.b	.jvermax(pc,d1.w),d0
+		bls.s	.jverok
+		moveq	#0,d0
+.jverok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		addq.w	#1,d1
+		cmpi.w	#Jingle_Count,d1
+		blo.s	.jver
+		bra.s	.close
+; Indexed by d1 as it counts down. d1=0 is Knuckles (last option).
+.s3dmax:
+		dc.b	1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
+.jvermax:
+		dc.b	0, 0, 0, 0, 0, 0
+		even
+	endif
+
 .close:
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
@@ -14814,6 +14875,66 @@ DriverOptions_Save:
 		move.b	d0,(a0)
 		addq.w	#2,a0
 		dbf	d1,.verloop
+	if Sonic3_Complete
+		lea	(SRAM_s3d_track).l,a0
+		lea	(S3D_Track).w,a1
+		moveq	#S3D_OptCount-1,d1
+.s3dopt:
+		move.b	(a1)+,d0
+		move.b	.s3dmax(pc,d1.w),d2
+		cmp.b	d2,d0
+		bls.s	.s3dok
+		moveq	#0,d0
+.s3dok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.s3dopt
+		lea	(SRAM_s3d_kits).l,a0
+		lea	(S3D_Kit_Table).w,a1
+		moveq	#S3D_TrackCount-1,d1
+.s3dkit:
+		move.b	(a1)+,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.s3dkitok
+		move.b	#DACKit_S3K,d0
+.s3dkitok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.s3dkit
+		lea	(SRAM_jingle_kits).l,a0
+		lea	(Jingle_Kit_Table).w,a1
+		moveq	#Jingle_Count-1,d1
+.jkit:
+		move.b	(a1)+,d0
+		cmpi.b	#DACKit__Last,d0
+		bls.s	.jkitok
+		move.b	#DACKit_S3K,d0
+.jkitok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.jkit
+		lea	(SRAM_jingle_ver).l,a0
+		lea	(Jingle_Ver_Table).w,a1
+		moveq	#0,d1
+.jver:
+		move.b	(a1)+,d0
+		cmp.b	.jvermax(pc,d1.w),d0
+		bls.s	.jverok
+		moveq	#0,d0
+.jverok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		addq.w	#1,d1
+		cmpi.w	#Jingle_Count,d1
+		blo.s	.jver
+		bra.s	.s3ddone
+.s3dmax:
+		dc.b	1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 4, S3D_TrackCount-1
+.jvermax:
+		dc.b	0, 0, 0, 0, 0, 0
+		even
+.s3ddone:
+	endif
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts

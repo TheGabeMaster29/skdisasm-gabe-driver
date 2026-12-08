@@ -247,6 +247,12 @@ PSG_input =			$C00011
 ; RAM addresses
 
 ; SRAM addresses
+; Alone does not pass -D Sonic3_Complete. Define it here so the
+; conditionals below are valid on the first pass. -D already set wins.
+	ifndef Sonic3_Complete
+Sonic3_Complete = 0
+	endif
+
 ; Notes: SRAM in Sonic 3 Alone and Sonic 3 & Knuckles is 1KB in size.
 ; Both games use odd 8-bit addresses for saving.
 ; This means that even addresses cannot be used unless SRAM is set to use them.
@@ -291,6 +297,28 @@ SRAM_driver_ver_icz1	ds.w 1
 SRAM_driver_ver_icz2	ds.w 1
 SRAM_driver_ver_soz1	ds.w 1
 SRAM_driver_ver_soz2	ds.w 1
+	if Sonic3_Complete
+; S3D options. 0 = the retail header. Appended after the version bytes
+; so older 'SK' saves still line up through Sandopolis.
+S3D_TrackCount = 14		; zone/act themes on dummy id $34
+S3D_OptCount = 12
+Jingle_Count = 6		; 1UP, Act Clear, Chaos Emerald, Drowning, Game Over, Invincibility
+SRAM_s3d_track		ds.w 1
+SRAM_s3d_boss_mini	ds.w 1	; 0 S&K, 1 S3 Alone, 2 Boss 1, 3 Boss 2, 4 unused
+SRAM_s3d_boss_main	ds.w 1	; 0 retail, 1 Boss 1, 2 Boss 2, 3 unused
+SRAM_s3d_final		ds.w 1
+SRAM_s3d_credits	ds.w 1	; 0 S&K, 1 S3D, 2 S3 Alone
+SRAM_s3d_ending		ds.w 1	; 0 S&K, 1 S3D, 2 S3 Alone
+SRAM_s3d_menu		ds.w 1	; 0 retail, 1 S3D menu, 2 S3D level select
+SRAM_s3_title		ds.w 1
+SRAM_s3_continue	ds.w 1
+SRAM_s3_invinc		ds.w 1
+SRAM_s3_knuckles	ds.w 1
+SRAM_s3d_special	ds.w 1	; 0 Blue Sphere, 1 S3D special stage
+SRAM_s3d_kits		ds.w S3D_TrackCount
+SRAM_jingle_kits	ds.w Jingle_Count
+SRAM_jingle_ver		ds.w Jingle_Count	; 0 = retail. Max is 0 until more versions exist.
+	endif
 SRAM_end	=		*
 	if SRAM_end<=$2003FF
 		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
@@ -380,13 +408,30 @@ Emerald_flicker_flag		ds.w 1			; controls the emerald flicker in save screen and
 ; Song_Kit_Table mirrors SRAM_driver_kits (loaded on open, saved on Back).
 Game_options_level_index	ds.b 1	; shared Choose A Level index
 Game_options_remembered_act	ds.b 1
-			ds.b 2				; align / pad
 Song_Kit_Table			ds.b SongKit_Count
 Song_Ver_ICZ1			ds.b 1
 Song_Ver_ICZ2			ds.b 1
 Song_Ver_SOZ1			ds.b 1
 Song_Ver_SOZ2			ds.b 1
+	if Sonic3_Complete
+S3D_Track			ds.b 1	; which zone theme $34 plays
+S3D_BossMini			ds.b 1	; $18: 0 S&K, 1 S3, 2 Boss 1, 3 Boss 2, 4 unused
+S3D_BossMain			ds.b 1	; $19
+S3D_Final			ds.b 1	; $30
+S3D_Credits			ds.b 1	; $33
+S3D_Ending			ds.b 1	; $32
+S3D_Menu			ds.b 1	; $2F
+S3_Title			ds.b 1	; $25
+S3_Continue			ds.b 1	; $28
+S3_Invinc			ds.b 1	; $2C
+S3_Knuckles			ds.b 1	; $1F
+S3D_Special			ds.b 1	; $1C Blue Sphere
+S3D_Kit_Table			ds.b S3D_TrackCount
+Jingle_Kit_Table		ds.b Jingle_Count
+			ds.b ($44-(2+SongKit_Count+4+S3D_OptCount+S3D_TrackCount+Jingle_Count))
+	else
 			ds.b ($44-(4+SongKit_Count+4))
+	endif
 Saved_data :=			*		; S3 uses a different address
 				ds.b $54		; saved data from 1 player mode
 Ring_status_table		ds.b $400		; 1 word per ring
@@ -944,7 +989,13 @@ Competition_total_laps			ds.b 1		; total number of laps in competition mode (typ
 Competition_current_lap			ds.b 1		; current lap number for player 1 in competition mode
 Competition_current_lap_2P		ds.b 1		; current lap number for player 2 in competition mode
 Loser_time_left			ds.b 1			; left over from Sonic 2
+	if Sonic3_Complete
+; Per-jingle Version bytes. Every max is 0 today (Default only).
+Jingle_Ver_Table		ds.b Jingle_Count
+			ds.b $23-Jingle_Count
+	else
 			ds.b $23			; unused
+	endif
 Results_screen_2P		ds.w 1			; left over from Sonic 2
 Perfect_rings_left		ds.w 1			; left over from Sonic 2
 Perfect_rings_flag		ds.w 1			; unknown

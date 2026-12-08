@@ -56,10 +56,10 @@ ptr_mus31:		SMPS_MUSIC_METADATA	Music31, s3TempotoS1($FF), SMPS_MUSIC_METADATA_F
 ptr_mus32:		SMPS_MUSIC_METADATA	Music32, s3TempotoS1($FF), 0
 ptr_mus33:		SMPS_MUSIC_METADATA	Music33, s3TempotoS1($FF), 0
 	if Sonic3_Complete
-; $34-$3E are empty on purpose. PlaySoundID still returns without
-; starting them, which is what sound test IDs $34-$3E already did.
-; The 4-byte gaps keep ptr_mus3F at music ID $3F. SFX still start at $40.
-ptr_mus34:		dc.l	0
+; $34 is the S3D picker. SongVersion_Retarget swaps the header.
+; The metadata here only supplies the speed-shoes tempo byte.
+; $35-$3E stay empty so Yellow Desert remains ID $3F.
+ptr_mus34:		SMPS_MUSIC_METADATA	S3D_DDZ1, s3TempotoS1($FF), 0
 ptr_mus35:		dc.l	0
 ptr_mus36:		dc.l	0
 ptr_mus37:		dc.l	0
