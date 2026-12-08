@@ -1064,7 +1064,7 @@ Respawn_table_keep		ds.b 1			; if set, respawn table is not reset during level l
 _tempFF98		ds.w 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
 Saved_apparent_zone_and_act	ds.w 1
 Saved2_apparent_zone_and_act	ds.w 1
-Comp_TitleCard			ds.b 1			; 0 off, 1 on. Competition title cards. Default on; SRAM copy
+Comp_TitleCard			ds.b 1			; 0 off, 1 on. Competition title cards. Default off; SRAM copy
 
 Blue_spheres_header_flag	ds.b 1			; 0 = SEGA GENESIS, 1 = SEGA MEGA DRIVE
 Blue_spheres_mode		ds.b 1			; 0 = single stage, 1 = full game

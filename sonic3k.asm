@@ -456,7 +456,7 @@ SonicAndKnucklesStartup:
 		bsr.w	Init_VDP
 		bsr.w	SoundDriverLoad
 		bsr.w	Init_Controllers
-		move.b	#1,(Comp_TitleCard).w		; default on; SRAM_Load overwrites a saved choice
+		clr.b	(Comp_TitleCard).w		; default off. SRAM 0/unset keeps this; 1 is off, 2 is on
 		jsr	(SRAM_Load).l
 	if AudioMapper
 		jsr	(Init_AudioMapper).l
@@ -14742,7 +14742,8 @@ DriverOptions_Load:
 		move.b	d0,(UVB_Setting).w
 
 .titlecard:
-		; 0 and $FF were never saved. 1 is off, 2 is on.
+		; SRAM byte is 0 unset, 1 off, 2 on. Unset leaves the startup
+		; default (off). 1 and 2 become RAM 0 and 1.
 		lea	(SRAM_driver_titlecard).l,a0
 		movep.w	0(a0),d0
 		subq.b	#1,d0
