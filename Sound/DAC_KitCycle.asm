@@ -14,14 +14,20 @@
 ; DAC_ApplyKit runs only when a new hit is sent. It does not write to the
 ; Z80, so the sample already playing finishes on the old kit.
 ;
-; Kit ids are S3K, then S2, then S1P. The menu opens on S3K.
-; Right walks S1P, then S2, then S3K. The on-screen names are
-; "S3K", "S2", and "S1P" because the level-select font has no slash or plus.
+; Kit ids are S3K, S2, S1P, then S2P. The menu opens on S3K.
+; Right walks S1P, S2, S2P, then back to S3K. Left is the reverse.
+; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. On-screen names are
+; "S3K", "S2 ", "S1P", and "S2P".
 ;	S3K	retail S3/S&K. The two S3D-only drums use their own samples.
 ;	S2	S1 kick, snare, and timpani, plus S2 clap/scratch/tom/bongo.
-;		The table label is DACKit_ListS12. S1P inherits this table.
+;		The table label is DACKit_ListS12. Unchanged by S2P.
 ;	S1P	the S2 kit, with kick, snare, timpani, and the "Go!" snare
-;		replaced by the prototype pitches. Only those lines are listed.
+;		at the Sonic 1 prototype pitches. Clap, scratch, and toms
+;		are the Simon Wai samples, listed here so they win before
+;		the S2 fallthrough. Bongos stay the retail S2 samples.
+;	S2P	retail S2 kick, snare, and timpani (the same table rows the
+;		S2 kit already uses). Simon Wai clap, scratch, and toms.
+;		No prototype bongo, so wood blocks stay retail S2.
 
 	if (SMPS_S1DACSamples<>1)|(SMPS_S2DACSamples<>1)|(SMPS_S3DACSamples<>1)|(SMPS_SKDACSamples<>1)|(SMPS_S3DDACSamples<>1)
 		fatal "DAC kit cycle needs the S1, S2, S3, S&K, and S3D sample banks enabled in Settings.asm"
@@ -38,6 +44,7 @@ DACKit_Lists:
 	dc.l	DACKit_ListS3K
 	dc.l	DACKit_ListS12
 	dc.l	DACKit_ListS1P
+	dc.l	DACKit_ListS2P
 
 ; ---------------------------------------------------------------
 ; S3K — Sonic 3 / S&K, plus the two drums that exist only in S3D
@@ -122,10 +129,11 @@ DACKit_ListS12:
 ; S1P — prototype lines that differ from the S2 table
 ; ---------------------------------------------------------------
 ; This kit is the S2 table plus the lines below. DAC_ApplyKit
-; reads this list first. A drum that is not here uses the S2 line:
-; clap, scratch, toms, bongos, and the mid-pitch snare. That snare
-; is already the prototype recording on S2, so it is not repeated.
-; dSnareGo is listed because its voice is the prototype hybrid.
+; reads this list first. A drum that is not here uses the S2 line.
+; Kick, snare, and timpani stay the Sonic 1 prototype pitches.
+; Clap, scratch, and toms are Simon Wai, ahead of the retail S2
+; fallthrough. Bongos are not listed, so they stay retail S2.
+; The mid-pitch snare is already the prototype recording on S2.
 DACKit_ListS1P:
 	kit	dKickS3,		dKick_S1P			; Kick
 	kit	dKick,			dKick_S1P			; Kick (S1/S2 id)
@@ -160,6 +168,94 @@ DACKit_ListS1P:
 	kit	dLowTimpaniS3,		dLowTimpani_S1P			; Low-timpani
 	kit	dLowTimpani,		dLowTimpani_S1P			; Low-timpani (S1/S2 id)
 	kit	dVLowTimpani,		dVLowTimpani_S1P		; Very low-timpani
+
+	; Simon Wai clap, toms, and scratch. Listed before the S2
+	; fallthrough so these win over retail S2. Bongos are not here.
+	kit	dQuickHit,		dClap_S2P			; Quick hit
+	kit	dHighTom,		dHiTom_S2P			; Hi-tom
+	kit	dMidTomS3,		dMidTom_S2P			; Mid-tom (same take and pitch as hi-tom)
+	kit	dLowTomS3,		dLowTom_S2P			; Low-tom
+	kit	dFloorTomS3,		dFloorTom_S2P			; Floor tom
+	kit	dElectricHighTom,	dHiTom_S2P			; Electric hi-tom
+	kit	dElectricMidTom,	dMidTom_S2P			; Electric mid-tom
+	kit	dElectricLowTom,	dLowTom_S2P			; Electric low-tom
+	kit	dElectricFloorTom,	dFloorTom_S2P			; Electric floor tom
+	kit	dPowerTom,		dMidTom_S2P			; Power tom
+	kit	dClapS3,		dClap_S2P			; Clap
+	kit	dEchoedClapHit,		dClap_S2P			; Echoed clap hit
+	kit	dLowerEchoedClapHit,	dClap_S2P			; Lower echoed clap hit
+	kit	dEchoedClapHit_S3,	dClap_S2P			; Echoed clap hit (S3)
+	kit	dLowerEchoedClapHit_S3,	dClap_S2P			; Lower echoed clap hit (S3)
+	kit	dScratchS3,		dScratch_S2P			; Scratch
+	dc.b	0
+	even
+
+; ---------------------------------------------------------------
+; S2P — Simon Wai clap, toms, and scratch; retail S2 everywhere else
+; ---------------------------------------------------------------
+; Kick, snare, and timpani are the retail S2 table rows (dac81 and
+; the rest). Those bytes are what Sonic 2 plays; the prototype takes
+; match them, so this list does not add another copy. Clap, scratch,
+; and toms are Sample 3, 4, and 6. $86 and $8C are that tom at pitch
+; $0A. There is no prototype bongo. The "Go!" and Bass Hey mixes and
+; the mid-pitch snare stay what the S2 kit already uses.
+DACKit_ListS2P:
+	kit	dKickS3,		dKick_S2
+	kit	dKick,			dKick_S2
+	kit	dLooseKick,		dKick_S2
+	kit	dModLooseKick,		dKick_S2
+	kit	dHipHopHitKick,		dKick_S2
+	kit	dHipHopHitPowerKick,	dKick_S2
+	kit	dDanceStyleKick,	dKick_S2
+	kit	dHipHopHitKick2,	dKick_S2
+	kit	dPowerKick2,		dKick_S2
+	kit	dPowerKickHit,		dKick_S2
+	kit	dLowPowerKickHit,	dKick_S2
+	kit	dLowerPowerKickHit,	dKick_S2
+	kit	dLowestPowerKickHit,	dKick_S2
+
+	kit	dSnareS3,		dSnare_S2
+	kit	dSnare,			dSnare_S2
+	kit	dMuffledSnare,		dSnare_S2
+	kit	dTightSnare,		dSnare_S2
+	kit	dMidpitchSnare,		dSnare_S1P
+	kit	dLooseSnare,		dSnare_S2
+	kit	dLooserSnare,		dSnare_S2
+	kit	dQuickLooseSnare,	dSnare_S2
+	kit	dDanceSnare,		dSnare_S2
+	kit	dSnareGo,		dGoSnare_S2
+	kit	dBassHeySnare,		dBassHeySnare_S2
+	kit	dQuickHit,		dClap_S2P
+
+	kit	dTimpani,		dTimpani_S2
+	kit	dHiTimpaniS3,		dHiTimpani_S2
+	kit	dHiTimpani,		dHiTimpani_S2
+	kit	dMidTimpaniS3,		dMidTimpani_S2
+	kit	dMidTimpani,		dMidTimpani_S2
+	kit	dLowTimpaniS3,		dLowTimpani_S2
+	kit	dLowTimpani,		dLowTimpani_S2
+	kit	dVLowTimpani,		dVLowTimpani_S2
+
+	kit	dHighTom,		dHiTom_S2P
+	kit	dMidTomS3,		dMidTom_S2P
+	kit	dLowTomS3,		dLowTom_S2P
+	kit	dFloorTomS3,		dFloorTom_S2P
+	kit	dElectricHighTom,	dHiTom_S2P
+	kit	dElectricMidTom,	dMidTom_S2P
+	kit	dElectricLowTom,	dLowTom_S2P
+	kit	dElectricFloorTom,	dFloorTom_S2P
+	kit	dPowerTom,		dMidTom_S2P
+
+	kit	dClapS3,		dClap_S2P
+	kit	dEchoedClapHit,		dClap_S2P
+	kit	dLowerEchoedClapHit,	dClap_S2P
+	kit	dEchoedClapHit_S3,	dClap_S2P
+	kit	dLowerEchoedClapHit_S3,	dClap_S2P
+
+	kit	dScratchS3,		dScratch_S2P
+
+	kit	dHiWoodBlock,		dHighBongo_S2
+	kit	dLowWoodBlock,		dLowBongo_S2
 	dc.b	0
 	even
 

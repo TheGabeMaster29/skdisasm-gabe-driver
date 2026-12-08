@@ -163,6 +163,14 @@ dBassHeySnare_S3 =		dacBassHeySnareS3.id
 ; Same mix with the S2 snare (23784 Hz) and the prototype snare (16433 Hz).
 dBassHeySnare_S2 =		dacBassHeySnareS2.id
 dBassHeySnare_S1P =		dacBassHeySnareS1P.id
+; Simon Wai clap, scratch, and tom. Kick/snare/timpani use dKick_S2
+; and the other retail S2 ids above.
+dClap_S2P =			dacS2PClap.id
+dScratch_S2P =			dacS2PScratch.id
+dHiTom_S2P =			dacS2PHiTom.id
+dMidTom_S2P =			dacS2PMidTom.id
+dLowTom_S2P =			dacS2PLowTom.id
+dFloorTom_S2P =			dacS2PFloorTom.id
 	endif
 
 dSega =				dacE0.id
