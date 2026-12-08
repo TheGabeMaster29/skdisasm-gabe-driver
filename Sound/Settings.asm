@@ -90,8 +90,7 @@ SMPS_SoundOptionsMenu		= 1
 DACKit_S3K			= 0
 DACKit_S12			= 1
 DACKit_S1P			= 2
-DACKit_S2P			= 3
-DACKit__Last			= 3
+DACKit__Last			= 2
 
 ; Sound Options "UVB" row. Default uses each song's smpsHeaderVoiceUVB* bank.
 UVB_Opt_Origins			= 0

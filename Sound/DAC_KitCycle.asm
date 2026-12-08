@@ -14,9 +14,9 @@
 ; DAC_ApplyKit runs only when a new hit is sent. It does not write to the
 ; Z80, so the sample already playing finishes on the old kit.
 ;
-; Kit ids are S3K, S2, S1P, then S2P. The menu opens on S3K.
-; Right walks S1P, S2, S2P, then back to S3K. Left is the reverse.
-; On-screen names are "S3K", "S2 ", "S1P", and "S2P".
+; Kit ids are S3K, then S2, then S1P. The menu opens on S3K.
+; Right walks S1P, then S2, then S3K. The on-screen names are
+; "S3K", "S2", and "S1P" because the level-select font has no slash or plus.
 ;	S3K	retail S3/S&K. The two S3D-only drums use their own samples.
 ;	S2	S1 kick, snare, and timpani, plus S2 clap/scratch/tom/bongo.
 ;		The table label is DACKit_ListS12. S1P inherits this table.
@@ -38,7 +38,6 @@ DACKit_Lists:
 	dc.l	DACKit_ListS3K
 	dc.l	DACKit_ListS12
 	dc.l	DACKit_ListS1P
-	dc.l	DACKit_ListS2P
 
 ; ---------------------------------------------------------------
 ; S3K — Sonic 3 / S&K, plus the two drums that exist only in S3D
@@ -161,92 +160,6 @@ DACKit_ListS1P:
 	kit	dLowTimpaniS3,		dLowTimpani_S1P			; Low-timpani
 	kit	dLowTimpani,		dLowTimpani_S1P			; Low-timpani (S1/S2 id)
 	kit	dVLowTimpani,		dVLowTimpani_S1P		; Very low-timpani
-
-	; Retail S2 drums the proto replaces. A miss still uses the S2 list,
-	; which keeps the bongos (the proto has none) and the mid-pitch snare.
-	kit	dQuickHit,		dClap_S2P			; Quick hit
-	kit	dHighTom,		dHiTom_S2P			; Hi-tom
-	kit	dMidTomS3,		dMidTom_S2P			; Mid-tom
-	kit	dLowTomS3,		dLowTom_S2P			; Low-tom
-	kit	dFloorTomS3,		dFloorTom_S2P			; Floor tom
-	kit	dElectricHighTom,	dHiTom_S2P			; Electric hi-tom
-	kit	dElectricMidTom,	dMidTom_S2P			; Electric mid-tom
-	kit	dElectricLowTom,	dLowTom_S2P			; Electric low-tom
-	kit	dElectricFloorTom,	dFloorTom_S2P			; Electric floor tom
-	kit	dPowerTom,		dMidTom_S2P			; Power tom
-	kit	dClapS3,		dClap_S2P			; Clap
-	kit	dEchoedClapHit,		dClap_S2P			; Echoed clap hit
-	kit	dLowerEchoedClapHit,	dClap_S2P			; Lower echoed clap hit
-	kit	dEchoedClapHit_S3,	dClap_S2P			; Echoed clap hit (S3)
-	kit	dLowerEchoedClapHit_S3,	dClap_S2P			; Lower echoed clap hit (S3)
-	kit	dScratchS3,		dScratch_S2P			; Scratch
-	dc.b	0
-	even
-
-; ---------------------------------------------------------------
-; S2P — Simon Wai prototype where it differs, retail S2 elsewhere
-; ---------------------------------------------------------------
-; Kick, snare, clap, scratch, timpani, and toms are the prototype
-; recordings at the prototype pitch bytes. Bongos stay retail S2.
-; The "Go!" and Bass Hey mixes stay the retail composites. The
-; mid-pitch snare stays the Sonic 1 prototype sample.
-DACKit_ListS2P:
-	kit	dKickS3,		dKick_S2P
-	kit	dKick,			dKick_S2P
-	kit	dLooseKick,		dKick_S2P
-	kit	dModLooseKick,		dKick_S2P
-	kit	dHipHopHitKick,		dKick_S2P
-	kit	dHipHopHitPowerKick,	dKick_S2P
-	kit	dDanceStyleKick,	dKick_S2P
-	kit	dHipHopHitKick2,	dKick_S2P
-	kit	dPowerKick2,		dKick_S2P
-	kit	dPowerKickHit,		dKick_S2P
-	kit	dLowPowerKickHit,	dKick_S2P
-	kit	dLowerPowerKickHit,	dKick_S2P
-	kit	dLowestPowerKickHit,	dKick_S2P
-
-	kit	dSnareS3,		dSnare_S2P
-	kit	dSnare,			dSnare_S2P
-	kit	dMuffledSnare,		dSnare_S2P
-	kit	dTightSnare,		dSnare_S2P
-	kit	dMidpitchSnare,		dSnare_S1P
-	kit	dLooseSnare,		dSnare_S2P
-	kit	dLooserSnare,		dSnare_S2P
-	kit	dQuickLooseSnare,	dSnare_S2P
-	kit	dDanceSnare,		dSnare_S2P
-	kit	dSnareGo,		dGoSnare_S2
-	kit	dBassHeySnare,		dBassHeySnare_S2
-	kit	dQuickHit,		dClap_S2P
-
-	kit	dTimpani,		dTimpani_S2P
-	kit	dHiTimpaniS3,		dHiTimpani_S2P
-	kit	dHiTimpani,		dHiTimpani_S2P
-	kit	dMidTimpaniS3,		dMidTimpani_S2P
-	kit	dMidTimpani,		dMidTimpani_S2P
-	kit	dLowTimpaniS3,		dLowTimpani_S2P
-	kit	dLowTimpani,		dLowTimpani_S2P
-	kit	dVLowTimpani,		dVLowTimpani_S2P
-
-	kit	dHighTom,		dHiTom_S2P
-	kit	dMidTomS3,		dMidTom_S2P
-	kit	dLowTomS3,		dLowTom_S2P
-	kit	dFloorTomS3,		dFloorTom_S2P
-	kit	dElectricHighTom,	dHiTom_S2P
-	kit	dElectricMidTom,	dMidTom_S2P
-	kit	dElectricLowTom,	dLowTom_S2P
-	kit	dElectricFloorTom,	dFloorTom_S2P
-	kit	dPowerTom,		dMidTom_S2P
-
-	kit	dClapS3,		dClap_S2P
-	kit	dEchoedClapHit,		dClap_S2P
-	kit	dLowerEchoedClapHit,	dClap_S2P
-	kit	dEchoedClapHit_S3,	dClap_S2P
-	kit	dLowerEchoedClapHit_S3,	dClap_S2P
-
-	kit	dScratchS3,		dScratch_S2P
-
-	kit	dHiWoodBlock,		dHighBongo_S2
-	kit	dLowWoodBlock,		dLowBongo_S2
 	dc.b	0
 	even
 
