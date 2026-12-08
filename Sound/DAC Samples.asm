@@ -18,6 +18,14 @@
 		incdac	Bongo, "Sound/DAC/Sonic 1 & 2/Bongo.pcm"
 		incdac	GoSnare, "Sound/DAC/Sonic 1 & 2/GoSnare.pcm"
 		incdac	GoSnareS1P, "Sound/DAC/Sonic 1 & 2/GoSnareS1P.pcm"
+		; Simon Wai prototype. DPCM from that disassembly, decoded to
+		; signed PCM. Rates are the prototype pitch bytes, not retail.
+		incdac	KickS2P, "Sound/DAC/Sonic 2 Prototype/KickS2P.pcm"
+		incdac	SnareS2P, "Sound/DAC/Sonic 2 Prototype/SnareS2P.pcm"
+		incdac	ClapS2P, "Sound/DAC/Sonic 2 Prototype/ClapS2P.pcm"
+		incdac	ScratchS2P, "Sound/DAC/Sonic 2 Prototype/ScratchS2P.pcm"
+		incdac	TimpaniS2P, "Sound/DAC/Sonic 2 Prototype/TimpaniS2P.pcm"
+		incdac	TomS2P, "Sound/DAC/Sonic 2 Prototype/TomS2P.pcm"
     endif
 
     if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples

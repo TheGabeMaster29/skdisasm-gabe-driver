@@ -846,17 +846,19 @@ SoundOptions_PlayIfC:
 .done:
 		rts
 ; ---------------------------------------------------------------------------
-; Right walks S3K → S1P → S2. Left walks S3K → S2 → S1P.
-; Stored ids stay 0 S3K, 1 S2, 2 S1P.
+; Right: S3K → S1P → S2 → S2P. Left is the reverse.
+; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P.
 SoundOptions_KitNext:
 		dc.b	DACKit_S1P
-		dc.b	DACKit_S3K
+		dc.b	DACKit_S2P
 		dc.b	DACKit_S12
+		dc.b	DACKit_S3K
 		even
 SoundOptions_KitPrev:
-		dc.b	DACKit_S12
+		dc.b	DACKit_S2P
 		dc.b	DACKit_S1P
 		dc.b	DACKit_S3K
+		dc.b	DACKit_S12
 		even
 ; ---------------------------------------------------------------------------
 
@@ -1342,6 +1344,7 @@ DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "
 		dc.b "S1P"
+		dc.b "S2P"
 OnOff_Names:
 		dc.b "OFF"
 		dc.b "ON "

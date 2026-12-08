@@ -167,6 +167,22 @@ dacBassHeySnareS3:	dcSample TYPE_PCM, BassHeySnareS3, 19090
 dacBassHeySnareS2:	dcSample TYPE_PCM, BassHeySnareS2, 23784
 			; Same snare at the prototype rate. 152 of 3808 limited.
 dacBassHeySnareS1P:	dcSample TYPE_PCM, BassHeySnareS1P, 16433
+			; Simon Wai. Hz is NTSC Z80 / the prototype pitch-byte loop.
+			; Snare is 24186, under the 25100 TYPE_PCM ceiling.
+			; Tom $8C uses the same pitch as hi-tom. No prototype bongo.
+dacS2PKick:		dcSample TYPE_PCM, KickS2P, 8248		; $81 pitch $17
+dacS2PSnare:		dcSample TYPE_PCM, SnareS2P, 24186	; $82 pitch $01
+dacS2PClap:		dcSample TYPE_PCM, ClapS2P, 8248		; $83 pitch $17
+dacS2PScratch:		dcSample TYPE_PCM, ScratchS2P, 19142	; $84 pitch $04
+dacS2PTimpani:		dcSample TYPE_PCM, TimpaniS2P, 7365	; $85 pitch $1B
+dacS2PHiTimpani:	dcSample TYPE_PCM, TimpaniS2P, 9701	; $88 pitch $12
+dacS2PMidTimpani:	dcSample TYPE_PCM, TimpaniS2P, 8773	; $89 pitch $15
+dacS2PLowTimpani:	dcSample TYPE_PCM, TimpaniS2P, 7173	; $8A pitch $1C
+dacS2PVLowTimpani:	dcSample TYPE_PCM, TimpaniS2P, 6991	; $8B pitch $1D
+dacS2PHiTom:		dcSample TYPE_PCM, TomS2P, 13508		; $86 pitch $0A
+dacS2PMidTom:		dcSample TYPE_PCM, TomS2P, 13508		; $8C pitch $0A
+dacS2PLowTom:		dcSample TYPE_PCM, TomS2P, 11292		; $8D pitch $0E
+dacS2PFloorTom:		dcSample TYPE_PCM, TomS2P, 9371		; $8E pitch $13
 	endif
 			dc.w -1						; end marker
 
