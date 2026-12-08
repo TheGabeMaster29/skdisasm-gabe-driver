@@ -6,12 +6,12 @@ Snd_ICZ1_Header:
 
 	smpsHeaderDAC       Snd_ICZ1_DAC
 	smpsHeaderFM        Snd_ICZ1_FM1,	$00, $02
-	smpsHeaderFM        Snd_ICZ1_FM2,	$F4, $08
+	smpsHeaderFM        Snd_ICZ1_FM2_Retail,	$F4, $08
 	smpsHeaderFM        Snd_ICZ1_FM3,	$F4, $08
 	smpsHeaderFM        Snd_ICZ1_FM4,	$F4, $08
 	smpsHeaderFM        Snd_ICZ1_FM5,	$F4, $08
-	smpsHeaderPSG       Snd_ICZ1_PSG1,	$E8, $01, $00, sTone_06
-	smpsHeaderPSG       Snd_ICZ1_PSG2,	$E8, $02, $00, sTone_06
+	smpsHeaderPSG       Snd_ICZ1_PSG1_Retail,	$E8, $01, $00, sTone_06
+	smpsHeaderPSG       Snd_ICZ1_PSG2_Retail,	$E8, $02, $00, sTone_06
 	smpsHeaderPSG       Snd_ICZ1_PSG3,	$00, $03, $00, sTone_02
 
 ; FM1 Data
@@ -71,10 +71,8 @@ Snd_ICZ1_Loop0F:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
-; Hard Times muted. Rests match the retail phrase, including the $30 tie.
 Snd_ICZ1_Loop10:
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	smpsCall            ICZ_FM_HookRest
 	smpsLoop            $01, $02, Snd_ICZ1_Loop10
 	smpsSetvoice        $01
 	smpsAlterPitch      $0C
@@ -86,10 +84,8 @@ Snd_ICZ1_Loop11:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
-; Hard Times muted. Same $180-tick rest cell as Snd_ICZ1_Loop10.
 Snd_ICZ1_Loop12:
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	smpsCall            ICZ_FM_HookRest
 	smpsLoop            $01, $04, Snd_ICZ1_Loop12
 	smpsJump            Snd_ICZ1_FM2
 
@@ -250,26 +246,9 @@ Snd_ICZ1_Loop1B:
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_0D
 
-; Rip lead. Body is flat sTone_0D at the channel's own volume.
-; The last hold fades on sTone_2A. Times are ticks from the hook
-; downbeat. Each half is $180. A releases on G. B releases on Eb.
-; Both halves use the same ticks through the fade. From note 7 through
-; the fade the notes touch. F keeps the old rest's tick so the fade
-; still starts at tick $120. A fades on G. B fades on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
-	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
-	smpsPSGvoice        sTone_2A
-	dc.b	smpsNoAttack, nG5, $60
-	smpsPSGvoice        sTone_0D
-	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
-	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
-	smpsPSGvoice        sTone_2A
-	dc.b	smpsNoAttack, nEb5, $60
+	smpsCall            ICZ_Flint_G
+	smpsCall            ICZ_Flint_Eb
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
@@ -283,22 +262,9 @@ Snd_ICZ1_Loop1D:
 	smpsNoteFill        $00
 	smpsPSGvoice        sTone_0D
 
-; Same rip lead as Snd_ICZ1_Loop1C, twice. Volume stays at the header.
 Snd_ICZ1_Loop1E:
-	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
-	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
-	smpsPSGvoice        sTone_2A
-	dc.b	smpsNoAttack, nG5, $60
-	smpsPSGvoice        sTone_0D
-	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
-	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
-	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
-	smpsPSGvoice        sTone_2A
-	dc.b	smpsNoAttack, nEb5, $60
-	smpsPSGvoice        sTone_0D
+	smpsCall            ICZ_Flint_G
+	smpsCall            ICZ_Flint_Eb
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGvoice        sTone_16
 	smpsJump            Snd_ICZ1_PSG1
@@ -322,11 +288,8 @@ Snd_ICZ1_Loop18:
 	smpsPSGAlterVol     $02
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
-	; Hard Times muted. Leading $18 rest stays; second phrase keeps the short tie.
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
+	smpsCall            ICZ_PSG_HookRest
+	smpsCall            ICZ_PSG_HookRestShort
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsPSGvoice        sTone_01
@@ -345,13 +308,10 @@ Snd_ICZ1_Loop19:
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
 
-; Hard Times muted. Three full rests, then the retail short tie ($18, not $30).
 Snd_ICZ1_Loop1A:
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	smpsCall            ICZ_PSG_HookRest
 	smpsLoop            $01, $03, Snd_ICZ1_Loop1A
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
-	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
+	smpsCall            ICZ_PSG_HookRestShort
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsJump            Snd_ICZ1_Jump00
@@ -512,4 +472,185 @@ Snd_ICZ_Voices:
 	smpsVcDecayLevel    $03, $04, $06, $06
 	smpsVcReleaseRate   $09, $00, $00, $00
 	smpsVcTotalLevel    $00, $18, $04, $05
+
+; Flintstones header. Same voices, tempo, and unchanged channels.
+; FM2, PSG1, and PSG2 are the versions above, which call the phrases below.
+Snd_ICZ1_FlintHeader:
+	smpsHeaderStartSong 3
+	smpsHeaderVoice     Snd_ICZ_Voices
+	smpsHeaderChan      $06, $03
+	smpsHeaderTempo     $01, $14
+
+	smpsHeaderDAC       Snd_ICZ1_DAC
+	smpsHeaderFM        Snd_ICZ1_FM1,	$00, $02
+	smpsHeaderFM        Snd_ICZ1_FM2,	$F4, $08
+	smpsHeaderFM        Snd_ICZ1_FM3,	$F4, $08
+	smpsHeaderFM        Snd_ICZ1_FM4,	$F4, $08
+	smpsHeaderFM        Snd_ICZ1_FM5,	$F4, $08
+	smpsHeaderPSG       Snd_ICZ1_PSG1,	$E8, $01, $00, sTone_06
+	smpsHeaderPSG       Snd_ICZ1_PSG2,	$E8, $02, $00, sTone_06
+	smpsHeaderPSG       Snd_ICZ1_PSG3,	$00, $03, $00, sTone_02
+
+; Retail FM2. Same control as the Flintstones channel, retail hook cell.
+Snd_ICZ1_FM2_Retail:
+	smpsAlterPitch      $0C
+	smpsSetvoice        $01
+	smpsModSet          $01, $01, $03, $03
+
+Snd_ICZ1_RLoop0F:
+	dc.b	nG4, $30, smpsNoAttack, $30, smpsNoAttack, nG4, nF4, nG4, smpsNoAttack, $30, nF4, smpsNoAttack
+	dc.b	$30
+	smpsLoop            $01, $04, Snd_ICZ1_RLoop0F
+	smpsAlterPitch      $F4
+	smpsSetvoice        $02
+
+Snd_ICZ1_RLoop10:
+	smpsCall            ICZ_FM_Hook
+	smpsLoop            $01, $02, Snd_ICZ1_RLoop10
+	smpsSetvoice        $01
+	smpsAlterPitch      $0C
+
+Snd_ICZ1_RLoop11:
+	dc.b	nG4, $30, smpsNoAttack, $30, smpsNoAttack, nG4, nF4, nG4, smpsNoAttack, $30, nF4, smpsNoAttack
+	dc.b	$30
+	smpsLoop            $01, $02, Snd_ICZ1_RLoop11
+	smpsAlterPitch      $F4
+	smpsSetvoice        $02
+
+Snd_ICZ1_RLoop12:
+	smpsCall            ICZ_FM_Hook
+	smpsLoop            $01, $04, Snd_ICZ1_RLoop12
+	smpsJump            Snd_ICZ1_FM2_Retail
+
+; Retail PSG1. Hard Times cell, looped, then the ding pad.
+Snd_ICZ1_PSG1_Retail:
+	smpsPSGvoice        sTone_02
+	smpsAlterPitch      $18
+	smpsNoteFill        $09
+
+Snd_ICZ1_RLoop1B:
+	dc.b	nG4, $0C, nG4, nG4, $06, $0C, nG4, nG4, $2A
+	smpsLoop            $01, $10, Snd_ICZ1_RLoop1B
+	smpsAlterPitch      $E8
+	smpsNoteFill        $00
+	smpsPSGvoice        sTone_16
+
+Snd_ICZ1_RLoop1C:
+	smpsCall            ICZ_PSG_Hook
+	smpsLoop            $01, $02, Snd_ICZ1_RLoop1C
+	smpsPSGvoice        sTone_02
+	smpsAlterPitch      $18
+	smpsNoteFill        $09
+
+Snd_ICZ1_RLoop1D:
+	dc.b	nG4, $0C, nG4, nG4, $06, $0C, nG4, nG4, $2A
+	smpsLoop            $01, $07, Snd_ICZ1_RLoop1D
+	dc.b	nRst, $30, nRst
+	smpsAlterPitch      $E8
+	smpsNoteFill        $00
+	smpsPSGvoice        sTone_16
+
+Snd_ICZ1_RLoop1E:
+	smpsCall            ICZ_PSG_Hook
+	smpsLoop            $01, $04, Snd_ICZ1_RLoop1E
+	smpsJump            Snd_ICZ1_PSG1_Retail
+
+; Retail PSG2.
+Snd_ICZ1_PSG2_Retail:
+	smpsAlterNote       $01
+
+Snd_ICZ1_RJump00:
+	smpsPSGvoice        sTone_01
+	smpsAlterPitch      $18
+	smpsNoteFill        $09
+	smpsModSet          $00, $01, $01, $02
+
+Snd_ICZ1_RLoop18:
+	dc.b	nG4, $0C, nG4, nG4, $06, $0C, nG4, nG4, $2A
+	smpsLoop            $01, $10, Snd_ICZ1_RLoop18
+	smpsAlterPitch      $E8
+	smpsNoteFill        $00
+	smpsPSGvoice        sTone_16
+	smpsPSGAlterVol     $02
+	dc.b	nRst, $18
+	smpsModSet          $00, $01, $01, $03
+	smpsCall            ICZ_PSG_Hook
+	smpsCall            ICZ_PSG_HookShort
+	smpsPSGAlterVol     $FE
+	smpsModSet          $00, $00, $00, $00
+	smpsPSGvoice        sTone_01
+	smpsAlterPitch      $18
+	smpsModSet          $00, $01, $01, $02
+	smpsNoteFill        $09
+
+Snd_ICZ1_RLoop19:
+	dc.b	nG4, $0C, nG4, nG4, $06, $0C, nG4, nG4, $2A
+	smpsLoop            $01, $07, Snd_ICZ1_RLoop19
+	dc.b	nRst, $30, nRst
+	smpsAlterPitch      $E8
+	smpsNoteFill        $00
+	smpsPSGvoice        sTone_16
+	smpsPSGAlterVol     $02
+	dc.b	nRst, $18
+	smpsModSet          $00, $01, $01, $03
+
+Snd_ICZ1_RLoop1A:
+	smpsCall            ICZ_PSG_Hook
+	smpsLoop            $01, $03, Snd_ICZ1_RLoop1A
+	smpsCall            ICZ_PSG_HookShort
+	smpsPSGAlterVol     $FE
+	smpsModSet          $00, $00, $00, $00
+	smpsJump            Snd_ICZ1_RJump00
+
+; Shared by Ice Cap 1 and 2. A call takes no musical time.
+ICZ_FM_Hook:
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	smpsReturn
+
+ICZ_FM_HookRest:
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	smpsReturn
+
+ICZ_PSG_Hook:
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	smpsReturn
+
+ICZ_PSG_HookShort:
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
+	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $18
+	smpsReturn
+
+ICZ_PSG_HookRest:
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	smpsReturn
+
+ICZ_PSG_HookRestShort:
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
+	smpsReturn
+
+; Flintstones lead. Each half is $180 ticks. Caller selects sTone_0D first.
+ICZ_Flint_G:
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nG5, $60
+	smpsPSGvoice        sTone_0D
+	smpsReturn
+
+ICZ_Flint_Eb:
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nEb5, $60
+	smpsPSGvoice        sTone_0D
+	smpsReturn
 

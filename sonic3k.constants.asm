@@ -285,6 +285,12 @@ SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
 ; for Fusion / flash carts. Retail competition / S3 / S&K blocks untouched.
 SongKit_Count = 30			; 29 picker rows + Yellow Desert ($3F), not a row
 SRAM_driver_kits	ds.w SongKit_Count
+; One odd byte per act. 0 = the song's own header, 1 = the alternate.
+; Ice Cap's alternate is Flintstones. Sandopolis's alternate is Yellow Desert.
+SRAM_driver_ver_icz1	ds.w 1
+SRAM_driver_ver_icz2	ds.w 1
+SRAM_driver_ver_soz1	ds.w 1
+SRAM_driver_ver_soz2	ds.w 1
 SRAM_end	=		*
 	if SRAM_end<=$2003FF
 		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
@@ -376,7 +382,11 @@ Game_options_level_index	ds.b 1	; shared Choose A Level index
 Game_options_remembered_act	ds.b 1
 			ds.b 2				; align / pad
 Song_Kit_Table			ds.b SongKit_Count
-			ds.b ($44-(4+SongKit_Count))
+Song_Ver_ICZ1			ds.b 1
+Song_Ver_ICZ2			ds.b 1
+Song_Ver_SOZ1			ds.b 1
+Song_Ver_SOZ2			ds.b 1
+			ds.b ($44-(4+SongKit_Count+4))
 Saved_data :=			*		; S3 uses a different address
 				ds.b $54		; saved data from 1 player mode
 Ring_status_table		ds.b $400		; 1 word per ring

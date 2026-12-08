@@ -1205,6 +1205,7 @@ Sound_PlayBGM:
 	endif
 
 	bsr.w	InitMusicPlayback
+	move.w	d7,-(sp)			; original music id, for the version check
 	subi.w	#MusID__First,d7
 	add.w	d7,d7
 	add.w	d7,d7
@@ -1217,6 +1218,10 @@ Sound_PlayBGM:
 
 .nopalmode:
 	movea.l	d1,a4			; a4 now points to (uncompressed) song data
+	move.w	(sp)+,d0
+    if Sonic3_Complete
+	bsr.w	SongVersion_Retarget
+    endif
 	move.b	5(a4),SMPS_RAM.variables.v_s3_fm_rest(a6)
 	andi.b	#1,SMPS_RAM.variables.v_s3_fm_rest(a6)
 	move.w	(a4),d2			; Load voice pointer
@@ -3502,6 +3507,40 @@ SetVoice:
 ;locret_72CAA:
 ;	rts
 ; End of function SetVoice
+
+; d0.w = music id the game asked for. a4 = that id's header.
+; A stored version replaces the header only. Current_music is not touched.
+    if Sonic3_Complete
+SongVersion_Retarget:
+	cmpi.w	#mus_ICZ1,d0
+	bne.s	.not_icz1
+	cmpi.b	#1,(Song_Ver_ICZ1).w
+	bne.s	.keep
+	movea.l	#Snd_ICZ1_FlintHeader,a4
+	rts
+.not_icz1:
+	cmpi.w	#mus_ICZ2,d0
+	bne.s	.not_icz2
+	cmpi.b	#1,(Song_Ver_ICZ2).w
+	bne.s	.keep
+	movea.l	#Snd_ICZ2_FlintHeader,a4
+	rts
+.not_icz2:
+	cmpi.w	#mus_SOZ1,d0
+	bne.s	.not_soz1
+	cmpi.b	#1,(Song_Ver_SOZ1).w
+	bne.s	.keep
+	movea.l	#YellowDesert_Header,a4
+	rts
+.not_soz1:
+	cmpi.w	#mus_SOZ2,d0
+	bne.s	.keep
+	cmpi.b	#1,(Song_Ver_SOZ2).w
+	bne.s	.keep
+	movea.l	#YellowDesert_Header,a4
+.keep:
+	rts
+    endif
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 ; d2.w = song header UVB bank (0 Retail / 1 1103 / 2 Origins)

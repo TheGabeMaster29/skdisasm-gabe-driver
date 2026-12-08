@@ -14692,7 +14692,7 @@ DriverOptions_Load:
 		lea	(SRAM_driver_magic).l,a0
 		movep.w	0(a0),d0
 		cmpi.w	#$534B,d0			; 'SK' — per-level kits layout
-		bne.s	.close
+		bne.w	.close
 
 .flags:
 		lea	(SRAM_driver_noattack).l,a0
@@ -14736,6 +14736,19 @@ DriverOptions_Load:
 		move.b	d0,(a1)+
 		addq.w	#2,a0
 		dbf	d1,.kitloop
+
+		lea	(SRAM_driver_ver_icz1).l,a0
+		lea	(Song_Ver_ICZ1).w,a1
+		moveq	#4-1,d1
+.verloop:
+		move.b	(a0),d0
+		cmpi.b	#1,d0
+		bls.s	.verok
+		moveq	#0,d0
+.verok:
+		move.b	d0,(a1)+
+		addq.w	#2,a0
+		dbf	d1,.verloop
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -14786,6 +14799,18 @@ DriverOptions_Save:
 		move.b	d0,(a0)
 		addq.w	#2,a0
 		dbf	d1,.kitloop
+		lea	(SRAM_driver_ver_icz1).l,a0
+		lea	(Song_Ver_ICZ1).w,a1
+		moveq	#4-1,d1
+.verloop:
+		move.b	(a1)+,d0
+		cmpi.b	#1,d0
+		bls.s	.verok
+		moveq	#0,d0
+.verok:
+		move.b	d0,(a0)
+		addq.w	#2,a0
+		dbf	d1,.verloop
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
 		rts
