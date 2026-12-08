@@ -86,6 +86,11 @@ DACKit_ListS12:
 	kit	dOddSnareKick,		dSnare_S1			; Snare + kick
 	kit	dDanceSnare,		dSnare_S1			; Dance snare
 	kit	dSnareGo,		dGoSnare_S2			; Snare + "Go!" (Launch Base)
+	if BassHeySnare_Amplitude=1
+	kit	dBassHeySnare,		dBassHeySnareS2_Limit		; Bass Hey + S2 snare
+	elseif BassHeySnare_Amplitude=2
+	kit	dBassHeySnare,		dBassHeySnareS2_Gain		; Bass Hey + S2 snare
+	endif
 	kit	dQuickHit,		dClap_S2			; Quick hit
 
 	kit	dTimpani,		dTimpani_S1			; Timpani
@@ -155,6 +160,11 @@ DACKit_ListS1P:
 	kit	dOddSnareKick,		dSnare_S1P			; Snare + kick
 	kit	dDanceSnare,		dSnare_S1P			; Dance snare
 	kit	dSnareGo,		dGoSnare_S1P			; Snare + "Go!" (Launch Base, proto snare)
+	if BassHeySnare_Amplitude=1
+	kit	dBassHeySnare,		dBassHeySnareS1P_Limit		; Bass Hey + prototype snare
+	elseif BassHeySnare_Amplitude=2
+	kit	dBassHeySnare,		dBassHeySnareS1P_Gain		; Bass Hey + prototype snare
+	endif
 
 	kit	dTimpani,		dTimpani_S1P			; Timpani
 	kit	dHiTimpaniS3,		dHiTimpani_S1P			; Hi-timpani

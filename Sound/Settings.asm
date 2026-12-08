@@ -98,6 +98,11 @@ DACKit_S12			= 1
 DACKit_S1P			= 2
 DACKit__Last			= 2
 
+; Bass Hey mixed with a snare. 0 leaves both amplitude sets in the ROM
+; under their own names and does not pick one for the drum kit.
+; 1 makes dBassHeySnare the hard-limited set. 2 makes it the equal-gain set.
+BassHeySnare_Amplitude		= 0
+
 ; Sound Options "UVB" row. Default uses each song's smpsHeaderVoiceUVB* bank.
 UVB_Opt_Origins			= 0
 UVB_Opt_1103			= 1

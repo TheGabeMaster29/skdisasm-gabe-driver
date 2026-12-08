@@ -91,4 +91,15 @@
 		incdac	LetsGo, "Sound/DAC/Sonic Crackers/LetsGo.pcm"
 		incdac	Hey, "Sound/DAC/Sonic Crackers/Hey.pcm"
     endif
+
+	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
+		incdac	BassHeySnareS3Limit, "Sound/DAC/BassHeySnare/S3K-limit.pcm"
+		incdac	BassHeySnareS3Gain, "Sound/DAC/BassHeySnare/S3K-gain.pcm"
+	endif
+	if SMPS_S2DACSamples
+		incdac	BassHeySnareS2Limit, "Sound/DAC/BassHeySnare/S2-limit.pcm"
+		incdac	BassHeySnareS2Gain, "Sound/DAC/BassHeySnare/S2-gain.pcm"
+		incdac	BassHeySnareS1PLimit, "Sound/DAC/BassHeySnare/S1P-limit.pcm"
+		incdac	BassHeySnareS1PGain, "Sound/DAC/BassHeySnare/S1P-gain.pcm"
+	endif
 	even

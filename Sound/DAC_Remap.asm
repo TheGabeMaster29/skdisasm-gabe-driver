@@ -85,6 +85,13 @@ dLowerEchoedClapHit =		dLowerEchoedClapHit_SK
 dHipHopHitKick =		dHipHopHitKick_S3
 dHipHopHitPowerKick =		dHipHopHitPowerKick_S3
 dBassHey =			dBassHey_S3
+	; dBassHeySnare is the kit-switched mix. It stays undefined while
+	; BassHeySnare_Amplitude is 0, so nothing plays it by accident.
+	if BassHeySnare_Amplitude=1
+dBassHeySnare =			dBassHeySnareS3_Limit
+	elseif BassHeySnare_Amplitude=2
+dBassHeySnare =			dBassHeySnareS3_Gain
+	endif
 dDanceStyleKick =		dDanceStyleKick_S3
 dHipHopHitKick2 =		dHipHopHitKick2_S3
 dHipHopHitKick3 =		dHipHopHitKick2

@@ -5,9 +5,21 @@
 ; Lead patch $03 is the final VGM voice. PSG3 is tone channel 3
 ; from that VGM. Operators are swapped into Clone Driver order
 ; (smpsVc op1 is written to YM op4) so the registers match the VGM.
-; The loop is the whole song, 4608 ticks, back to each channel's start.
+; The loop is the whole song, 4627 ticks, back to each channel's start.
+; The long recording repeats every 4627 ticks and has no separate intro.
 ; Each FM track clears its volume before that jump so the next pass
 ; starts at the same level.
+; The DAC pattern is the VGM's kicks and snares. It is not shifted:
+; those hits land about 2.6 ms after the FM note, and one tick is 16.7 ms.
+; Combined samples, not used in this pattern yet. Place one by hand.
+; S3K default once an amplitude is chosen: dBassHeySnare.
+; The six names you can write today:
+;   dBassHeySnareS3_Limit   dBassHeySnareS3_Gain
+;   dBassHeySnareS2_Limit   dBassHeySnareS2_Gain
+;   dBassHeySnareS1P_Limit  dBassHeySnareS1P_Gain
+; BassHeySnare_Amplitude in Settings.asm is 0, so the drum kit does not
+; switch them yet. Set it to 1 for the hard-limited set or 2 for the
+; equal-gain set, then dBassHeySnare follows the kit (S3K / S2 / S1P).
 YellowDesert_Header:
 	smpsHeaderStartSong	3
 	smpsHeaderVoice	YellowDesert_Patches
@@ -260,7 +272,7 @@ YellowDesert_PSG3:
 	dc.b	nG3, $08, nA3, $08, nRst, $08, nBb3, $08
 	dc.b	nRst, $08, nC4, $08, nBb3, $08, nA3, $08
 	dc.b	nC4, $10, nRst, $10, nBb3, $10, nRst, $10
-	dc.b	nA3, $10, nRst, $10, nFs2, $08, nG2, $07
+	dc.b	nA3, $10, nRst, $10, nFs2, $08, nG2, $07, nRst, $13
 	smpsJump	YellowDesert_PSG3
 YellowDesert_FM1:
 	smpsPan		panCenter, $00
@@ -424,7 +436,7 @@ YellowDesert_FM1:
 	dc.b	nG5, $08, nA5, $08, nRst, $08, nBb5, $08
 	dc.b	nRst, $08, nC6, $08, nBb5, $08, nA5, $08
 	dc.b	nC6, $10, nRst, $10, nBb5, $10, nRst, $10
-	dc.b	nA5, $10, nRst, $10, nFs4, $08, nG4, $07
+	dc.b	nA5, $10, nRst, $10, nFs4, $08, nG4, $08, nA4, $08, nRst, $0A
 	smpsAlterVol	$F4
 	smpsJump	YellowDesert_FM1
 YellowDesert_FM2:
@@ -494,7 +506,7 @@ YellowDesert_FM2:
 	dc.b	nC4, $08, nRst, $08, nD4, $08, nRst, $08
 	dc.b	nEb4, $08, nD4, $08, nC4, $08, nA3, $10
 	dc.b	nRst, $10, nG3, $10, nRst, $10, nFs3, $10
-	dc.b	nRst, $10, nA2, $08, nBb2, $07
+	dc.b	nRst, $10, nA2, $08, nBb2, $08, nC3, $08, nRst, $0A
 	smpsAlterVol	$F0
 	smpsJump	YellowDesert_FM2
 YellowDesert_FM3:
@@ -590,7 +602,7 @@ YellowDesert_FM3:
 	dc.b	nRst, $08, nC3, $10, nEb3, $08, nF3, $20
 	dc.b	nA3, $08, nBb3, $08, nA3, $08, nG3, $08
 	dc.b	nF3, $08, nC3, $20, nBb2, $20, nA2, $20
-	dc.b	nFs3, $08, nG3, $07
+	dc.b	nFs3, $08, nG3, $08, nA3, $08, nRst, $0A
 	smpsAlterVol	$F3
 	smpsJump	YellowDesert_FM3
 YellowDesert_FM4:
@@ -651,7 +663,7 @@ YellowDesert_FM4:
 	smpsAlterVol	$FF
 	dc.b	nG2, $10, nC2, $10, nE2, $08, nC2, $08
 	dc.b	nE2, $08, nG2, $08, nAb2, $08, nG2, $08
-	dc.b	nE2, $08, nRst, $7F, smpsNoAttack, $18
+	dc.b	nE2, $08, nRst, $7F, smpsNoAttack, $2B
 	smpsAlterVol	$F1
 	smpsJump	YellowDesert_FM4
 YellowDesert_FM5:
@@ -735,7 +747,7 @@ YellowDesert_FM5:
 	dc.b	nD3, $04, nF3, $04, nD3, $04, nF3, $04
 	dc.b	nD3, $04, nF3, $04, nD3, $04, nF3, $04
 	dc.b	nD3, $04, nF3, $04, nD3, $04, nF3, $04
-	dc.b	nD3, $04, nF3, $04, nRst, $6F
+	dc.b	nD3, $04, nF3, $04, nRst, $7F, smpsNoAttack, $03
 	smpsAlterVol	$F0
 	smpsJump	YellowDesert_FM5
 YellowDesert_PSG1:
@@ -769,7 +781,7 @@ YellowDesert_PSG1:
 	dc.b	nG3, $40, nD3, $40, nF3, $40, nEb3, $3D
 	dc.b	nRst, $04, nG2, $40, nD2, $40, nF2, $40
 	dc.b	nG2, $3D, nRst, $04, nA2, $40, nF2, $40
-	dc.b	nRst, $6F
+	dc.b	nRst, $7F, smpsNoAttack, $03
 	smpsPSGAlterVol	$FD
 	smpsJump	YellowDesert_PSG1
 YellowDesert_PSG2:
@@ -856,7 +868,7 @@ YellowDesert_PSG2:
 	dc.b	nRst, $10, nG2, $10, nRst, $10, nFs2, $10
 	dc.b	nRst, $10
 	smpsDetune	$01
-	dc.b	nA1, $08, nBb1, $07
+	dc.b	nA1, $08, nBb1, $07, nRst, $13
 	smpsDetune	$00
 	smpsPSGAlterVol	$FB
 	smpsJump	YellowDesert_PSG2
@@ -910,7 +922,7 @@ YellowDesert_DAC1:
 	dc.b dKickS3, $10, dSnareS3, $08, dKickS3, dSnareS3, dSnareS3, dSnareS3
 	dc.b $18, dKickS3, $08, dSnareS3, $14, dKickS3, $04, dKickS3
 	dc.b dKickS3, dSnareS3, $10, dKickS3, dSnareS3, $08, dSnareS3, dSnareS3
-	dc.b dSnareS3
+	dc.b dSnareS3, $1B
 	smpsJump	YellowDesert_DAC1
 YellowDesert_Patches:
 	smpsVcAlgorithm	$03

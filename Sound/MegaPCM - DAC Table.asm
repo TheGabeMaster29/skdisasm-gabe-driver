@@ -156,6 +156,25 @@ dacS1PVLowTimpani:	dcSample	TYPE_PCM, Timpani, 6178		; Very Low-Timpani (was 695
 	if SMPS_IncludeSegaPCM
 dacE0:	dcSample	TYPE_PCM, SegaPCM, 16000, FLAGS_SFX		; $E0	- Sega!
 	endif
+
+	; Bass Hey + snare. Appended so every earlier sample ID stays put.
+	; Two amplitudes of each mix are both included. Neither is selected
+	; until BassHeySnare_Amplitude in Settings.asm is 1 (hard limit) or
+	; 2 (both sources scaled by the same gain). Yellow Desert does not
+	; play these yet.
+	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
+			; Bass Hey resampled 12279 -> 19090, peak restored, plus SnareS3.
+dacBassHeySnareS3Limit:	dcSample TYPE_PCM, BassHeySnareS3Limit, 19090
+dacBassHeySnareS3Gain:	dcSample TYPE_PCM, BassHeySnareS3Gain, 19090
+	endif
+	if SMPS_S2DACSamples
+			; Bass Hey resampled 12279 -> 23784, plus the S2 snare.
+dacBassHeySnareS2Limit:	dcSample TYPE_PCM, BassHeySnareS2Limit, 23784
+dacBassHeySnareS2Gain:	dcSample TYPE_PCM, BassHeySnareS2Gain, 23784
+			; Same snare recording played at the prototype rate.
+dacBassHeySnareS1PLimit:	dcSample TYPE_PCM, BassHeySnareS1PLimit, 16433
+dacBassHeySnareS1PGain:	dcSample TYPE_PCM, BassHeySnareS1PGain, 16433
+	endif
 			dc.w -1						; end marker
 
 	; The menu is the only writer of the live kit. Without it, DAC_Remap
