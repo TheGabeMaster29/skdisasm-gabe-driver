@@ -149,6 +149,17 @@ MusID__First			= mus__First
 ;	| ID of your first song
 ;
 MusID__End			= mus__Last+1
+	if Sonic3_Complete && MOMPASS>1
+		if mus_YellowDesert<>$3F
+			fatal "Yellow Desert must be sound test ID $3F (got \{mus_YellowDesert})"
+		endif
+		if mus__Last<>$3F
+			fatal "Complete music range must end at $3F so $40 stays the first SFX"
+		endif
+		if MusID__End<>SndID__First
+			fatal "Music/SFX boundary moved; $40 must still be the first SFX"
+		endif
+	endif
 ;	| ID of your last song+1
 ;
 SndID__First			= sfx__First
