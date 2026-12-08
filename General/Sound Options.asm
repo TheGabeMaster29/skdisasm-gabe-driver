@@ -39,6 +39,9 @@ SoundOpt_PlaneWidth = 40
 	if strlen("VERSION")+1+strlen("Flintstones")>SoundOpt_PlaneWidth
 		fatal "Version row does not fit the plane"
 	endif
+	if strlen("VERSION")+1+strlen("S3D Boss 1")>SoundOpt_PlaneWidth
+		fatal "S3D Boss version name does not fit the plane"
+	endif
 SoundOpt_DefaultNameLen = 7
 
 GOCampaign_Count = 24
@@ -590,7 +593,7 @@ SoundOptions_VersionInfo:
 .bmenu:
 		lea	(S3D_Menu).w,a1
 		moveq	#6,d2
-		moveq	#2,d3
+		moveq	#1,d3
 		rts
 .bspecial:
 		lea	(S3D_Special).w,a1
@@ -744,8 +747,8 @@ SoundOptions_StampVersion:
 		subq.b	#1,d0
 		bra.w	.boss
 .final:
-		lea	(SoundOptions_FinalName).l,a0
-		moveq	#5-1,d1
+		lea	(SoundOptions_S3DName).l,a0
+		moveq	#3-1,d1
 		bra.w	.copy
 .credits:
 		lea	(SoundOptions_CreditsName).l,a0
@@ -754,14 +757,12 @@ SoundOptions_StampVersion:
 .s3dmenu:
 		tst.b	d0
 		beq.w	.default
+		; 1 is the S3D menu. The old level-select choice matched the
+		; S&K continue theme, so it is no longer a value.
 		cmpi.b	#1,d0
-		bne.s	.lvsel
+		bne.w	.default
 		lea	(SoundOptions_MenuName).l,a0
-		moveq	#4-1,d1
-		bra.w	.copy
-.lvsel:
-		lea	(SoundOptions_LvSelName).l,a0
-		moveq	#6-1,d1
+		moveq	#8-1,d1
 		bra.w	.copy
 .boss:
 		tst.b	d0
@@ -769,17 +770,17 @@ SoundOptions_StampVersion:
 		cmpi.b	#1,d0
 		bne.s	.boss2
 		lea	(SoundOptions_Boss1Name).l,a0
-		moveq	#6-1,d1
+		moveq	#10-1,d1
 		bra.w	.copy
 .boss2:
 		cmpi.b	#2,d0
 		bne.s	.unused
 		lea	(SoundOptions_Boss2Name).l,a0
-		moveq	#6-1,d1
+		moveq	#10-1,d1
 		bra.w	.copy
 .unused:
 		lea	(SoundOptions_UnusedName).l,a0
-		moveq	#6-1,d1
+		moveq	#5-1,d1
 .copy:
 		addq.w	#1,d1			; PlaceRow wants the character count
 		moveq	#SoundOpt_Version,d0
@@ -1390,21 +1391,17 @@ SoundOptions_FlintName:
 SoundOptions_YdzName:
 		dc.b	"Meta YDZ"
 SoundOptions_Boss1Name:
-		dc.b	"BOSS 1"
+		dc.b	"S3D Boss 1"
 SoundOptions_Boss2Name:
-		dc.b	"BOSS 2"
+		dc.b	"S3D Boss 2"
 SoundOptions_UnusedName:
-		dc.b	"UNUSED"
-SoundOptions_FinalName:
-		dc.b	"FINAL"
+		dc.b	"S4EP1"
 SoundOptions_CreditsName:
 		dc.b	"CREDITS"
 SoundOptions_EndingName:
 		dc.b	"ENDING"
 SoundOptions_MenuName:
-		dc.b	"MENU"
-SoundOptions_LvSelName:
-		dc.b	"LV SEL"
+		dc.b	"S3D Menu"
 SoundOptions_S3Name:
 		dc.b	"S3"
 SoundOptions_S3DName:
@@ -1478,7 +1475,7 @@ SoundOptions_ExtraMode:
 		dc.b	12, 2, 6, 10, 6, 10, 3, 6, 7
 SoundOptions_ExtraMax:
 		dc.b	1, 0, 0, 1, 0, 0, 2, 1, 1
-		dc.b	1, 3, 2, 2, 2, 2, 1, 2, 4
+		dc.b	1, 3, 1, 2, 1, 2, 1, 1, 4
 		even
 SoundOptions_ExtraKit:
 		dc.l	Jingle_Kit_Table+0, Jingle_Kit_Table+1, Jingle_Kit_Table+2

@@ -322,7 +322,7 @@ SRAM_s3d_boss_main	ds.w 1	; 0 retail, 1 Boss 1, 2 Boss 2, 3 unused
 SRAM_s3d_final		ds.w 1
 SRAM_s3d_credits	ds.w 1	; 0 S&K, 1 S3 Alone, 2 S3D
 SRAM_s3d_ending		ds.w 1	; 0 S&K, 1 S3 Alone, 2 S3D
-SRAM_s3d_menu		ds.w 1	; 0 retail, 1 S3D menu, 2 S3D level select
+SRAM_s3d_menu		ds.w 1	; 0 retail, 1 S3D menu. Level select (old 2) is not a choice.
 SRAM_s3_title		ds.w 1
 SRAM_s3_continue	ds.w 1
 SRAM_s3_invinc		ds.w 1

@@ -3645,7 +3645,7 @@ S3D_Apply:
 .menu:
 	move.b	(S3D_Menu).w,d1
 	subq.b	#1,d1
-	cmpi.b	#2,d1
+	cmpi.b	#1,d1
 	bhs.w	.no
 	lea	S3D_MenuTable(pc),a1
 	bra.w	.load
@@ -3706,7 +3706,6 @@ S3D_BossTable:
 	dc.l	AudioPtr(S3D_UnusedBoss_Header)
 S3D_MenuTable:
 	dc.l	AudioPtr(S3D_Snd_Menu_Header)
-	dc.l	AudioPtr(S3D_Snd_LevSel_Header)
     endif
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
