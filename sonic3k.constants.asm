@@ -307,8 +307,8 @@ SRAM_s3d_track		ds.w 1
 SRAM_s3d_boss_mini	ds.w 1	; 0 S&K, 1 S3 Alone, 2 Boss 1, 3 Boss 2, 4 unused
 SRAM_s3d_boss_main	ds.w 1	; 0 retail, 1 Boss 1, 2 Boss 2, 3 unused
 SRAM_s3d_final		ds.w 1
-SRAM_s3d_credits	ds.w 1	; 0 S&K, 1 S3D, 2 S3 Alone
-SRAM_s3d_ending		ds.w 1	; 0 S&K, 1 S3D, 2 S3 Alone
+SRAM_s3d_credits	ds.w 1	; 0 S&K, 1 S3 Alone, 2 S3D
+SRAM_s3d_ending		ds.w 1	; 0 S&K, 1 S3 Alone, 2 S3D
 SRAM_s3d_menu		ds.w 1	; 0 retail, 1 S3D menu, 2 S3D level select
 SRAM_s3_title		ds.w 1
 SRAM_s3_continue	ds.w 1
@@ -317,7 +317,7 @@ SRAM_s3_knuckles	ds.w 1
 SRAM_s3d_special	ds.w 1	; 0 Blue Sphere, 1 S3D special stage
 SRAM_s3d_kits		ds.w S3D_TrackCount
 SRAM_jingle_kits	ds.w Jingle_Count
-SRAM_jingle_ver		ds.w Jingle_Count	; 0 = retail. Max is 0 until more versions exist.
+SRAM_jingle_ver		ds.w Jingle_Count	; 1UP may be 1 (Sonic 3 Alone). The other five stay 0.
 	endif
 SRAM_end	=		*
 	if SRAM_end<=$2003FF

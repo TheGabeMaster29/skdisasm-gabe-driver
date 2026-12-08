@@ -3571,6 +3571,8 @@ S3D_Apply:
 	beq.w	.continue
 	cmpi.w	#mus_Invincibility,d0
 	beq.w	.invinc
+	cmpi.w	#mus_ExtraLife,d0
+	beq.w	.oneup
 	cmpi.w	#mus_Knuckles,d0
 	beq.w	.knuckles
 	bra.w	.no
@@ -3612,23 +3614,28 @@ S3D_Apply:
 	move.b	(S3D_Credits).w,d1
 	beq.w	.no
 	cmpi.b	#1,d1
-	bne.s	.s3credits
+	bne.s	.s3dcredits
+	movea.l	#AudioPtr(Snd_S3Credits_Header),a4
+	bra.w	.yes
+.s3dcredits:
 	; Ordinary kicks and snares. Hold the S3K kit so S2/S1P do not remap them.
 	move.b	#DACKit_S3K,(DAC_DrumKit).w
 	movea.l	#AudioPtr(S3D_Snd_Credits_Header),a4
-	bra.w	.yes
-.s3credits:
-	movea.l	#AudioPtr(Snd_S3Credits_Header),a4
 	bra.w	.yes
 .ending:
 	move.b	(S3D_Ending).w,d1
 	beq.w	.no
 	cmpi.b	#1,d1
-	bne.s	.s3ending
+	bne.s	.s3dending
+	movea.l	#AudioPtr(Snd_S3_PresSega_Header),a4
+	bra.w	.yes
+.s3dending:
 	movea.l	#AudioPtr(S3D_Snd_Ending_Header),a4
 	bra.w	.yes
-.s3ending:
-	movea.l	#AudioPtr(Snd_S3_PresSega_Header),a4
+.oneup:
+	tst.b	(Jingle_Ver_Table).w
+	beq.w	.no
+	movea.l	#AudioPtr(Snd_S3_1UP_Header),a4
 	bra.w	.yes
 .special:
 	tst.b	(S3D_Special).w
@@ -3678,20 +3685,21 @@ S3D_Apply:
 	andi	#$FE,ccr
 	rts
 S3D_TrackTable:
-	dc.l	AudioPtr(S3D_Snd_DDZ1_Header)
-	dc.l	AudioPtr(S3D_Snd_DDZ2_Header)
-	dc.l	AudioPtr(S3D_Snd_GeneGZ1_Header)
-	dc.l	AudioPtr(S3D_Snd_GeneGZ2_Header)
+	; Genesis level order: GG, RR, SS, DD, VV, Gene, PP. Acts 1 then 2.
 	dc.l	AudioPtr(S3D_Snd_GreenGZ1_Header)
 	dc.l	AudioPtr(S3D_Snd_GreenGZ2_Header)
-	dc.l	AudioPtr(S3D_Snd_PPZ1_Header)
-	dc.l	AudioPtr(S3D_Snd_PPZ2_Header)
 	dc.l	AudioPtr(S3D_Snd_RRZ1_Header)
 	dc.l	AudioPtr(S3D_Snd_RRZ2_Header)
 	dc.l	AudioPtr(S3D_Snd_SSZ1_Header)
 	dc.l	AudioPtr(S3D_Snd_SSZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_DDZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_DDZ2_Header)
 	dc.l	AudioPtr(S3D_Snd_VVZ1_Header)
 	dc.l	AudioPtr(S3D_Snd_VVZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_GeneGZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_GeneGZ2_Header)
+	dc.l	AudioPtr(S3D_Snd_PPZ1_Header)
+	dc.l	AudioPtr(S3D_Snd_PPZ2_Header)
 S3D_BossTable:
 	dc.l	AudioPtr(S3D_Snd_Boss1_Header)
 	dc.l	AudioPtr(S3D_Snd_Boss2_Header)

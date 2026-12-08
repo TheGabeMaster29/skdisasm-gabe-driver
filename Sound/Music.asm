@@ -59,7 +59,7 @@ ptr_mus33:		SMPS_MUSIC_METADATA	Music33, s3TempotoS1($FF), 0
 ; $34 is the S3D picker. SongVersion_Retarget swaps the header.
 ; The metadata here only supplies the speed-shoes tempo byte.
 ; $35-$3E stay empty so Yellow Desert remains ID $3F.
-ptr_mus34:		SMPS_MUSIC_METADATA	S3D_DDZ1, s3TempotoS1($FF), 0
+ptr_mus34:		SMPS_MUSIC_METADATA	S3D_GreenGZ1, s3TempotoS1($FF), 0
 ptr_mus35:		dc.l	0
 ptr_mus36:		dc.l	0
 ptr_mus37:		dc.l	0

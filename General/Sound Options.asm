@@ -130,6 +130,14 @@ SoundOptions_FromLevel:
 SoundOptions_Main:
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
+		; Nametable writes stay inside vblank. StampValues updates RAM
+		; afterwards, so the next vblank shows a finished row.
+		move	#$2700,sr
+		moveq	#palette_line_0,d3
+		bsr.w	SoundOptions_DrawAll
+		move.w	#palette_line_3,d3
+		bsr.w	SoundOptions_DrawSelected
+		move	#$2300,sr
 		bsr.w	SoundOptions_Controls
 		move.b	(Ctrl_1_pressed).w,d0
 		btst	#button_start,d0
@@ -149,13 +157,7 @@ SoundOptions_Main:
 		bra.w	SoundOptions_Exit
 
 SoundOptions_Draw:
-		move	#$2700,sr
 		bsr.w	SoundOptions_StampValues
-		moveq	#palette_line_0,d3
-		bsr.w	SoundOptions_DrawAll
-		move.w	#palette_line_3,d3
-		bsr.w	SoundOptions_DrawSelected
-		move	#$2300,sr
 		lea	(AniPLC_SONICMILES).l,a2
 		jsr	(AnimateTiles_DoAniPLC).l
 		bra.w	SoundOptions_Main
@@ -386,18 +388,30 @@ SoundOptions_LevelNav:
 		addq.b	#1,(Game_options_level_index).w
 		bsr.w	SoundOptions_NoteAct
 .a:
-		; Reload pressed each face check — StepZone / NoteAct clobber d1.
+		; A/B step one entry through the whole list and wrap.
+		; C still plays the highlighted row.
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_A,d1
 		beq.s	.b
-		moveq	#1,d3
-		bsr.w	SoundOptions_StepZone
+		move.b	(Game_options_level_index).w,d0
+		addq.b	#1,d0
+		cmpi.b	#GOLevel_Count+Jingle_Count+S3D_TrackCount,d0
+		blo.s	.astore
+		moveq	#0,d0
+.astore:
+		move.b	d0,(Game_options_level_index).w
+		bsr.w	SoundOptions_NoteAct
 .b:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_B,d1
 		beq.s	.c
-		moveq	#-1,d3
-		bsr.w	SoundOptions_StepZone
+		move.b	(Game_options_level_index).w,d0
+		subq.b	#1,d0
+		bcc.s	.bstore
+		moveq	#GOLevel_Count+Jingle_Count+S3D_TrackCount-1,d0
+.bstore:
+		move.b	d0,(Game_options_level_index).w
+		bsr.w	SoundOptions_NoteAct
 .c:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_C,d1
@@ -487,7 +501,7 @@ SoundOptions_CycleVersion:
 .up:
 		addq.b	#1,(a1)
 		cmp.b	(a1),d3
-		bls.w	SoundOptions_PlayIfC
+		bhs.w	SoundOptions_PlayIfC	; keep while value <= max; past max wraps to 0
 		clr.b	(a1)
 		bra.w	SoundOptions_PlayIfC
 
@@ -495,6 +509,55 @@ SoundOptions_CycleVersion:
 ; a1 → that act's version byte when d2 is not -1.
 SoundOptions_VersionInfo:
 	if Sonic3_Complete
+		; Picker rows own the Version line. S3D zones have no version,
+		; so a drum-kit byte or a sound-test id cannot rename that field.
+		moveq	#0,d0
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#GOLevel_Count,d0
+		bhs.s	.pastzones
+		cmpi.b	#8,d0
+		beq.w	.icz1
+		cmpi.b	#9,d0
+		beq.w	.icz2
+		cmpi.b	#16,d0
+		beq.w	.soz1
+		cmpi.b	#17,d0
+		beq.w	.soz2
+		bra.s	.soundid
+.pastzones:
+		subi.b	#GOLevel_Count,d0
+		cmpi.b	#Jingle_Count,d0
+		bhs.w	.none
+		cmpi.b	#5,d0
+		beq.s	.jinv
+		tst.b	d0
+		bne.w	.none
+		lea	(Jingle_Ver_Table).w,a1
+		moveq	#8,d2
+		moveq	#1,d3
+		rts
+.jinv:
+		lea	(S3_Invinc).w,a1
+		moveq	#10,d2
+		moveq	#2,d3
+		rts
+.icz1:
+		lea	(Song_Ver_ICZ1).w,a1
+		moveq	#0,d2
+		rts
+.icz2:
+		lea	(Song_Ver_ICZ2).w,a1
+		moveq	#0,d2
+		rts
+.soz1:
+		lea	(Song_Ver_SOZ1).w,a1
+		moveq	#1,d2
+		rts
+.soz2:
+		lea	(Song_Ver_SOZ2).w,a1
+		moveq	#1,d2
+		rts
+.soundid:
 		move.w	(Sound_test_sound).w,d0
 		cmpi.b	#$18,d0
 		beq.s	.bmini
@@ -538,12 +601,12 @@ SoundOptions_VersionInfo:
 		rts
 .bcredits:
 		lea	(S3D_Credits).w,a1
-		moveq	#4,d2
+		moveq	#10,d2
 		moveq	#2,d3
 		rts
 .bending:
 		lea	(S3D_Ending).w,a1
-		moveq	#5,d2
+		moveq	#10,d2
 		moveq	#2,d3
 		rts
 .bmenu:
@@ -553,7 +616,7 @@ SoundOptions_VersionInfo:
 		rts
 .bspecial:
 		lea	(S3D_Special).w,a1
-		moveq	#8,d2
+		moveq	#12,d2
 		moveq	#1,d3
 		rts
 .btitle:
@@ -615,6 +678,9 @@ SoundOptions_VersionInfo:
 		moveq	#1,d2
 		rts
 .none:
+		; a1 must be a real byte. StampVersion treats d2 < 0 as Default,
+		; and a stale pointer (often the drum-kit byte) must not be read.
+		lea	(SoundOptions_NoVersion).l,a1
 		moveq	#-1,d2
 		rts
 
@@ -630,10 +696,12 @@ SoundOptions_StampVersion:
 		dbf	d1,.clear
 		lea	-(12*2)(a1),a1
 		movem.l	(sp)+,d2/a0
+		; Signed. cmp #2 / bhs treats -1 as "has a version" and then
+		; prints Ending or S3 from whatever byte a1 still points at.
+		tst.b	d2
+		bmi.w	.default
 		cmpi.b	#2,d2
 		bhs.s	.s3d
-		tst.b	d2
-		bmi.s	.default
 		move.b	(a0),d0
 		cmpi.b	#1,d0
 		bne.s	.default
@@ -657,7 +725,7 @@ SoundOptions_StampVersion:
 		cmpi.b	#9,d2
 		beq.w	.default
 		cmpi.b	#7,d2
-		beq.s	.miniboss
+		beq.w	.miniboss
 		cmpi.b	#8,d2
 		beq.s	.s3bin
 		cmpi.b	#2,d2
@@ -666,14 +734,22 @@ SoundOptions_StampVersion:
 		beq.w	.s3dmenu
 		tst.b	d0
 		beq.w	.default
+		cmpi.b	#3,d2
+		beq.w	.final
+		cmpi.b	#12,d2
+		beq.s	.s3donly
 		cmpi.b	#1,d0
 		bne.s	.s3name
-		cmpi.b	#3,d2
-		beq.s	.final
-		cmpi.b	#4,d2
-		beq.s	.credits
+		cmpi.b	#5,d2
+		bne.w	.default
 		lea	(SoundOptions_EndingName).l,a0
 		moveq	#6-1,d1
+		bra.w	.copy
+.s3donly:
+		tst.b	d0
+		beq.w	.default
+		lea	(SoundOptions_S3DName).l,a0
+		moveq	#3-1,d1
 		bra.w	.copy
 .s3dinv:
 		tst.b	d0
@@ -1274,6 +1350,10 @@ SoundOpt_Star:
 	restore
 	even
 
+SoundOptions_NoVersion:
+		dc.b	0
+		even
+
 SoundOptions_TwopNamePtrs:
 		dc.l	Name_ALZ, Name_BPZ, Name_CGZ, Name_DPZ, Name_EMZ
 
@@ -1283,6 +1363,7 @@ Jingle_Name_Emerald:	levselstr "CHAOS EMERALD"
 Jingle_Name_Drown:	levselstr "DROWNING"
 Jingle_Name_GameOver:	levselstr "GAME OVER"
 Jingle_Name_Invinc:	levselstr "INVINCIBILITY"
+		even
 SoundOptions_JingleNames:
 		dc.l	Jingle_Name_1UP, Jingle_Name_Clear, Jingle_Name_Emerald
 		dc.l	Jingle_Name_Drown, Jingle_Name_GameOver, Jingle_Name_Invinc
@@ -1290,25 +1371,26 @@ SoundOptions_JingleMusic:
 		dc.b	mus_ExtraLife, mus_GotThroughAct, mus_Emerald
 		dc.b	mus_Drowning, mus_GameOver, mus_Invincibility
 		even
+S3D_Name_GG1:	levselstr "GREEN GROVE 1"
+S3D_Name_GG2:	levselstr "GREEN GROVE 2"
+S3D_Name_RR1:	levselstr "RUSTY RUIN 1"
+S3D_Name_RR2:	levselstr "RUSTY RUIN 2"
+S3D_Name_VV1:	levselstr "VOLCANO VALLEY 1"
+S3D_Name_VV2:	levselstr "VOLCANO VALLEY 2"
+S3D_Name_SS1:	levselstr "SPRING STADIUM 1"
+S3D_Name_SS2:	levselstr "SPRING STADIUM 2"
 S3D_Name_DD1:	levselstr "DIAMOND DUST 1"
 S3D_Name_DD2:	levselstr "DIAMOND DUST 2"
 S3D_Name_GN1:	levselstr "GENE GADGET 1"
 S3D_Name_GN2:	levselstr "GENE GADGET 2"
-S3D_Name_GG1:	levselstr "GREEN GROVE 1"
-S3D_Name_GG2:	levselstr "GREEN GROVE 2"
 S3D_Name_PP1:	levselstr "PANIC PUPPET 1"
 S3D_Name_PP2:	levselstr "PANIC PUPPET 2"
-S3D_Name_RR1:	levselstr "RUSTY RUIN 1"
-S3D_Name_RR2:	levselstr "RUSTY RUIN 2"
-S3D_Name_SS1:	levselstr "SPRING STADIUM 1"
-S3D_Name_SS2:	levselstr "SPRING STADIUM 2"
-S3D_Name_VV1:	levselstr "VOLCANO VALLEY 1"
-S3D_Name_VV2:	levselstr "VOLCANO VALLEY 2"
 SoundOptions_S3DNames:
-		dc.l	S3D_Name_DD1, S3D_Name_DD2, S3D_Name_GN1, S3D_Name_GN2
-		dc.l	S3D_Name_GG1, S3D_Name_GG2, S3D_Name_PP1, S3D_Name_PP2
-		dc.l	S3D_Name_RR1, S3D_Name_RR2, S3D_Name_SS1, S3D_Name_SS2
-		dc.l	S3D_Name_VV1, S3D_Name_VV2
+		; Genesis order, not alphabetical. Volcano Valley follows Diamond Dust.
+		dc.l	S3D_Name_GG1, S3D_Name_GG2, S3D_Name_RR1, S3D_Name_RR2
+		dc.l	S3D_Name_SS1, S3D_Name_SS2, S3D_Name_DD1, S3D_Name_DD2
+		dc.l	S3D_Name_VV1, S3D_Name_VV2, S3D_Name_GN1, S3D_Name_GN2
+		dc.l	S3D_Name_PP1, S3D_Name_PP2
 ; Index into LevelSelectText for each campaign picker entry (FBZ after MHZ).
 ; $FF = Name_LRZ2HP (merged Lava Reef 2 * Hidden Palace).
 SoundOptions_LevSelZone:
