@@ -283,7 +283,7 @@ SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
 ; Per-level kits: one odd byte each. Continues past retail FeRAM ($2003FF)
 ; for Fusion / flash carts. Retail competition / S3 / S&K blocks untouched.
-SongKit_Count = 29			; 24 campaign + 5 2P (shared picker)
+SongKit_Count = 30			; 29 picker rows + Yellow Desert ($3F), not a row
 SRAM_driver_kits	ds.w SongKit_Count
 SRAM_end	=		*
 	if SRAM_end<=$2003FF

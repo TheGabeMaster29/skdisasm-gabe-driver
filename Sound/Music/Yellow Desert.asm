@@ -1,4 +1,7 @@
-; Yellow Desert (MetaMusic / Sonic Delta). Sound test only.
+; Yellow Desert. Sound test $3F. PSG is transcribed from the final VGM:
+; PSG3 is the only PSG line until 38.6 s. PSG1 and PSG2 stay silent
+; until then, so they do not double the lead. Drums are dKickS3/dSnareS3
+; so the S3K kit is the default and the S2/S1P kits can remap them.
 ; Lead patch $03 is the final VGM voice. PSG3 is tone channel 3
 ; from that VGM. Operators are swapped into Clone Driver order
 ; (smpsVc op1 is written to YM op4) so the registers match the VGM.
@@ -629,416 +632,178 @@ YellowDesert_FM5:
 	smpsPan		panCenter, $00
 	smpsJump	YellowDesert_FM5
 YellowDesert_PSG1:
-	dc.b nD2, $08
+	smpsPSGvoice	$00
+	dc.b	nRst, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $1B
+	smpsPSGAlterVol	$03
+	dc.b	nG2, $40
 	smpsDetune	$01
-	dc.b nEb2, nRst
+	dc.b	nEb2, $40
 	smpsDetune	$00
-	dc.b nFs2, nRst, nG2, nRst
+	dc.b	nD2, $40, nFs2, $41, nG2, $40
 	smpsDetune	$01
-	dc.b nC2, $04
+	dc.b	nEb2, $40
 	smpsDetune	$00
-	dc.b nD2
+	dc.b	nD2, $40, nFs2, $41
 	smpsDetune	$01
-	dc.b nEb2, $40
+	dc.b	nEb2, $40
 	smpsDetune	$00
-	dc.b nD2, $08
+	dc.b	nD2, $40
 	smpsDetune	$01
-	dc.b nEb2, nRst
+	dc.b	nC2, $40
 	smpsDetune	$00
-	dc.b nFs2, nRst, nG2, nRst
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2
-	smpsDetune	$01
-	dc.b nBb2, $20
-	smpsDetune	$00
-	dc.b nA2, nD2, $08
-	smpsDetune	$01
-	dc.b nEb2, nRst
-	smpsDetune	$00
-	dc.b nFs2, nRst, nG2, nRst
-	smpsDetune	$01
-	dc.b nC2, $04
-	smpsDetune	$00
-	dc.b nD2
-	smpsDetune	$01
-	dc.b nEb2, $40
-	smpsDetune	$00
-	dc.b nD2, $08
-	smpsDetune	$01
-	dc.b nEb2, nRst
-	smpsDetune	$00
-	dc.b nFs2, nRst, nG2, nRst
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2
-	smpsDetune	$01
-	dc.b nBb2, $20
-	smpsDetune	$00
-	dc.b nA2
-	smpsDetune	$01
-	dc.b nC2, $38, nRst, $08, nBb1, nC2
-	smpsDetune	$00
-	dc.b nD2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nC3, nRst
-	smpsDetune	$01
-	dc.b nBb2, nRst
-	smpsDetune	$00
-	dc.b nA2, $10, nRst, nG2, nRst, $08, nFs2, $04
-	dc.b nG2, nFs2, $40, nG2, $18
-	smpsDetune	$01
-	dc.b nEb1, $04, nFs1, nG1, $20, nBb2
-	smpsDetune	$00
-	dc.b nC3, nEb3, $10, nD3, $04, nEb3, nD3, $08
-	dc.b nC3, $10
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nA2, nFs2, $08, nRst, nG2, nFs2, nG2, nRst
-	dc.b nG2, $18
-	smpsDetune	$01
-	dc.b nEb1, $04, nFs1, nG1, $20, nBb2
-	smpsDetune	$00
-	dc.b nC3, nEb3, $10, nD3, $04, nEb3, nD3, $08
-	dc.b nC3, $10
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nG2, nFs2, $04, nG2, nFs2, $08
-	smpsDetune	$01
-	dc.b nEb2, $10
-	smpsDetune	$00
-	dc.b nD2, nG2, $18
-	smpsDetune	$01
-	dc.b nEb1, $04, nFs1, nG1, $20, nBb2
-	smpsDetune	$00
-	dc.b nC3, nEb3, $10, nD3, $04, nEb3, nD3, $08
-	dc.b nC3, $10
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nA2, nFs2, $08, nRst, nG2, nFs2, nG2, nRst
-	dc.b nG2, $18
-	smpsDetune	$01
-	dc.b nEb1, $04, nFs1, nG1, $20, nBb2
-	smpsDetune	$00
-	dc.b nC3, nEb3, $10, nD3, $04, nEb3, nD3, $08
-	dc.b nC3, $10
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nG2, nFs2, $04, nG2, nFs2, $08
-	smpsDetune	$01
-	dc.b nEb2, $10
-	smpsDetune	$00
-	dc.b nD2
-	smpsDetune	$01
-	dc.b nEb2, $08
-	smpsDetune	$00
-	dc.b nD2
-	smpsDetune	$01
-	dc.b nEb2, nRst, nC2, nRst, nBb1, nRst, nA1, nBb1
-	dc.b nRst, nEb2, nRst
-	smpsDetune	$00
-	dc.b nF2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nD2
-	smpsPSGAlterVol	$08
-	smpsDetune	$01
-	dc.b nEb2, $04, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2, nBb1
-	smpsPSGAlterVol	$FF
-	dc.b nEb2
-	smpsPSGAlterVol	$FF
-	dc.b nBb1
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nG2
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nF2, $08
-	smpsDetune	$01
-	dc.b nEb2
-	smpsDetune	$00
-	dc.b nF2, nRst
-	smpsDetune	$01
-	dc.b nEb2, nRst
-	smpsDetune	$00
-	dc.b nF2, nRst, nG2, nA2, nRst
-	smpsDetune	$01
-	dc.b nBb2, nRst
-	smpsDetune	$00
-	dc.b nC3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nA2, nC3, $10, nRst
-	smpsDetune	$01
-	dc.b nBb2, nRst
-	smpsDetune	$00
-	dc.b nA2, nRst, nFs2, $08, nG2, nA2, nRst, nD3
-	dc.b nEb3, nRst, nFs3, nRst, nG3, nRst, nC3, $04
-	dc.b nD3, nEb3, $40, nD3, $08, nEb3, nRst, nFs3
-	dc.b nRst, nG3, nRst, nEb3, $04, nFs3, nBb3, $20
-	dc.b nA3, nD3, $08, nEb3, nRst, nFs3, nRst, nG3
-	dc.b nRst, nC3, $04, nD3, nEb3, $40, nD3, $08
-	dc.b nEb3, nRst, nFs3, nRst, nG3, nRst, nEb3, $04
-	dc.b nFs3, nBb3, $20, nA3, nC3, $38, nRst, $08
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nC3, nD3, nEb3, nC4, nRst, nBb3, nRst, nA3
-	dc.b $10, nRst, nG3, $08, nA3, nBb3, nA3, $04
-	dc.b nG3, nFs3, $40, nG3, $18
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2, nG2, $20, nBb3, nC4, nEb4, $10, nD4
-	dc.b $04, nEb4, nD4, $08, nC4, $10, nBb3, nA3
-	dc.b nFs3, $08, nRst, nG3, nFs3, nG3, nRst, nG3
-	dc.b $18
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2, nG2, $20, nBb3, nC4, nEb4, $10, nD4
-	dc.b $04, nEb4, nD4, $08, nC4, $10, nBb3, nG3
-	dc.b nFs3, $04, nG3, nFs3, $08, nEb3, $10, nD3
-	dc.b nG3, $18
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2, nG2, $20, nBb3, nC4, nEb4, $10, nD4
-	dc.b $04, nEb4, nD4, $08, nC4, $10, nBb3, nA3
-	dc.b nFs3, $08, nRst, nG3, nFs3, nG3, nRst, nG3
-	dc.b $18
-	smpsDetune	$01
-	dc.b nEb2, $04
-	smpsDetune	$00
-	dc.b nFs2, nG2, $20, nBb3, nC4, nEb4, $10, nD4
-	dc.b $04, nEb4, nD4, $08, nC4, $10, nBb3, nG3
-	dc.b nFs3, $04, nG3, nFs3, $08, nEb3, $10, nD3
-	dc.b nEb3, $08, nD3, nEb3, nRst, nC3, nRst
-	smpsDetune	$01
-	dc.b nBb2, nRst
-	smpsDetune	$00
-	dc.b nA2
-	smpsDetune	$01
-	dc.b nBb2, nRst
-	smpsDetune	$00
-	dc.b nEb3, nRst, nF3, nEb3, nD3
-	smpsPSGAlterVol	$08
-	dc.b nEb3, $04
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsDetune	$01
-	dc.b nBb2
-	smpsPSGAlterVol	$FF
-	smpsDetune	$00
-	dc.b nEb3
-	smpsPSGAlterVol	$FF
-	smpsDetune	$01
-	dc.b nBb2
-	smpsDetune	$00
-	dc.b nG3, nEb3, nG3, nEb3, nG3, nEb3, nG3, nEb3
-	dc.b nG3, nEb3, nG3, nEb3, nG3, nEb3, nG3, nEb3
-	dc.b nF3, $08, nEb3, nF3, nRst, nEb3, nRst, nF3
-	dc.b nRst, nG3, nA3, nRst, nBb3, nRst, nC4, nBb3
-	dc.b nA3, nC4, $10, nRst, nBb3, nRst, nA3, nRst
-	dc.b nFs2, $08, nG2, nA2, nRst
+	dc.b	nFs2, $41, nRst, $7F, smpsNoAttack, $7F, smpsNoAttack, $03
+	dc.b	nG3, $20, nRst, $20, nD3, $20, nRst, $20
+	dc.b	nF3, $20, nRst, $20, nEb3, $20, nRst, $21
+	dc.b	nG3, $40, nD3, $40, nF3, $40, nFs3, $41
+	dc.b	nG3, $40, nD3, $40, nF3, $40, nEb3, $3D
+	dc.b	nRst, $04, nG2, $40, nD2, $40, nF2, $40
+	dc.b	nG2, $3D, nRst, $04, nA2, $40, nF2, $40
+	dc.b	nRst, $6F
+	smpsPSGAlterVol	$FD
 	smpsJump	YellowDesert_PSG1
 YellowDesert_PSG2:
-	dc.b nRst, $7F, nRst, $7F, nRst, $7F, nRst, $7F
-	dc.b nRst, $7F, nRst, $7F, nRst, $7F, nRst, $7F
-	dc.b nRst, $7F, nRst, $7F, nRst, $7F, nRst, $7F
-	dc.b nRst, $7F, nRst, $7F, nRst, $7F, nRst, $7F
-	dc.b nRst, $7F, nRst, $7F, nRst, $12
+	smpsPSGvoice	$00
+	dc.b	nRst, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $7F, smpsNoAttack, $7F, smpsNoAttack, $1B
 	smpsPSGAlterVol	$05
-	dc.b nG1, $28
+	dc.b	nG3, $28, nEb3, $10, nA2, $04
 	smpsDetune	$01
-	dc.b nEb1, $10, nA0, $04, nBb0, nC1, $40, nBb0
-	dc.b $28, nC1, $10
+	dc.b	nBb2, $04
 	smpsDetune	$00
-	dc.b nD1, $04
+	dc.b	nC3, $40
 	smpsDetune	$01
-	dc.b nEb1
+	dc.b	nBb2, $28
 	smpsDetune	$00
-	dc.b nFs1, $20, nD1, nG1, $28
+	dc.b	nC3, $10, nD3, $04, nEb3, $04, nFs3, $20
+	dc.b	nD3, $21, nG3, $28, nEb3, $10, nA2, $04
 	smpsDetune	$01
-	dc.b nEb1, $10, nA0, $04, nBb0, nC1, $40, nBb0
-	dc.b $28, nC1, $10
+	dc.b	nBb2, $04
 	smpsDetune	$00
-	dc.b nD1, $04
+	dc.b	nC3, $40
 	smpsDetune	$01
-	dc.b nEb1
+	dc.b	nBb2, $28
 	smpsDetune	$00
-	dc.b nFs1, $20, nD1, nA2, nG2, nFs2, $08, nEb2
+	dc.b	nC3, $10, nD3, $04, nEb3, $04, nFs3, $20
+	dc.b	nD3, $21, nA3, $20, nG3, $20, nFs3, $08
+	dc.b	nEb3, $08
 	smpsDetune	$01
-	dc.b nBb1
+	dc.b	nBb2, $08
 	smpsDetune	$00
-	dc.b nC2, nA2, nRst, nG2, nRst, nFs2, $10, nRst
-	dc.b nEb2, nRst, nD2, $40, nRst, $7F, $7F, $02
-	dc.b nD1, $38, nRst, $08
+	dc.b	nC3, $08, nA3, $08, nRst, $08, nG3, $08
+	dc.b	nRst, $08, nFs3, $10, nRst, $10, nEb3, $10
+	dc.b	nRst, $10, nD3, $41, nRst, $7F, smpsNoAttack, $7F
+	dc.b	smpsNoAttack, $03, nD3, $38, nRst, $08, nD2, $20
+	dc.b	nA2, $08, nRst, $08
 	smpsDetune	$01
-	dc.b nD0, $20, nA0, $08, nRst, nBb0, nRst, nC1
-	dc.b $40, nBb0, $20, nA0, nD0, $38, nRst, $08
-	smpsDetune	$23
-	dc.b nC0, $28, nRst, $08
-	smpsDetune	$6A
-	dc.b nC0, nRst
-	smpsDetune	$01
-	dc.b nC0, $40, nD0, $20, nEb0, $08, nD0, nEb0
-	dc.b $10
+	dc.b	nBb2, $08, nRst, $08
 	smpsDetune	$00
-	dc.b nD1, $38, nRst, $08
+	dc.b	nC3, $40
 	smpsDetune	$01
-	dc.b nD0, $20, nA0, $08, nRst, nBb0, nRst, nC1
-	dc.b $40, nBb0, $20, nA0
+	dc.b	nBb2, $20
 	smpsDetune	$00
-	dc.b nG1, $08, nFs1, nG1, nRst
+	dc.b	nA2, $21, nD2, $38, nRst, $08
 	smpsDetune	$01
-	dc.b nEb1, nRst
+	dc.b	nD1, $20, nA1, $08, nRst, $08, nBb1, $08
+	dc.b	nRst, $08, nC2, $40
 	smpsDetune	$00
-	dc.b nD1, nRst
+	dc.b	nD2, $20
 	smpsDetune	$01
-	dc.b nCs1
+	dc.b	nEb2, $08
 	smpsDetune	$00
-	dc.b nD1, nRst, nG1, nRst, nA1, nG1, nFs1, nRst
-	dc.b $7F, $01, nA1, $08, nG1, nA1, nRst, nG1
-	dc.b nRst, nA1, nRst
+	dc.b	nD2, $08
 	smpsDetune	$01
-	dc.b nBb1
+	dc.b	nEb2, $11
 	smpsDetune	$00
-	dc.b nC2, nRst, nD2, nRst, nEb2, nD2, nC2, nA1
-	dc.b $10, nRst, nG1, nRst, nFs1, nRst
+	dc.b	nD3, $38, nRst, $08, nD2, $20, nA2, $08
+	dc.b	nRst, $08
 	smpsDetune	$01
-	dc.b nA0, $08, nBb0, nC1, nRst
+	dc.b	nBb2, $08, nRst, $08
+	smpsDetune	$00
+	dc.b	nC3, $40
+	smpsDetune	$01
+	dc.b	nBb2, $20
+	smpsDetune	$00
+	dc.b	nA2, $21, nG3, $08, nFs3, $08, nG3, $08
+	dc.b	nRst, $08, nEb3, $08, nRst, $08, nD3, $08
+	dc.b	nRst, $08
+	smpsDetune	$01
+	dc.b	nCs3, $08
+	smpsDetune	$00
+	dc.b	nD3, $08, nRst, $08, nG3, $08, nRst, $08
+	dc.b	nA3, $08, nG3, $08, nFs3, $08, nRst, $7F
+	dc.b	smpsNoAttack, $02, nA2, $08, nG2, $08, nA2, $08
+	dc.b	nRst, $08, nG2, $08, nRst, $08, nA2, $08
+	dc.b	nRst, $08
+	smpsDetune	$01
+	dc.b	nBb2, $08
+	smpsDetune	$00
+	dc.b	nC3, $08, nRst, $08, nD3, $08, nRst, $08
+	dc.b	nEb3, $08, nD3, $08, nC3, $08, nA2, $10
+	dc.b	nRst, $10, nG2, $10, nRst, $10, nFs2, $10
+	dc.b	nRst, $10
+	smpsDetune	$01
+	dc.b	nA1, $08, nBb1, $07
+	smpsDetune	$00
 	smpsPSGAlterVol	$FB
 	smpsJump	YellowDesert_PSG2
 YellowDesert_DAC1:
-	dc.b dKick, $10, dKick, dSnare, $20, dKick, $18, dKick
-	dc.b $08, dSnare, $20, dKick, $10, dKick, dSnare, $20
-	dc.b dKick, $18, dKick, $08, dSnare, $10, dSnare, dKick
-	dc.b dKick, dSnare, $20, dKick, $18, dKick, $08, dSnare
-	dc.b $20, dKick, $10, dKick, dSnare, $20, dKick, $18
-	dc.b dKick, $08, dSnare, $10, dSnare, dKick, dKick, dSnare
-	dc.b $20, dKick, $18, dKick, $08, dSnare, $20, dKick
-	dc.b $10, dKick, dSnare, $20, dKick, $18, dKick, $08
-	dc.b dSnare, dSnare, dSnare, dSnare, dKick, $10, dKick, dSnare
-	dc.b $60, dKick, $10, dKick, dSnare, $40, dSnare, $08
-	dc.b dSnare, dSnare, $10, dKick, dKick, dSnare, $38, dKick
-	dc.b $08, dSnare, $20, dKick, $10, dKick, dSnare, $38
-	dc.b dKick, $08, dSnare, dSnare, dSnare, dSnare, dKick, $10
-	dc.b dKick, dSnare, $60, dKick, $10, dKick, dSnare, $40
-	dc.b dSnare, $08, dSnare, dSnare, $10, dKick, dKick, dSnare
-	dc.b $38, dKick, $08, dSnare, $20, dKick, $10, dKick
-	dc.b dSnare, $20, dKick, $10, dSnare, $08, dSnare, dSnare
-	dc.b $20, dKick, dSnare, dKick, $18, dKick, $08, dSnare
-	dc.b $20, dKick, dSnare, dKick, $18, dKick, $08, dSnare
-	dc.b $20, dKick, dSnare, dKick, $18, dKick, $08, dSnare
-	dc.b $18, dSnare, $08, dSnare, $20, dSnare, dSnare, $18
-	dc.b dKick, $28, dKick, $10, dKick, dSnare, $20, dKick
-	dc.b $18, dKick, $08, dSnare, $20, dKick, $10, dKick
-	dc.b dSnare, $08, dKick, $10, dKick, dKick, $08, dKick
-	dc.b $10, dSnare, dSnare, dKick, dKick, dSnare, $20, dKick
-	dc.b $18, dKick, $08, dSnare, $20, dKick, $10, dKick
-	dc.b dSnare, $08, dKick, $10, dKick, dKick, $08, dKick
-	dc.b $10, dSnare, dSnare, dKick, dKick, dSnare, $20, dKick
-	dc.b $18, dKick, $08, dSnare, dKick, $18, dKick, $10
-	dc.b dKick, dSnare, $08, dKick, $10, dKick, $08, dKick
-	dc.b $18, dKick, $08, dSnare, dSnare, dSnare, dSnare, dKick
-	dc.b $10, dKick, dSnare, $60, dKick, $10, dKick, dSnare
-	dc.b $40, dSnare, $08, dSnare, dSnare, $10, dKick, dKick
-	dc.b dSnare, $38, dKick, $08, dSnare, $20, dKick, $10
-	dc.b dKick, dSnare, $20, dKick, $10, dSnare, $08, dSnare
-	dc.b dSnare, $20, dKick, $10, dKick, dSnare, $18, dKick
-	dc.b $10, dKick, $08, dSnare, dKick, dKick, $10, dSnare
-	dc.b dKick, dKick, dSnare, $08, dKick, $10, dSnare, $08
-	dc.b dKick, $10, dSnare, dSnare, $08, dSnare, dSnare, $10
-	dc.b dKick, dKick, dSnare, $38, dKick, $08, dSnare, $20
-	dc.b dKick, $10, dKick, dSnare, $20, dKick, $10, dSnare
-	dc.b $08, dSnare, dSnare, $20, dKick, dSnare, $18, dKick
-	dc.b $08, dKick, $10, dKick, $08, dKick, dSnare, $10
-	dc.b dSnare, dKick, $20, dSnare, $08, dKick, $10, dKick
-	dc.b $18, dKick, $10, dSnare, $20, dKick, $10, dKick
-	dc.b dSnare, $08, dKick, $10, dKick, $08, dKick, dSnare
-	dc.b dKick, $10, dSnare, $08, dKick, dSnare, dSnare, dSnare
-	dc.b $18, dKick, $08, dSnare, $14, dKick, $04, dKick
-	dc.b dKick, dSnare, $10, dKick, dSnare, $08, dSnare, dSnare
-	dc.b dSnare
+	dc.b dKickS3, $10, dKickS3, dSnareS3, $20, dKickS3, $18, dKickS3
+	dc.b $08, dSnareS3, $20, dKickS3, $10, dKickS3, dSnareS3, $20
+	dc.b dKickS3, $18, dKickS3, $08, dSnareS3, $10, dSnareS3, dKickS3
+	dc.b dKickS3, dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3
+	dc.b $20, dKickS3, $10, dKickS3, dSnareS3, $20, dKickS3, $18
+	dc.b dKickS3, $08, dSnareS3, $10, dSnareS3, dKickS3, dKickS3, dSnareS3
+	dc.b $20, dKickS3, $18, dKickS3, $08, dSnareS3, $20, dKickS3
+	dc.b $10, dKickS3, dSnareS3, $20, dKickS3, $18, dKickS3, $08
+	dc.b dSnareS3, dSnareS3, dSnareS3, dSnareS3, dKickS3, $10, dKickS3, dSnareS3
+	dc.b $60, dKickS3, $10, dKickS3, dSnareS3, $40, dSnareS3, $08
+	dc.b dSnareS3, dSnareS3, $10, dKickS3, dKickS3, dSnareS3, $38, dKickS3
+	dc.b $08, dSnareS3, $20, dKickS3, $10, dKickS3, dSnareS3, $38
+	dc.b dKickS3, $08, dSnareS3, dSnareS3, dSnareS3, dSnareS3, dKickS3, $10
+	dc.b dKickS3, dSnareS3, $60, dKickS3, $10, dKickS3, dSnareS3, $40
+	dc.b dSnareS3, $08, dSnareS3, dSnareS3, $10, dKickS3, dKickS3, dSnareS3
+	dc.b $38, dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3
+	dc.b dSnareS3, $20, dKickS3, $10, dSnareS3, $08, dSnareS3, dSnareS3
+	dc.b $20, dKickS3, dSnareS3, dKickS3, $18, dKickS3, $08, dSnareS3
+	dc.b $20, dKickS3, dSnareS3, dKickS3, $18, dKickS3, $08, dSnareS3
+	dc.b $20, dKickS3, dSnareS3, dKickS3, $18, dKickS3, $08, dSnareS3
+	dc.b $18, dSnareS3, $08, dSnareS3, $20, dSnareS3, dSnareS3, $18
+	dc.b dKickS3, $28, dKickS3, $10, dKickS3, dSnareS3, $20, dKickS3
+	dc.b $18, dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3
+	dc.b dSnareS3, $08, dKickS3, $10, dKickS3, dKickS3, $08, dKickS3
+	dc.b $10, dSnareS3, dSnareS3, dKickS3, dKickS3, dSnareS3, $20, dKickS3
+	dc.b $18, dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3
+	dc.b dSnareS3, $08, dKickS3, $10, dKickS3, dKickS3, $08, dKickS3
+	dc.b $10, dSnareS3, dSnareS3, dKickS3, dKickS3, dSnareS3, $20, dKickS3
+	dc.b $18, dKickS3, $08, dSnareS3, dKickS3, $18, dKickS3, $10
+	dc.b dKickS3, dSnareS3, $08, dKickS3, $10, dKickS3, $08, dKickS3
+	dc.b $18, dKickS3, $08, dSnareS3, dSnareS3, dSnareS3, dSnareS3, dKickS3
+	dc.b $10, dKickS3, dSnareS3, $60, dKickS3, $10, dKickS3, dSnareS3
+	dc.b $40, dSnareS3, $08, dSnareS3, dSnareS3, $10, dKickS3, dKickS3
+	dc.b dSnareS3, $38, dKickS3, $08, dSnareS3, $20, dKickS3, $10
+	dc.b dKickS3, dSnareS3, $20, dKickS3, $10, dSnareS3, $08, dSnareS3
+	dc.b dSnareS3, $20, dKickS3, $10, dKickS3, dSnareS3, $18, dKickS3
+	dc.b $10, dKickS3, $08, dSnareS3, dKickS3, dKickS3, $10, dSnareS3
+	dc.b dKickS3, dKickS3, dSnareS3, $08, dKickS3, $10, dSnareS3, $08
+	dc.b dKickS3, $10, dSnareS3, dSnareS3, $08, dSnareS3, dSnareS3, $10
+	dc.b dKickS3, dKickS3, dSnareS3, $38, dKickS3, $08, dSnareS3, $20
+	dc.b dKickS3, $10, dKickS3, dSnareS3, $20, dKickS3, $10, dSnareS3
+	dc.b $08, dSnareS3, dSnareS3, $20, dKickS3, dSnareS3, $18, dKickS3
+	dc.b $08, dKickS3, $10, dKickS3, $08, dKickS3, dSnareS3, $10
+	dc.b dSnareS3, dKickS3, $20, dSnareS3, $08, dKickS3, $10, dKickS3
+	dc.b $18, dKickS3, $10, dSnareS3, $20, dKickS3, $10, dKickS3
+	dc.b dSnareS3, $08, dKickS3, $10, dKickS3, $08, dKickS3, dSnareS3
+	dc.b dKickS3, $10, dSnareS3, $08, dKickS3, dSnareS3, dSnareS3, dSnareS3
+	dc.b $18, dKickS3, $08, dSnareS3, $14, dKickS3, $04, dKickS3
+	dc.b dKickS3, dSnareS3, $10, dKickS3, dSnareS3, $08, dSnareS3, dSnareS3
+	dc.b dSnareS3
 	smpsJump	YellowDesert_DAC1
 YellowDesert_Patches:
 	smpsVcAlgorithm	$03
