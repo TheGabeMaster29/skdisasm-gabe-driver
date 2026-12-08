@@ -4,17 +4,24 @@
 ; SRAM is written once, when leaving the menu. The sound test id stays
 ; in Sound_test_sound and is not saved.
 ;
-; Rows: drum kit, Z80 No Attack, Delay First Frame, enable FM6, UVB, sound test, back.
+; Rows: drum kit, Z80 No Attack, Delay First Frame, enable FM6, UVB,
+; Comp Title Card, sound test, back.
 ; Start leaves the list unless the cursor is on BACK. B still leaves from any
 ; row except Sound Test, where it steps the high digit down.
 ; ---------------------------------------------------------------------------
 
 SoundOpt_UVB = 4
-SoundOpt_SoundTest = 5
-SoundOpt_Back = 6
-SoundOpt_Rows = 7
+SoundOpt_TitleCard = 5
+SoundOpt_SoundTest = 6
+SoundOpt_Back = 7
+SoundOpt_Rows = 8
 SoundOpt_LabelCol = 10
 SoundOpt_ValueCol = 28
+; Columns 10 through 27 are the label. "Comp Title Card" is 15; the longest
+; existing label, "Delay First Frame", is 17. 18 is the last column before the value.
+	if strlen("Comp Title Card")>(SoundOpt_ValueCol-SoundOpt_LabelCol)
+		fatal "Comp Title Card does not fit the options row label"
+	endif
 SoundOpt_UVBNameLen = 7
 ; Label column through the last UVB letter. 22 covered the sound-test
 ; value only, so "Default"'s "ult" stayed on screen and never highlighted.
@@ -242,6 +249,12 @@ SoundOptions_Adjust:
 		beq.s	SoundOptions_AdjustDone
 		cmpi.b	#SoundOpt_UVB,d0
 		beq.w	SoundOptions_UVB
+		cmpi.b	#SoundOpt_TitleCard,d0
+		bne.s	.notcard
+		lea	(Comp_TitleCard).w,a1
+		bra.s	SoundOptions_Flip
+
+.notcard:
 		tst.b	d0
 		beq.s	SoundOptions_Kit
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack).w,a1
@@ -436,6 +449,15 @@ SoundOptions_StampValues:
 		moveq	#SoundOpt_UVB,d0
 		bsr.w	SoundOptions_ValueAt
 		bsr.w	SoundOptions_CopyUVB
+		moveq	#0,d0
+		move.b	(Comp_TitleCard).w,d0
+		andi.b	#1,d0
+		bsr.w	SoundOptions_NameOff
+		lea	(OnOff_Names).l,a0
+		lea	(a0,d0.w),a0
+		moveq	#SoundOpt_TitleCard,d0
+		bsr.w	SoundOptions_ValueAt
+		bsr.w	SoundOptions_Copy3
 		moveq	#SoundOpt_SoundTest,d0
 		bsr.w	SoundOptions_ValueAt
 		moveq	#0,d0
@@ -558,7 +580,7 @@ SoundOptions_DrawRow:
 
 ; ---------------------------------------------------------------------------
 SoundOptions_Lines:
-		dc.b	8,10,12,14,16,18,20
+		dc.b	8,10,12,14,16,18,20,22
 		even
 SoundOptions_Text:
 		levselstr "DRUM KIT"
@@ -566,6 +588,7 @@ SoundOptions_Text:
 		levselstr "Delay First Frame"
 		levselstr "ENABLE FM6"
 		levselstr "UVB"
+		levselstr "Comp Title Card"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 	save

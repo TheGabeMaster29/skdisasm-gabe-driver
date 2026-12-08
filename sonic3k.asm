@@ -456,6 +456,7 @@ SonicAndKnucklesStartup:
 		bsr.w	Init_VDP
 		bsr.w	SoundDriverLoad
 		bsr.w	Init_Controllers
+		move.b	#1,(Comp_TitleCard).w		; default on; SRAM_Load overwrites a saved choice
 		jsr	(SRAM_Load).l
 		move.b	#GameMode_SegaScreen,(Game_mode).w
 
@@ -8029,15 +8030,17 @@ loc_663A:
 		move.w	d0,(_unkFF7E).w
 
 loc_665A:
-		; Stock competition fade: all four palette lines, including line 0.
-		; Players, HUD, level objects and the start countdown share that line;
-		; leaving it out draws them (and one frame of the countdown "2") at full
-		; brightness over a still-black level. The title card uses line 0 too,
-		; so it fades in with the level and then slides.
+		; Stock competition fade: all four palette lines. Players, the HUD,
+		; level objects and the countdown share line 0, so they fade with the
+		; level. The title card, when enabled, is on line 1 and is not in this window.
 		move.w	#$40-1,(Palette_fade_info).w
 		jsr	(Pal_FillBlack).l
 		move.w	#$16,(Palette_fade_timer).w
+		tst.b	(Comp_TitleCard).w
+		beq.s	+
 		move.w	#$16,(Dynamic_object_RAM+(object_size*5)+objoff_2E).w
+
++
 		move.w	#0,(_unkFF7C).w
 		bclr	#7,(Game_mode).w
 
@@ -15858,8 +15861,17 @@ DriverOptions_Load:
 		lea	(SRAM_driver_uvb).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#UVB_Opt__Last,d0
-		bhi.s	.close
+		bhi.s	.titlecard
 		move.b	d0,(UVB_Setting).w
+
+.titlecard:
+		; 0 and $FF were never saved. 1 is off, 2 is on.
+		lea	(SRAM_driver_titlecard).l,a0
+		movep.w	0(a0),d0
+		subq.b	#1,d0
+		cmpi.b	#1,d0
+		bhi.s	.close
+		move.b	d0,(Comp_TitleCard).w
 
 .close:
 		move.b	#0,(SRAM_access_flag).l
@@ -15900,6 +15912,11 @@ DriverOptions_Save:
 		moveq	#0,d0
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0
+		movep.w	d0,0(a0)
+		moveq	#0,d0
+		move.b	(Comp_TitleCard).w,d0
+		addq.b	#1,d0				; RAM 0/1 becomes SRAM 1/2
+		lea	(SRAM_driver_titlecard).l,a0
 		movep.w	d0,0(a0)
 		move.b	#0,(SRAM_access_flag).l
 		move.w	(sp)+,sr
@@ -62387,7 +62404,9 @@ Obj_TitleCardInit:
 		blo.s	loc_2D6C8			; campaign zones use the letter title card
 		cmpi.b	#$12,(Current_zone).w
 		bhi.s	loc_2D6C8			; bonus stages and bosses keep their cards
-		st	$44(a0)				; 2P zones $E-$12 use the precomposed card
+		st	$44(a0)
+		tst.b	(Comp_TitleCard).w
+		beq.s	loc_2D6C2			; off: stock deletes the card and does not load it
 		clr.b	$42(a0)
 		clr.w	(Palette_fade_timer).w		; hold the card until the level fade is armed
 		moveq	#0,d0
@@ -62555,7 +62574,7 @@ Obj_TitleCardWait2:
 		tst.b	$42(a0)
 		bne.s	TitleCard_Wait2Count		; fade already started; keep the campaign timing
 		tst.w	(Palette_fade_timer).w
-		beq.s	locret_2D802			; Nemesis load still running; do not slide yet
+		beq.s	locret_2D802			; fade not armed yet; do not slide
 		st	$42(a0)
 
 TitleCard_Wait2Count:

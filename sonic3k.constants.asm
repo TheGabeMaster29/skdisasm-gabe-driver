@@ -283,7 +283,8 @@ SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-	ds.w 3	; unused
+SRAM_driver_titlecard	ds.w 2			; 0 never saved, 1 off, 2 on. Default in RAM is on
+	ds.w 1	; unused
 SRAM_end	=		*
 	if SRAM_end<>$2003FF
 		fatal "SRAM_end moved; the driver-option words must stay inside the old unused tail"
@@ -975,7 +976,7 @@ Respawn_table_keep		ds.b 1			; if set, respawn table is not reset during level l
 _tempFF98		ds.w 1				; this is used in Sonic 3 Alone, but unused in Sonic & Knuckles and Sonic 3 Complete
 Saved_apparent_zone_and_act	ds.w 1
 Saved2_apparent_zone_and_act	ds.w 1
-			ds.b 1				; unused
+Comp_TitleCard			ds.b 1			; 0 off, 1 on. Competition title cards. Default on; SRAM copy
 
 Blue_spheres_header_flag	ds.b 1			; 0 = SEGA GENESIS, 1 = SEGA MEGA DRIVE
 Blue_spheres_mode		ds.b 1			; 0 = single stage, 1 = full game
