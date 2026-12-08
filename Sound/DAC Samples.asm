@@ -93,13 +93,10 @@
     endif
 
 	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
-		incdac	BassHeySnareS3Limit, "Sound/DAC/BassHeySnare/S3K-limit.pcm"
-		incdac	BassHeySnareS3Gain, "Sound/DAC/BassHeySnare/S3K-gain.pcm"
+		incdac	BassHeySnareS3, "Sound/DAC/BassHeySnare/S3K.pcm"
 	endif
 	if SMPS_S2DACSamples
-		incdac	BassHeySnareS2Limit, "Sound/DAC/BassHeySnare/S2-limit.pcm"
-		incdac	BassHeySnareS2Gain, "Sound/DAC/BassHeySnare/S2-gain.pcm"
-		incdac	BassHeySnareS1PLimit, "Sound/DAC/BassHeySnare/S1P-limit.pcm"
-		incdac	BassHeySnareS1PGain, "Sound/DAC/BassHeySnare/S1P-gain.pcm"
+		incdac	BassHeySnareS2, "Sound/DAC/BassHeySnare/S2.pcm"
+		incdac	BassHeySnareS1P, "Sound/DAC/BassHeySnare/S1P.pcm"
 	endif
 	even

@@ -157,23 +157,18 @@ dacS1PVLowTimpani:	dcSample	TYPE_PCM, Timpani, 6178		; Very Low-Timpani (was 695
 dacE0:	dcSample	TYPE_PCM, SegaPCM, 16000, FLAGS_SFX		; $E0	- Sega!
 	endif
 
-	; Bass Hey + snare. Appended so every earlier sample ID stays put.
-	; Two amplitudes of each mix are both included. Neither is selected
-	; until BassHeySnare_Amplitude in Settings.asm is 1 (hard limit) or
-	; 2 (both sources scaled by the same gain). Yellow Desert does not
-	; play these yet.
+	; Bass Hey + snare, both at full level. Only samples that fall
+	; outside 8-bit are limited, the same way as the Go snare.
+	; Appended so every earlier sample ID stays put.
 	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
-			; Bass Hey resampled 12279 -> 19090, peak restored, plus SnareS3.
-dacBassHeySnareS3Limit:	dcSample TYPE_PCM, BassHeySnareS3Limit, 19090
-dacBassHeySnareS3Gain:	dcSample TYPE_PCM, BassHeySnareS3Gain, 19090
+			; Bass Hey resampled 12279 -> 19090, plus SnareS3. 276 of 4245 limited.
+dacBassHeySnareS3:	dcSample TYPE_PCM, BassHeySnareS3, 19090
 	endif
 	if SMPS_S2DACSamples
-			; Bass Hey resampled 12279 -> 23784, plus the S2 snare.
-dacBassHeySnareS2Limit:	dcSample TYPE_PCM, BassHeySnareS2Limit, 23784
-dacBassHeySnareS2Gain:	dcSample TYPE_PCM, BassHeySnareS2Gain, 23784
-			; Same snare recording played at the prototype rate.
-dacBassHeySnareS1PLimit:	dcSample TYPE_PCM, BassHeySnareS1PLimit, 16433
-dacBassHeySnareS1PGain:	dcSample TYPE_PCM, BassHeySnareS1PGain, 16433
+			; Bass Hey resampled 12279 -> 23784, plus the S2 snare. 222 of 5288 limited.
+dacBassHeySnareS2:	dcSample TYPE_PCM, BassHeySnareS2, 23784
+			; Same snare at the prototype rate. 152 of 3808 limited.
+dacBassHeySnareS1P:	dcSample TYPE_PCM, BassHeySnareS1P, 16433
 	endif
 			dc.w -1						; end marker
 

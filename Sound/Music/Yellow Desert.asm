@@ -11,15 +11,10 @@
 ; starts at the same level.
 ; The DAC pattern is the VGM's kicks and snares. It is not shifted:
 ; those hits land about 2.6 ms after the FM note, and one tick is 16.7 ms.
-; Combined samples, not used in this pattern yet. Place one by hand.
-; S3K default once an amplitude is chosen: dBassHeySnare.
-; The six names you can write today:
-;   dBassHeySnareS3_Limit   dBassHeySnareS3_Gain
-;   dBassHeySnareS2_Limit   dBassHeySnareS2_Gain
-;   dBassHeySnareS1P_Limit  dBassHeySnareS1P_Gain
-; BassHeySnare_Amplitude in Settings.asm is 0, so the drum kit does not
-; switch them yet. Set it to 1 for the hard-limited set or 2 for the
-; equal-gain set, then dBassHeySnare follows the kit (S3K / S2 / S1P).
+; dBassHeySnare is Bass Hey plus a snare, both at full level, with only
+; the overflowing samples limited. It is not in this pattern yet.
+; Write dBassHeySnare on a hit and the drum kit picks the snare:
+; S3K plays dBassHeySnare_S3, S2 plays dBassHeySnare_S2, S1P plays dBassHeySnare_S1P.
 YellowDesert_Header:
 	smpsHeaderStartSong	3
 	smpsHeaderVoice	YellowDesert_Patches
