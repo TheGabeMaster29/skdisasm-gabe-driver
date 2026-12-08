@@ -55,6 +55,23 @@ ptr_mus30:		SMPS_MUSIC_METADATA	Music30, s3TempotoS1($FF), 0
 ptr_mus31:		SMPS_MUSIC_METADATA	Music31, s3TempotoS1($FF), SMPS_MUSIC_METADATA_FORCE_PAL_SPEED
 ptr_mus32:		SMPS_MUSIC_METADATA	Music32, s3TempotoS1($FF), 0
 ptr_mus33:		SMPS_MUSIC_METADATA	Music33, s3TempotoS1($FF), 0
+	if Sonic3_Complete
+; $34-$3E are empty on purpose. PlaySoundID still returns without
+; starting them, which is what sound test IDs $34-$3E already did.
+; The 4-byte gaps keep ptr_mus3F at music ID $3F. SFX still start at $40.
+ptr_mus34:		dc.l	0
+ptr_mus35:		dc.l	0
+ptr_mus36:		dc.l	0
+ptr_mus37:		dc.l	0
+ptr_mus38:		dc.l	0
+ptr_mus39:		dc.l	0
+ptr_mus3A:		dc.l	0
+ptr_mus3B:		dc.l	0
+ptr_mus3C:		dc.l	0
+ptr_mus3D:		dc.l	0
+ptr_mus3E:		dc.l	0
+ptr_mus3F:		SMPS_MUSIC_METADATA	Music3F, s3TempotoS1($FF), 0
+	endif
 
 ptr_musend
 
@@ -200,3 +217,7 @@ Music32:	include "Sound/Music/Game Complete (Sonic & Knuckles).asm"
 	even
 Music33:	include "Sound/Music/Credits (Sonic & Knuckles).asm"
 	even
+	if Sonic3_Complete
+Music3F:	include "Sound/Music/Yellow Desert.asm"
+	even
+	endif

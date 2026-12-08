@@ -940,4 +940,11 @@ SoundOptions_LevelMusic:
 		dc.b	mus_SOZ1, mus_SOZ2, mus_LRZ1, mus_LRZ2
 		dc.b	mus_SSZ, mus_DEZ1, mus_DEZ2, mus_DDZ
 		dc.b	mus_ALZ, mus_BPZ, mus_CGZ, mus_DPZ, mus_EMZ
+	; Index 29 is not a picker row. Apply_LevelSongKit uses it when
+	; music $3F plays. Cleared RAM is 0, which is the S3K kit.
+	if Sonic3_Complete
+		dc.b	mus_YellowDesert
+	else
+		dc.b	$FF
+	endif
 		even

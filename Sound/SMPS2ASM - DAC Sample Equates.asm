@@ -154,6 +154,17 @@ dLowTimpani_S1P =		dacS1PLowTimpani.id
 dVLowTimpani_S1P =		dacS1PVLowTimpani.id
 	endif
 
+	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
+; Bass Hey at full level plus the S3 snare at full level. Overflows are limited.
+dBassHeySnare_S3 =		dacBassHeySnareS3.id
+	endif
+
+	if SMPS_S2DACSamples
+; Same mix with the S2 snare (23784 Hz) and the prototype snare (16433 Hz).
+dBassHeySnare_S2 =		dacBassHeySnareS2.id
+dBassHeySnare_S1P =		dacBassHeySnareS1P.id
+	endif
+
 dSega =				dacE0.id
 
 dac__Last = dSega

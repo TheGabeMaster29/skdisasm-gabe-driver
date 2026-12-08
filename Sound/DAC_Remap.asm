@@ -85,6 +85,8 @@ dLowerEchoedClapHit =		dLowerEchoedClapHit_SK
 dHipHopHitKick =		dHipHopHitKick_S3
 dHipHopHitPowerKick =		dHipHopHitPowerKick_S3
 dBassHey =			dBassHey_S3
+	; Full-level Bass Hey plus the S3 snare. S2 and S1P kits swap the snare.
+dBassHeySnare =			dBassHeySnare_S3
 dDanceStyleKick =		dDanceStyleKick_S3
 dHipHopHitKick2 =		dHipHopHitKick2_S3
 dHipHopHitKick3 =		dHipHopHitKick2

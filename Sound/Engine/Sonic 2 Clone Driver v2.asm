@@ -1017,13 +1017,23 @@ PlaySoundID:	; For the love of god, don't rearrange the order of the groups, it 
 	; Music
 	cmpi.w	#MusID__First,d7			; Is this before music?
 	blo.w	CycleSoundQueue.locret		; Return if yes
-	cmpi.w	#MusID__End,d7				; Is this music ($01-$1F)?
-
+	cmpi.w	#MusID__End,d7				; Is this music ($01 up to the last slot)?
+	bhs.s	.notmusic
+    if Sonic3_Complete
+	; Sound test $34-$3E are empty slots and must still play nothing.
+	; $3F is Yellow Desert. $40 remains the first SFX (MusID__End).
+	cmpi.w	#mus_YellowDesert,d7
+	bhs.s	.playmusic
+	cmpi.w	#$34,d7
+	bhs.w	CycleSoundQueue.locret
+    endif
+.playmusic:
 	if MSUMode
-		blo.w	Sound_PlayCDA				; Branch if yes
+		bra.w	Sound_PlayCDA
 	else
-		blo.w	Sound_PlayBGM				; Branch if yes
+		bra.w	Sound_PlayBGM
 	endif
+.notmusic:
 
 	; SFX
 	cmpi.w	#SndID__First,d7				; Is this after music but before sfx?
