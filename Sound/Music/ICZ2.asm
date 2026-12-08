@@ -372,6 +372,8 @@ Snd_ICZ2_Loop01:
 
 ; Flintstones header. Unchanged channels are shared with retail.
 ; FM2, PSG1, and PSG2 above call the Ice Cap 1 phrases.
+; The loader reads this with word instructions, so it has to be even.
+	even
 Snd_ICZ2_FlintHeader:
 	smpsHeaderStartSong 3
 	smpsHeaderVoice     Snd_ICZ_Voices

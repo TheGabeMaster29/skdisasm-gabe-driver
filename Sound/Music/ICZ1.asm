@@ -475,6 +475,8 @@ Snd_ICZ_Voices:
 
 ; Flintstones header. Same voices, tempo, and unchanged channels.
 ; FM2, PSG1, and PSG2 are the versions above, which call the phrases below.
+; The loader reads this with word instructions, so it has to be even.
+	even
 Snd_ICZ1_FlintHeader:
 	smpsHeaderStartSong 3
 	smpsHeaderVoice     Snd_ICZ_Voices
