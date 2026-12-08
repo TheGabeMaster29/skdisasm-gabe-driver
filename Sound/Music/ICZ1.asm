@@ -71,9 +71,10 @@ Snd_ICZ1_Loop0F:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
+; Hard Times muted. Rests match the retail phrase, including the $30 tie.
 Snd_ICZ1_Loop10:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $02, Snd_ICZ1_Loop10
 	smpsSetvoice        $01
 	smpsAlterPitch      $0C
@@ -85,9 +86,10 @@ Snd_ICZ1_Loop11:
 	smpsAlterPitch      $F4
 	smpsSetvoice        $02
 
+; Hard Times muted. Same $180-tick rest cell as Snd_ICZ1_Loop10.
 Snd_ICZ1_Loop12:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $04, Snd_ICZ1_Loop12
 	smpsJump            Snd_ICZ1_FM2
 
@@ -246,12 +248,29 @@ Snd_ICZ1_Loop1B:
 	smpsLoop            $01, $10, Snd_ICZ1_Loop1B
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
-	smpsPSGvoice        sTone_16
+	smpsPSGvoice        sTone_0D
 
+; Rip lead. Body is flat sTone_0D at the channel's own volume.
+; The last hold fades on sTone_2A. Times are ticks from the hook
+; downbeat. Each half is $180. A releases on G. B releases on Eb.
+; Both halves use the same ticks through the fade. From note 7 through
+; the fade the notes touch. F keeps the old rest's tick so the fade
+; still starts at tick $120. A fades on G. B fades on Eb.
 Snd_ICZ1_Loop1C:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
-	smpsLoop            $01, $02, Snd_ICZ1_Loop1C
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nG5, $60
+	smpsPSGvoice        sTone_0D
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nEb5, $60
+	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
 	smpsNoteFill        $09
@@ -262,12 +281,26 @@ Snd_ICZ1_Loop1D:
 	dc.b	nRst, $30, nRst
 	smpsAlterPitch      $E8
 	smpsNoteFill        $00
-	smpsPSGvoice        sTone_16
+	smpsPSGvoice        sTone_0D
 
+; Same rip lead as Snd_ICZ1_Loop1C, twice. Volume stays at the header.
 Snd_ICZ1_Loop1E:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
-	smpsLoop            $01, $04, Snd_ICZ1_Loop1E
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nG5, $60
+	smpsPSGvoice        sTone_0D
+	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
+	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
+	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
+	smpsPSGvoice        sTone_2A
+	dc.b	smpsNoAttack, nEb5, $60
+	smpsPSGvoice        sTone_0D
+	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
+	smpsPSGvoice        sTone_16
 	smpsJump            Snd_ICZ1_PSG1
 
 ; PSG2 Data
@@ -289,10 +322,11 @@ Snd_ICZ1_Loop18:
 	smpsPSGAlterVol     $02
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30, nC5, $18, nC6, nBb5
-	dc.b	$30, nD5, $12, nEb5, nF5, $0C, nBb4, $30, nC5, $18, nC6, nBb5
-	dc.b	$30, nD5, smpsNoAttack, $18
+	; Hard Times muted. Leading $18 rest stays; second phrase keeps the short tie.
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsPSGvoice        sTone_01
@@ -311,12 +345,13 @@ Snd_ICZ1_Loop19:
 	dc.b	nRst, $18
 	smpsModSet          $00, $01, $01, $03
 
+; Hard Times muted. Three full rests, then the retail short tie ($18, not $30).
 Snd_ICZ1_Loop1A:
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $30
 	smpsLoop            $01, $03, Snd_ICZ1_Loop1A
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, $12, nEb5, nF5, $0C, nBb4, $30
-	dc.b	nC5, $18, nC6, nBb5, $30, nD5, smpsNoAttack, $18
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $12, nRst, nRst, $0C, nRst, $30
+	dc.b	nRst, $18, nRst, nRst, $30, nRst, $30, nRst, $18
 	smpsPSGAlterVol     $FE
 	smpsModSet          $00, $00, $00, $00
 	smpsJump            Snd_ICZ1_Jump00
