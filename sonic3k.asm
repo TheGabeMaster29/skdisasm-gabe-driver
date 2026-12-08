@@ -788,6 +788,7 @@ VInt_8:
 VInt_8_NoFlash:
 		tst.b	(Water_full_screen_flag).w
 		bne.s	+
+		jsr	(TitleCard_HoldColors).l
 		dma68kToVDP Normal_palette,0,Normal_palette_end-Normal_palette,CRAM
 		bra.s	++
 
@@ -866,6 +867,7 @@ VInt_A_C:
 
 		tst.b	(Water_full_screen_flag).w
 		bne.s	+
+		jsr	(TitleCard_HoldColors).l
 		dma68kToVDP Normal_palette,0,Normal_palette_end-Normal_palette,CRAM
 		bra.s	++
 
@@ -2729,6 +2731,11 @@ Process_Kos_Module_Queue:
 
 +
 		move.w	(Kos_module_destination).w,d2
+		cmp.w	(TitleCard_ColorHold).w,d2
+		bne.s	+
+		jsr	(TitleCard_RemapArt).l		; card pixels use a palette line the sprites do not
+
++
 		move.w	d2,d0
 		add.w	d3,d0
 		add.w	d3,d0
@@ -62394,6 +62401,7 @@ Obj_TitleCardInit:
 		subi.w	#$500,d1			; mappings are built at tile $500
 		move.w	d1,$40(a0)			; art_tile delta so they land in 2P pattern VRAM
 		lsl.w	#5,d2				; tile index to VRAM address
+		move.w	d2,(TitleCard_ColorHold).w	; VInt keeps this card's colors out of the fade
 		lea	TitleCard_LevelGfx(pc),a1
 		lsl.w	#2,d0
 		movea.l	(a1,d0.w),a1
@@ -62603,6 +62611,14 @@ loc_2D8CA:
 		jsr	(PLCLoad_AnimalsAndExplosion).l
 
 loc_2D8DC:
+		tst.b	$44(a0)
+		beq.s	+
+		; Hand line 1's card slots back to the level palette.
+		move.l	(Target_palette_line_2+$16).w,(Normal_palette_line_2+$16).w
+		move.l	(Target_palette_line_2+$1A).w,(Normal_palette_line_2+$1A).w
+		clr.w	(TitleCard_ColorHold).w
+
++
 		jmp	(Delete_Current_Sprite).l
 ; ---------------------------------------------------------------------------
 
@@ -62727,6 +62743,51 @@ loc_2D9FA:
 
 loc_2DA10:
 		jmp	(Draw_Sprite).l
+; ---------------------------------------------------------------------------
+; The competition card is drawn with palette line 1, indices $B-$E, which the
+; 2P ring art does not use. VInt writes these four colors back after every
+; fade step so the card stays solid while players, the HUD and the countdown
+; (all on line 0) fade with the level.
+
+TitleCard_HoldColors:
+		tst.w	(TitleCard_ColorHold).w
+		beq.s	.rts
+		move.w	#$0EEE,(Normal_palette_line_2+$16).w	; index $B, was tile color 1
+		move.w	#$0CAA,(Normal_palette_line_2+$18).w	; index $C, was tile color $D
+		move.w	#$0866,(Normal_palette_line_2+$1A).w	; index $D, was tile color $E
+		move.w	#$0222,(Normal_palette_line_2+$1C).w	; index $E, was tile color $F
+
+.rts:
+		rts
+; ---------------------------------------------------------------------------
+
+TitleCard_RemapArt:
+		movem.l	d0-d2/a0-a1,-(sp)
+		lea	(Kos_decomp_buffer).w,a0
+		lea	TitleCard_NibbleMap(pc),a1
+		move.w	d3,d0
+		add.w	d0,d0				; word count to bytes
+		subq.w	#1,d0
+
+.loop:
+		moveq	#0,d1
+		move.b	(a0),d1
+		move.b	d1,d2
+		lsr.b	#4,d1
+		andi.w	#$F,d1
+		andi.w	#$F,d2
+		move.b	(a1,d1.w),d1
+		lsl.b	#4,d1
+		move.b	(a1,d2.w),d2
+		or.b	d2,d1
+		move.b	d1,(a0)+
+		dbf	d0,.loop
+		movem.l	(sp)+,d0-d2/a0-a1
+		rts
+; ---------------------------------------------------------------------------
+TitleCard_NibbleMap:
+		dc.b	0,$B,2,3,4,5,6,7,8,9,$A,$B,$C,$C,$D,$E
+		even
 ; ---------------------------------------------------------------------------
 TitleCard_LevelGfx:
 		dc.l ArtKosM_AIZTitleCard

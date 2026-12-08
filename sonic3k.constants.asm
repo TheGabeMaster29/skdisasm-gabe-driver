@@ -819,7 +819,7 @@ System_stack =			*			; this is the top of the stack, it grows downwards
 
 CrossResetRAM:	; RAM in this region will not be cleared after a soft reset.
 
-			ds.w 1				; unused
+TitleCard_ColorHold		ds.w 1			; 2P title-card VRAM address while its colors are held, else 0
 Restart_level_flag		ds.w 1
 Level_frame_counter		ds.w 1			; the number of frames which have elapsed since the level started
 Debug_object			ds.b 1			; the current position in the debug mode object list
