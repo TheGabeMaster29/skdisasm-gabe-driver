@@ -94,6 +94,7 @@ ptr_kcpsg0E:	dc.l KC_PSG0E
 	endif
 
 	; Insert custom envelopes' addresses here
+ptr_iczFade:	dc.l ICZ_PSGFade
 
 ; ---------------------------------------------------------------------------
 ; PSG instruments used in music
@@ -190,5 +191,17 @@ KC_PSG0E:	binclude "Sound/PSG/Knuckles' Chaotix/PSG E.bin"
 	endif
 
 	; Insert custom envelopes here
+; Hold about 0.73 s, ease through every step, then drop. One byte
+; is one frame. The drop used to skip 6, 8, 10, 12, and 14.
+; 79 frames, then $83 (already at 15, so the stop is not a jump).
+ICZ_PSGFade:
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	0,0,0,0,0,0,0,0,0,0,0,0
+	dc.b	0,0,0,0,0,0,0,0
+	dc.b	1,1,1,1, 2,2,2,2, 3,3,3,3, 4,4,4,4, 5,5,5,5
+	dc.b	6,6, 7,7, 8,8, 9,9, 10,10
+	dc.b	11, 12, 13, 14, 15
+	dc.b	$83
 
 	even

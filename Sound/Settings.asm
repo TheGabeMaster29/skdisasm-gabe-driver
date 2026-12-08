@@ -26,12 +26,6 @@ SMPS_First_ContSFX		= sfx_SlideSkidLoud
 SMPS_IdlingSegaSound		= 0
 ;	| If 1, the Sega sound makes the 68k idle. Needed for stock Sonic 1
 ;
-	ifndef SMPS_IncludeSegaPCM
-SMPS_IncludeSegaPCM		= 1
-	endif
-;	| If 0, SegaPCM is not linked and sfx_Sega returns without playing.
-;	| sonic3k.asm sets 0 for the Complete ROM. Leave unset to keep the chant.
-;
 SMPS_EnableUniversalVoiceBank	= 1
 ;	| If 1, include the Universal Voice Bank, used by S3 and S&K
 ;
@@ -149,6 +143,17 @@ MusID__First			= mus__First
 ;	| ID of your first song
 ;
 MusID__End			= mus__Last+1
+	if Sonic3_Complete && MOMPASS>1
+		if mus_YellowDesert<>$3F
+			fatal "Yellow Desert must be sound test ID $3F (got \{mus_YellowDesert})"
+		endif
+		if mus__Last<>$3F
+			fatal "Complete music range must end at $3F so $40 stays the first SFX"
+		endif
+		if MusID__End<>SndID__First
+			fatal "Music/SFX boundary moved; $40 must still be the first SFX"
+		endif
+	endif
 ;	| ID of your last song+1
 ;
 SndID__First			= sfx__First

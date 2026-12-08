@@ -111,3 +111,4 @@ KCVolEnv_0E =		SMPS_id(ptr_kcpsg0E)
 	endif
 
 	; Insert custom equates here
+sTone_2A =		SMPS_id(ptr_iczFade)

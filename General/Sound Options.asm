@@ -282,11 +282,7 @@ SoundOptions_BuildPlane:
 		lea	(SoundOpt_RowWidth*2)(a2),a4
 		lea	(SoundOptions_MusicPrefix).l,a1
 		bsr.w	SoundOptions_WriteLevSel
-		; Version is stuck at DEFAULT — stamp once, never restamp per frame.
-		lea	(SoundOptions_DefaultName).l,a0
-		moveq	#SoundOpt_Version,d0
-		bsr.w	SoundOptions_ValueAt
-		bsr.w	SoundOptions_Copy7
+		bsr.w	SoundOptions_StampVersion
 		bsr.w	SoundOptions_StampValues
 		move	#$2700,sr
 		lea	(RAM_start).l,a1
@@ -345,7 +341,7 @@ SoundOptions_Adjust:
 		cmpi.b	#SoundOpt_Level,d0
 		beq.w	SoundOptions_LevelNav
 		cmpi.b	#SoundOpt_Version,d0
-		beq.w	SoundOptions_PlayIfC		; Version stuck; C plays level music
+		beq.w	SoundOptions_CycleVersion
 		cmpi.b	#SoundOpt_Kit,d0
 		beq.w	SoundOptions_CycleKit
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,a1
@@ -457,6 +453,93 @@ SoundOptions_StepZone:
 		move.b	d0,(Game_options_level_index).w
 		bra.w	SoundOptions_NoteAct
 .done:
+		rts
+
+; Left/right on Version. ICECAP 1/2 toggle Flintstones. SANDOPOLIS 1/2
+; toggle Meta YDZ. Every other level ignores left/right. C still plays.
+SoundOptions_CycleVersion:
+		bsr.w	SoundOptions_VersionInfo
+		tst.b	d2
+		bmi.w	SoundOptions_PlayIfC
+		move.b	(Ctrl_1_pressed).w,d1
+		move.b	d1,d0
+		andi.b	#button_left_mask|button_right_mask,d0
+		beq.w	SoundOptions_PlayIfC
+		move.b	(a1),d0
+		cmpi.b	#1,d0
+		bls.s	.toggle
+		moveq	#0,d0
+.toggle:
+		eori.b	#1,d0
+		move.b	d0,(a1)
+		bra.w	SoundOptions_PlayIfC
+
+; d2.b = -1 if this level has no alternate, 0 Flintstones, 1 Meta YDZ.
+; a1 → that act's version byte when d2 is not -1.
+SoundOptions_VersionInfo:
+		moveq	#0,d0
+		move.b	(Game_options_level_index).w,d0
+		cmpi.b	#8,d0
+		bne.s	.not_icz1
+		lea	(Song_Ver_ICZ1).w,a1
+		moveq	#0,d2
+		rts
+.not_icz1:
+		cmpi.b	#9,d0
+		bne.s	.not_icz2
+		lea	(Song_Ver_ICZ2).w,a1
+		moveq	#0,d2
+		rts
+.not_icz2:
+		cmpi.b	#16,d0
+		bne.s	.not_soz1
+		lea	(Song_Ver_SOZ1).w,a1
+		moveq	#1,d2
+		rts
+.not_soz1:
+		cmpi.b	#17,d0
+		bne.s	.none
+		lea	(Song_Ver_SOZ2).w,a1
+		moveq	#1,d2
+		rts
+.none:
+		moveq	#-1,d2
+		rts
+
+; Clear the 12-column value field, then write DEFAULT, Flintstones, or Meta YDZ.
+SoundOptions_StampVersion:
+		bsr.w	SoundOptions_VersionInfo
+		movem.l	d2/a1,-(sp)
+		moveq	#SoundOpt_Version,d0
+		bsr.w	SoundOptions_ValueAt
+		moveq	#12-1,d1
+.clear:
+		clr.w	(a1)+
+		dbf	d1,.clear
+		lea	-(12*2)(a1),a1
+		movem.l	(sp)+,d2/a0
+		tst.b	d2
+		bmi.s	.default
+		move.b	(a0),d0
+		cmpi.b	#1,d0
+		bne.s	.default
+		tst.b	d2
+		bne.s	.ydz
+		lea	(SoundOptions_FlintName).l,a0
+		moveq	#11-1,d1
+		bra.s	.copy
+.ydz:
+		lea	(SoundOptions_YdzName).l,a0
+		moveq	#8-1,d1
+		bra.s	.copy
+.default:
+		lea	(SoundOptions_DefaultName).l,a0
+		moveq	#SoundOpt_DefaultNameLen-1,d1
+.copy:
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		move.w	d0,(a1)+
+		dbf	d1,.copy
 		rts
 
 ; Cycle Song_Kit_Table[level] only. Live DAC update is for audition while
@@ -572,7 +655,8 @@ SoundOptions_SoundTest:
 ; =============== S U B R O U T I N E =======================================
 
 SoundOptions_StampValues:
-		; Level name field only (prefix + Version DEFAULT are static).
+		bsr.w	SoundOptions_StampVersion
+		; Level name field only (prefix is static).
 		bsr.w	SoundOptions_StampLevelName
 		; Kit for the shared picker index (never the global DAC alone).
 		bsr.w	SoundOptions_KitPtr
@@ -902,6 +986,10 @@ Name_LRZ2HP:	levselstr "LAVA REEF 2 * HPZ"
 ; Uppercase only — LEVELSELECT has no lowercase (old "Default" flickered).
 SoundOptions_DefaultName:
 		dc.b	"DEFAULT"
+SoundOptions_FlintName:
+		dc.b	"Flintstones"
+SoundOptions_YdzName:
+		dc.b	"Meta YDZ"
 DrumKit_Names:
 		dc.b "S3K"
 		dc.b "S2 "
@@ -940,4 +1028,11 @@ SoundOptions_LevelMusic:
 		dc.b	mus_SOZ1, mus_SOZ2, mus_LRZ1, mus_LRZ2
 		dc.b	mus_SSZ, mus_DEZ1, mus_DEZ2, mus_DDZ
 		dc.b	mus_ALZ, mus_BPZ, mus_CGZ, mus_DPZ, mus_EMZ
+	; Index 29 is not a picker row. Apply_LevelSongKit uses it when
+	; music $3F plays. Cleared RAM is 0, which is the S3K kit.
+	if Sonic3_Complete
+		dc.b	mus_YellowDesert
+	else
+		dc.b	$FF
+	endif
 		even

@@ -3,9 +3,7 @@
 ; ---------------------------------------------------------------
 
 ;			| Filename	| Folder
-	if SMPS_IncludeSegaPCM
 		incdac	SegaPCM, "Sound/DAC/SegaPCM.pcm"
-	endif
 
     if SMPS_S1DACSamples||SMPS_S2DACSamples
 		incdac	Kick, "Sound/DAC/Sonic 1 & 2/Kick.pcm"
@@ -91,4 +89,12 @@
 		incdac	LetsGo, "Sound/DAC/Sonic Crackers/LetsGo.pcm"
 		incdac	Hey, "Sound/DAC/Sonic Crackers/Hey.pcm"
     endif
+
+	if SMPS_S3DACSamples||SMPS_SKDACSamples||SMPS_S3DDACSamples
+		incdac	BassHeySnareS3, "Sound/DAC/BassHeySnare/S3K.pcm"
+	endif
+	if SMPS_S2DACSamples
+		incdac	BassHeySnareS2, "Sound/DAC/BassHeySnare/S2.pcm"
+		incdac	BassHeySnareS1P, "Sound/DAC/BassHeySnare/S1P.pcm"
+	endif
 	even
