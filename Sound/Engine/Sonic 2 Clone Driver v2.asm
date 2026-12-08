@@ -3516,28 +3516,28 @@ SongVersion_Retarget:
 	bne.s	.not_icz1
 	cmpi.b	#1,(Song_Ver_ICZ1).w
 	bne.s	.keep
-	movea.l	#Snd_ICZ1_FlintHeader,a4
+	movea.l	#AudioPtr(Snd_ICZ1_FlintHeader),a4
 	rts
 .not_icz1:
 	cmpi.w	#mus_ICZ2,d0
 	bne.s	.not_icz2
 	cmpi.b	#1,(Song_Ver_ICZ2).w
 	bne.s	.keep
-	movea.l	#Snd_ICZ2_FlintHeader,a4
+	movea.l	#AudioPtr(Snd_ICZ2_FlintHeader),a4
 	rts
 .not_icz2:
 	cmpi.w	#mus_SOZ1,d0
 	bne.s	.not_soz1
 	cmpi.b	#1,(Song_Ver_SOZ1).w
 	bne.s	.keep
-	movea.l	#YellowDesert_Header,a4
+	movea.l	#AudioPtr(YellowDesert_Header),a4
 	rts
 .not_soz1:
 	cmpi.w	#mus_SOZ2,d0
 	bne.s	.keep
 	cmpi.b	#1,(Song_Ver_SOZ2).w
 	bne.s	.keep
-	movea.l	#YellowDesert_Header,a4
+	movea.l	#AudioPtr(YellowDesert_Header),a4
 .keep:
 	rts
     endif
@@ -3993,6 +3993,11 @@ cfChanFMCommand:
 ; FM Universal Voice Bank
 ; ---------------------------------------------------------------------------
     if SMPS_EnableUniversalVoiceBank
+; The voice banks are assembled after the song bytes when those bytes
+; sit in the mapper page, so they no longer inherit the last song's
+; converter state. The last SFX leaves these at 3 and 0.
+SourceDriver set 3
+SourceSMPS2ASM set 0
 UniVoiceBank:	include "Sound/FM Universal Voice Bank.asm"
 	include "Sound/FM Universal Voice Bank 1103.asm"
 	include "Sound/FM Universal Voice Bank Origins.asm"

@@ -457,6 +457,9 @@ SonicAndKnucklesStartup:
 		bsr.w	SoundDriverLoad
 		bsr.w	Init_Controllers
 		jsr	(SRAM_Load).l
+	if AudioMapper
+		jsr	(Init_AudioMapper).l
+	endif
 		move.b	#GameMode_SegaScreen,(Game_mode).w
 
 GameLoop:
@@ -202695,7 +202698,29 @@ SSLayoutData2_Kos:
 		even
 	endif
 
+	if AudioMapper
+; Banks 1-6 stay pages 1-6. Bank 7 stays page 7, which is where the
+; songs and SFX are assembled. Nothing writes these registers again.
+; $A130F1 is still the save latch.
+Init_AudioMapper:
+		move.b	#1,($A130F3).l
+		move.b	#2,($A130F5).l
+		move.b	#3,($A130F7).l
+		move.b	#4,($A130F9).l
+		move.b	#5,($A130FB).l
+		move.b	#6,($A130FD).l
+		move.b	#AudioMapper_Page,($A130FF).l
+		rts
+	endif
+
 ; end of 'ROM'
 EndOfROM:
+	if AudioMapper
+		; Bank 7. Boot pins this page and leaves it there. ConvSym appends
+		; after the file, so the error handler does not see names here.
+		org	AudioMapper_PageFile
+		include "Sound/Music Data.asm"
+		include "Sound/SFX Data.asm"
+	endif
 
 		END

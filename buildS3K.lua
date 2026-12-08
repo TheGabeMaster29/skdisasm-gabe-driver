@@ -6,7 +6,7 @@
 
 local common = require "build_tools.lua.common"
 
-local message, abort = common.build_rom("sonic3k", "sonic3k", "-D Sonic3_Complete=1", "-p=FF", false, "https://github.com/sonicretro/skdisasm")
+local message, abort = common.build_rom("sonic3k", "sonic3k", "-D Sonic3_Complete=1 -D AudioMapper=1", "-p=FF", false, "https://github.com/sonicretro/skdisasm")
 
 if message then
 	exit_code = false

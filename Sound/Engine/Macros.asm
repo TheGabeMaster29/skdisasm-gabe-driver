@@ -80,8 +80,18 @@ sample macro id,terminate,byte
 ; Music macros and constants
 ; ---------------------------------------------------------------------------
 
+; CPU address of a song or SFX byte. With the mapper off this is the
+; label. With it on, AudioMapper_Delta moves a file-page label into
+; bank 7. The pinned page is already assembled at $380000, so the
+; delta is zero and the label is the CPU address.
+	if AudioMapper
+AudioPtr function addr,addr-AudioMapper_Delta
+	else
+AudioPtr function addr,addr
+	endif
+
 SMPS_MUSIC_METADATA macro address,fasttempo,flags
-	dc.l ((fasttempo)<<24)|(((address)|(flags))&$FFFFFF)
+	dc.l ((fasttempo)<<24)|((AudioPtr(address)|(flags))&$FFFFFF)
     endm
 
 SMPS_MUSIC_METADATA_FORCE_PAL_SPEED = $00000001						; forces song to play at PAL speeds on PAL consoles for synchronisation (used by drowning theme)
@@ -91,7 +101,7 @@ SMPS_MUSIC_METADATA_FORCE_PAL_SPEED = $00000001						; forces song to play at PA
 ; ---------------------------------------------------------------------------
 
 SMPS_SFX_METADATA macro address,priority,flags
-	dc.l ((priority)<<24)|((address)&$FFFFFF)
+	dc.l ((priority)<<24)|((AudioPtr(address))&$FFFFFF)
     endm
 
 ; ---------------------------------------------------------------------------
