@@ -33,7 +33,9 @@ SoundOpt_NameFieldWidth = SoundOpt_RowWidth-SoundOpt_LevelPrefixLen
 GOCampaign_Count = 24
 GOTwop_Count = 5
 GOLevel_Count = GOCampaign_Count+GOTwop_Count	; 29
-GOZone_Last = 17				; 0–12 campaign, 13–17 2P
+; 0–12 campaign, 13–17 2P, then one zone per jingle/slot row,
+; then one zone per S3D act pair (Green Grove through Panic Puppet).
+GOZone_Last = 17+PickerExtra+(S3D_TrackCount/2)
 
 SoundOptions:
 		; Title_screen_option survives a soft reset. 1 PLAYER and
@@ -369,8 +371,9 @@ SoundOptions_Flip:
 		rts
 ; ---------------------------------------------------------------------------
 
-; Left/Right step shared list (no wrap). A/B zone-step with shared Remember
-; Act (SSZ/DDZ/2P are act 0 and keep the memory). C plays that entry.
+; Left/Right step one entry (no wrap). A/B step one zone and wrap.
+; Act 1/2 rows share one remembered act. Act 0 rows (SSZ, DDZ, 2P,
+; each jingle and slot) leave that memory alone. C plays the row.
 SoundOptions_LevelNav:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_left,d1
@@ -388,30 +391,17 @@ SoundOptions_LevelNav:
 		addq.b	#1,(Game_options_level_index).w
 		bsr.w	SoundOptions_NoteAct
 .a:
-		; A/B step one entry through the whole list and wrap.
-		; C still plays the highlighted row.
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_A,d1
 		beq.s	.b
-		move.b	(Game_options_level_index).w,d0
-		addq.b	#1,d0
-		cmpi.b	#GOLevel_Count+PickerExtra+S3D_TrackCount,d0
-		blo.s	.astore
-		moveq	#0,d0
-.astore:
-		move.b	d0,(Game_options_level_index).w
-		bsr.w	SoundOptions_NoteAct
+		moveq	#1,d3
+		bsr.w	SoundOptions_StepZone
 .b:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_B,d1
 		beq.s	.c
-		move.b	(Game_options_level_index).w,d0
-		subq.b	#1,d0
-		bcc.s	.bstore
-		moveq	#GOLevel_Count+PickerExtra+S3D_TrackCount-1,d0
-.bstore:
-		move.b	d0,(Game_options_level_index).w
-		bsr.w	SoundOptions_NoteAct
+		moveq	#-1,d3
+		bsr.w	SoundOptions_StepZone
 .c:
 		move.b	(Ctrl_1_pressed).w,d1
 		btst	#button_C,d1
@@ -421,11 +411,11 @@ SoundOptions_LevelNav:
 		rts
 
 ; If the current entry is act 1/2, store it in the shared Remember Act.
-; Act 0 (SSZ/DDZ/2P) leaves the memory alone.
+; Act 0 (SSZ/DDZ/2P and every jingle/slot row) leaves the memory alone.
 SoundOptions_NoteAct:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
-		cmpi.b	#GOLevel_Count,d0
+		cmpi.b	#GOLevel_Count+PickerExtra+S3D_TrackCount,d0
 		bhs.s	.done
 		lea	(SoundOptions_LevelActs).l,a1
 		move.b	(a1,d0.w),d0
@@ -434,17 +424,22 @@ SoundOptions_NoteAct:
 .done:
 		rts
 
-; d3 = +1 / −1. Jump to that zone, preferring remembered act; act-0 zones
-; keep the shared memory (SSZ/DDZ/2P).
+; d3 = +1 / −1. Jump to that zone and wrap. Prefer the remembered act;
+; act-0 zones keep the shared memory and land on their only row.
 SoundOptions_StepZone:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		lea	(SoundOptions_LevelZones).l,a0
 		move.b	(a0,d0.w),d1
 		add.b	d3,d1
-		bmi.s	.done
+		bpl.s	.hi
+		move.b	#GOZone_Last,d1
+		bra.s	.seek
+.hi:
 		cmpi.b	#GOZone_Last,d1
-		bhi.s	.done
+		bls.s	.seek
+		moveq	#0,d1
+.seek:
 		move.b	(Game_options_remembered_act).w,d6
 		moveq	#-1,d2
 		moveq	#0,d0
@@ -460,7 +455,7 @@ SoundOptions_StepZone:
 		beq.s	.got
 .next:
 		addq.w	#1,d0
-		cmpi.w	#GOLevel_Count,d0
+		cmpi.w	#GOLevel_Count+PickerExtra+S3D_TrackCount,d0
 		blo.s	.find
 		tst.w	d2
 		bmi.s	.done
@@ -1446,14 +1441,29 @@ SoundOptions_LevSelZone:
 SoundOptions_LevSelAct:
 		dc.b	$11,$12,$11,$12,$11,$12,$11,$12,$11,$12,$11,$12
 		dc.b	$11,$12,$11,$12,$11,$12,$11,0,0,$11,$12,0
-; Zone ids: 0–12 campaign (SSZ=10, DEZ=11, DDZ=12), 13–17 = 2P one-act.
+; Zone ids follow the on-screen list.
+; 0–12 campaign (SSZ=10, DEZ=11, DDZ=12), 13–17 = 2P one-act,
+; 18–35 = one zone per jingle/slot row, 36–42 = S3D act pairs.
 SoundOptions_LevelZones:
 		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11,12
 		dc.b	13,14,15,16,17
-; Act bytes: 1/2 for two-act zones; 0 for SSZ/DDZ/2P (Remember Act like SSZ/DDZ).
+		dc.b	18,19,20,21,22,23,24,25,26
+		dc.b	27,28,29,30,31,32,33,34,35
+		dc.b	36,36,37,37,38,38,39,39,40,40,41,41,42,42
+	if (*-SoundOptions_LevelZones)<>(GOLevel_Count+PickerExtra+S3D_TrackCount)
+		fatal "SoundOptions_LevelZones size"
+	endif
+; Act bytes: 1/2 for two-act zones (campaign and S3D). 0 for SSZ/DDZ/2P
+; and every jingle/slot row, which keep the shared remembered act.
 SoundOptions_LevelActs:
 		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,0,1,2,0
 		dc.b	0,0,0,0,0
+		dc.b	0,0,0,0,0,0,0,0,0
+		dc.b	0,0,0,0,0,0,0,0,0
+		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2
+	if (*-SoundOptions_LevelActs)<>(GOLevel_Count+PickerExtra+S3D_TrackCount)
+		fatal "SoundOptions_LevelActs size"
+	endif
 SoundOptions_LevelMusic:
 		dc.b	mus_AIZ1, mus_AIZ2, mus_HCZ1, mus_HCZ2
 		dc.b	mus_MGZ1, mus_MGZ2, mus_CNZ1, mus_CNZ2
