@@ -47,6 +47,12 @@ FixBugs = 1
 ; If 1, fixes multiple bugs within the game
 
 AlwaysEnableCheats = 0
+
+; FBZ1 campaign split-screen. 0 leaves every level on one screen.
+; The playable proof ROM is built with -D SplitScreenCoop=1.
+	ifndef SplitScreenCoop
+SplitScreenCoop = 0
+	endif
 ; If 1, the level-select and debug cheats are on from the title screen.
 ; The retail title code that would enter them is still dummied out (it returns
 ; immediately). When SMPS_SoundOptionsMenu is on, the S3 title menu always
@@ -578,6 +584,12 @@ VInt:
 
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		beq.s	+
+		move.w	#$8230,(VDP_control_port).l	; top half uses the normal plane A
++
+	endif
 		btst	#6,(Graphics_flags).w
 		beq.s	+	; branch if it's not a PAL system
 		move.w	#$700,d0
@@ -685,6 +697,11 @@ VInt_0_NoWater:
 		; even during a lag frame so that the top half of the screen
 		; shows the correct sprites.
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.s	+
+		tst.w	(Split_screen_flag).w
++
+	endif
 		beq.s	VInt_0_Done
 
 		; Update V-Scroll.
@@ -806,6 +823,11 @@ VInt_8_Cont:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.s	+
+		tst.w	(Split_screen_flag).w
++
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -883,6 +905,11 @@ VInt_A_C:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.s	+
+		tst.w	(Split_screen_flag).w
++
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -1037,16 +1064,30 @@ HInt:
 		move.w	#0,(H_int_flag).w
 		move.l	a5,-(sp)
 		move.l	d0,-(sp)
+	if SplitScreenCoop
+		move.l	d1,-(sp)
+		move.w	#$FFF,d1
+	endif
 
 -
 		move.w	(VDP_control_port).l,d0
 		andi.w	#4,d0	; is horizontal blanking occurring?
+	if SplitScreenCoop
+		dbeq	d1,-	; wait while blank is clear, then give up
+	else
 		beq.s	-	; if not, wait until it is
+	endif
 
 		move.w	(VDP_reg_1_command).w,d0
 		andi.b	#$BF,d0
 		move.w	d0,(VDP_control_port).l	; blank the display
 
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		beq.s	+
+		move.w	#$8220,(VDP_control_port).l	; lower half reads player 2's foreground
++
+	endif
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value_P2_copy).w,(VDP_data_port).l
@@ -1068,13 +1109,23 @@ HInt:
 +
 		startZ80
 
+	if SplitScreenCoop
+		move.w	#$FFF,d1
+	endif
 -
 		move.w	(VDP_control_port).l,d0
 		andi.w	#4,d0	; is a horizontal blank occurring?
+	if SplitScreenCoop
+		dbeq	d1,-
+	else
 		beq.s	-	; if not, wait
+	endif
 		move.w	(VDP_reg_1_command).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(VDP_control_port).l	; enable display
+	if SplitScreenCoop
+		move.l	(sp)+,d1
+	endif
 		move.l	(sp)+,d0
 		movea.l	(sp)+,a5
 
@@ -1641,6 +1692,9 @@ Plane_Map_To_VRAM_2:
 
 
 Add_To_DMA_Queue:
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapVRAM).l
+	endif
 	if Sonic3_Complete
 		; Detect if transfer crosses 128KB boundary
 		lsr.l	#1,d1
@@ -1992,7 +2046,11 @@ Load_PLC:
 
 .queuePieces:
 		move.l	(a1)+,(a2)+	; store compressed data location
-		move.w	(a1)+,(a2)+	; store destination in VRAM
+		move.w	(a1)+,d2	; store destination in VRAM
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapVRAM).l
+	endif
+		move.w	d2,(a2)+
 		dbf	d0,.queuePieces
 
 .done:
@@ -2024,7 +2082,11 @@ Load_PLC_Raw:
 
 .queuePieces:
 		move.l	(a1)+,(a2)+
-		move.w	(a1)+,(a2)+
+		move.w	(a1)+,d2
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapVRAM).l
+	endif
+		move.w	d2,(a2)+
 		dbf	d0,.queuePieces
 
 .done:
@@ -2053,7 +2115,11 @@ Load_PLC_2:
 
 .queuePieces:
 		move.l	(a1)+,(a2)+
-		move.w	(a1)+,(a2)+
+		move.w	(a1)+,d2
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapVRAM).l
+	endif
+		move.w	d2,(a2)+
 		dbf	d0,.queuePieces
 
 .done:
@@ -2636,6 +2702,9 @@ Kos_Decomp_Done:
 
 
 Queue_Kos_Module:
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapVRAM).l
+	endif
 		lea	(Kos_module_queue).w,a2
 		tst.l	(a2)	; is the first slot free?
 		beq.s	Process_Kos_Module_Queue_Init	; if it is, branch
@@ -6479,6 +6548,15 @@ loc_6034:
 		move.w	(Saved2_apparent_zone_and_act).w,(Apparent_zone_and_act).w
 
 loc_6040:
+	if SplitScreenCoop
+		clr.w	(Split_screen_flag).w
+		clr.w	(Split_screen_hud_y).w
+		cmpi.w	#$400,(Current_zone_and_act).w
+		bne.s	+
+		move.w	#1,(Split_screen_flag).w
+		move.w	#1,(Debug_cheat_flag).w
++
+	endif
 		move.w	(Current_zone_and_act).w,d0
 
 		; Useless code. Player_mode has not been set yet, and level $D00 has the same PLCs as level 0
@@ -6570,7 +6648,7 @@ loc_60DE:
 loc_6182:
 		move.w	#$8AFF,(H_int_counter_command).w
 		tst.w	(Competition_mode).w
-		beq.s	loc_61BE
+		beq.s	SplitScreen_HintCheck
 		move.w	#$4EF9,(H_int_jump).w
 		move.l	#HInt,(H_int_addr).w
 		move.w	#$8014,(a6)
@@ -6581,6 +6659,17 @@ loc_6182:
 		cmpi.b	#$F,(Current_zone).w
 		bne.s	loc_61BE
 		move.w	#$9011,(a6)
+		bra.s	loc_61BE
+
+SplitScreen_HintCheck:
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		beq.s	loc_61BE
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		move.w	#$8014,(a6)
+		move.w	#$8A70,(H_int_counter_command).w
+	endif
 
 loc_61BE:
 		move.w	(H_int_counter_command).w,(a6)
@@ -6694,6 +6783,9 @@ loc_6310:
 		jsr	(LoadLevelLoadBlock2).l
 		move	#$2700,sr
 		jsr	(j_LevelSetup).l
+	if SplitScreenCoop
+		jsr	(SplitScreen_InitPlanes).l
+	endif
 		move	#$2300,sr
 		jsr	(Animate_Init).l
 		bsr.w	LoadSolids
@@ -6815,9 +6907,20 @@ loc_64DC:
 
 LevelLoop:
 		bsr.w	Pause_Game
+	if SplitScreenCoop
+		move.b	(Ctrl_1_held).w,d0
+		andi.b	#button_A_mask|button_B_mask|button_C_mask,d0
+		cmpi.b	#button_A_mask|button_B_mask|button_C_mask,d0
+		bne.s	+
+		move.w	#1,(Debug_mode_flag).w
++
+	endif
 		move.b	#VInt_ID_8,(V_int_routine).w
 		jsr	(Process_Kos_Queue).l
 		bsr.w	Wait_VSync
+	if SplitScreenCoop
+		jsr	(SplitScreen_UploadP2).l
+	endif
 		addq.w	#1,(Level_frame_counter).w
 		bsr.w	Demo_PlayRecord
 		jsr	(Animate_Palette).l
@@ -16138,6 +16241,9 @@ Obj_SaveScreen_NoSave_Slot:
 		move.w	(Dataselect_nosave_player).w,(Player_option).w
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if SplitScreenCoop
+		jsr	(SplitScreen_NewGameStart).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -16394,6 +16500,9 @@ loc_D5FE:
 		move.b	d0,2(a1)
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if SplitScreenCoop
+		jsr	(SplitScreen_NewGameStart).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -16929,6 +17038,10 @@ Clear_Text:
 Render_HUD_P1:
 		tst.w	(Debug_mode_flag).w
 		bne.s	Render_HUD
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		bne.s	Render_HUD
+	endif
 		rts
 ; End of function Render_HUD_P1
 
@@ -16973,6 +17086,10 @@ loc_DB84:
 loc_DB92:
 		addi.w	#$8F,d0
 		move.w	#$108,d1
+	if SplitScreenCoop
+		add.w	(Split_screen_hud_y).w,d1
+		clr.w	(Split_screen_hud_y).w
+	endif
 		move.w	#make_art_tile(ArtTile_Ring+$E,0,1),d5
 		lea	Map_HUD(pc),a1
 		adda.w	(a1,d4.w),a1
@@ -16991,6 +17108,13 @@ locret_DBB2:
 
 
 Render_HUD_P2:
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		beq.s	+
+		move.w	#112,(Split_screen_hud_y).w
+		bra.w	Render_HUD
++
+	endif
 		rts
 ; End of function Render_HUD_P2
 
@@ -35272,6 +35396,11 @@ Init_SpriteTable:
 		clr.l	(Current_sprite_table_page).w ; Clears both Current_sprite_table_page and Sprite_table_page_flip_pending!
 	endif
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.s	+
+		tst.w	(Split_screen_flag).w
++
+	endif
 		beq.s	loc_1AA9E
 		lea	(Sprite_table).w,a0
 		bsr.s	Init_SpriteTable2
@@ -35680,6 +35809,10 @@ locret_1AD1E:
 
 Render_Sprites:
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.w	Render_Sprites_CompetitionMode
+		tst.w	(Split_screen_flag).w
+	endif
 		bne.w	Render_Sprites_CompetitionMode
 		moveq	#$50-1,d7
 		moveq	#0,d6
@@ -35919,6 +36052,9 @@ loc_1AF62:
 
 
 sub_1AF6C:
+	if SplitScreenCoop
+		jsr	(SplitScreen_MapArtTile).l
+	endif
 		lsr.b	#1,d6
 		bcs.s	loc_1AF9E
 		lsr.b	#1,d6
@@ -37648,6 +37784,9 @@ loc_1BFB8:
 		clr.w	(V_scroll_amount_P2).w
 		tst.w	(Competition_mode).w
 		bne.w	loc_1C02C
+		; Split-screen co-op stays on this path. MoveCameraX_2P adds $400
+		; to the camera, which is the competition layout base, and that
+		; sends the campaign camera off the level.
 		tst.b	(Scroll_lock).w
 		bne.s	loc_1C028
 		lea	(Player_1).w,a0
@@ -37676,10 +37815,21 @@ loc_1C024:
 		bsr.w	MoveCameraY
 
 loc_1C028:
+	if SplitScreenCoop
+		jsr	(SplitScreen_MoveCameras).l
+	endif
 		bra.w	Do_ResizeEvents
 ; ---------------------------------------------------------------------------
 
 loc_1C02C:
+	if SplitScreenCoop
+		tst.w	(Split_screen_flag).w
+		beq.s	+
+		move.l	(Camera_min_X_pos).w,(Camera_min_X_pos_P2).w
+		move.l	(Camera_min_Y_pos).w,(Camera_min_Y_pos_P2).w
+		move.w	(Distance_from_top).w,(Distance_from_top_P2).w
++
+	endif
 		tst.b	(Scroll_lock).w
 		bne.s	loc_1C06E
 		lea	(Player_1).w,a0
@@ -37811,6 +37961,11 @@ loc_1C132:
 loc_1C13C:
 		move.w	d3,d1
 		tst.w	(Competition_mode).w
+	if SplitScreenCoop
+		bne.s	+
+		tst.w	(Split_screen_flag).w
++
+	endif
 		beq.s	loc_1C146
 		lsr.w	#1,d1
 
@@ -101729,6 +101884,9 @@ ScreenEvents:
 		jsr	(a1)
 		move.w	(Camera_Y_pos_copy).w,(V_scroll_value).w
 		move.w	(Camera_Y_pos_BG_copy).w,(V_scroll_value_BG).w
+	if SplitScreenCoop
+		jsr	(SplitScreen_AfterEvents).l
+	endif
 		rts
 ; End of function ScreenEvents
 
@@ -108277,6 +108435,9 @@ FBZ1BGE_Normal:
 		beq.s	loc_529EE
 		clr.w	(Events_fg_5).w		; Check for transition flag
 		movem.l	d7-a0/a2-a3,-(sp)
+	if SplitScreenCoop
+		jsr	(SplitScreen_Leave).l
+	endif
 		moveq	#PLCID_1C,d0
 		jsr	(Load_PLC).l
 		move.w	#$401,(Current_zone_and_act).w
@@ -202979,6 +203140,10 @@ SSLayoutData2_Kos:
 		dc.b $FF
 	else
 		even
+	endif
+
+	if SplitScreenCoop
+		include "General/SplitScreen/Coop.asm"
 	endif
 
 	if AudioMapper
