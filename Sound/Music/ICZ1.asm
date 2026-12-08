@@ -253,23 +253,23 @@ Snd_ICZ1_Loop1B:
 ; Rip lead. Body is flat sTone_0D at the channel's own volume.
 ; The last hold fades on sTone_2A. Times are ticks from the hook
 ; downbeat. Each half is $180. A releases on G. B releases on Eb.
-; Both halves use the same ticks through F. From note 7 through F the
-; notes touch, then one rest. A fades on G. B fades on Eb. Each fade
-; still starts at tick $120.
+; Both halves use the same ticks through the fade. From note 7 through
+; the fade the notes touch. F keeps the old rest's tick so the fade
+; still starts at tick $120. A fades on G. B fades on Eb.
 Snd_ICZ1_Loop1C:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
 	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
 	smpsPSGvoice        sTone_2A
-	dc.b	nG5, $60
+	dc.b	smpsNoAttack, nG5, $60
 	smpsPSGvoice        sTone_0D
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
 	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
 	smpsPSGvoice        sTone_2A
-	dc.b	nEb5, $60
+	dc.b	smpsNoAttack, nEb5, $60
 	smpsPSGvoice        sTone_16
 	smpsPSGvoice        sTone_02
 	smpsAlterPitch      $18
@@ -288,16 +288,16 @@ Snd_ICZ1_Loop1E:
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
 	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
 	smpsPSGvoice        sTone_2A
-	dc.b	nG5, $60
+	dc.b	smpsNoAttack, nG5, $60
 	smpsPSGvoice        sTone_0D
 	dc.b	nRst, $01, nG5, $17, nC5, $1B, nRst, $09, nC6, $19, nBb5, $0B
 	dc.b	nG5, $17, nRst, $01, nC5, $17, nRst, $0D, nBb5, $19
 	dc.b	nAb5, $0C, nG5, $16, nAb5, $0D
-	dc.b	nBb5, $0D, nEb5, $17, nF5, $17, nRst, $01
+	dc.b	nBb5, $0D, nEb5, $17, nF5, $18
 	smpsPSGvoice        sTone_2A
-	dc.b	nEb5, $60
+	dc.b	smpsNoAttack, nEb5, $60
 	smpsPSGvoice        sTone_0D
 	smpsLoop            $01, $02, Snd_ICZ1_Loop1E
 	smpsPSGvoice        sTone_16
