@@ -5,6 +5,9 @@
 ; Lead patch $03 is the final VGM voice. PSG3 is tone channel 3
 ; from that VGM. Operators are swapped into Clone Driver order
 ; (smpsVc op1 is written to YM op4) so the registers match the VGM.
+; The loop is the whole song, 4608 ticks, back to each channel's start.
+; Each FM track clears its volume before that jump so the next pass
+; starts at the same level.
 YellowDesert_Header:
 	smpsHeaderStartSong	3
 	smpsHeaderVoice	YellowDesert_Patches
@@ -422,6 +425,7 @@ YellowDesert_FM1:
 	dc.b	nRst, $08, nC6, $08, nBb5, $08, nA5, $08
 	dc.b	nC6, $10, nRst, $10, nBb5, $10, nRst, $10
 	dc.b	nA5, $10, nRst, $10, nFs4, $08, nG4, $07
+	smpsAlterVol	$F4
 	smpsJump	YellowDesert_FM1
 YellowDesert_FM2:
 	smpsPan		panCenter, $00
@@ -491,6 +495,7 @@ YellowDesert_FM2:
 	dc.b	nEb4, $08, nD4, $08, nC4, $08, nA3, $10
 	dc.b	nRst, $10, nG3, $10, nRst, $10, nFs3, $10
 	dc.b	nRst, $10, nA2, $08, nBb2, $07
+	smpsAlterVol	$F0
 	smpsJump	YellowDesert_FM2
 YellowDesert_FM3:
 	smpsPan		panCenter, $00
@@ -586,6 +591,7 @@ YellowDesert_FM3:
 	dc.b	nA3, $08, nBb3, $08, nA3, $08, nG3, $08
 	dc.b	nF3, $08, nC3, $20, nBb2, $20, nA2, $20
 	dc.b	nFs3, $08, nG3, $07
+	smpsAlterVol	$F3
 	smpsJump	YellowDesert_FM3
 YellowDesert_FM4:
 	smpsPan		panCenter, $00
@@ -646,6 +652,7 @@ YellowDesert_FM4:
 	dc.b	nG2, $10, nC2, $10, nE2, $08, nC2, $08
 	dc.b	nE2, $08, nG2, $08, nAb2, $08, nG2, $08
 	dc.b	nE2, $08, nRst, $7F, smpsNoAttack, $18
+	smpsAlterVol	$F1
 	smpsJump	YellowDesert_FM4
 YellowDesert_FM5:
 	smpsPan		panCenter, $00
@@ -729,6 +736,7 @@ YellowDesert_FM5:
 	dc.b	nD3, $04, nF3, $04, nD3, $04, nF3, $04
 	dc.b	nD3, $04, nF3, $04, nD3, $04, nF3, $04
 	dc.b	nD3, $04, nF3, $04, nRst, $6F
+	smpsAlterVol	$F0
 	smpsJump	YellowDesert_FM5
 YellowDesert_PSG1:
 	smpsPSGvoice	$00
