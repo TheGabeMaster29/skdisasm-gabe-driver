@@ -27,19 +27,19 @@ SoundOpt_Rows = 9
 ; drawn with SoundOptions_PlaceRow (its label in SoundOptions_Text, value
 ; length in d1) or that same formula. Do not pin a column.
 SoundOpt_PlaneWidth = 40
-	if strlen("DELAY FIRST FRAME")+1+3>SoundOpt_PlaneWidth
+	if strlen("DELAY FIRST FRAME:")+1+3>SoundOpt_PlaneWidth
 		fatal "Game Options row does not fit the plane"
 	endif
-	if strlen("Comp Title Card")+1+3>SoundOpt_PlaneWidth
+	if strlen("COMP TITLE CARD:")+1+3>SoundOpt_PlaneWidth
 		fatal "Comp Title Card does not fit the plane"
 	endif
-	if strlen("MUSIC EVENT: ")+strlen("LAVA REEF 2 * HPZ")>SoundOpt_PlaneWidth
-		fatal "Music Event row does not fit the plane"
+	if strlen("MUSIC TRACK: ")+strlen("LAVA REEF 2 * HPZ")>SoundOpt_PlaneWidth
+		fatal "Music Track row does not fit the plane"
 	endif
-	if strlen("VERSION")+1+strlen("Flintstones")>SoundOpt_PlaneWidth
+	if strlen("MUSIC VERSION:")+1+strlen("Flintstones")>SoundOpt_PlaneWidth
 		fatal "Version row does not fit the plane"
 	endif
-	if strlen("VERSION")+1+strlen("S3D Boss 1")>SoundOpt_PlaneWidth
+	if strlen("MUSIC VERSION:")+1+strlen("S3D Boss 1")>SoundOpt_PlaneWidth
 		fatal "S3D Boss version name does not fit the plane"
 	endif
 SoundOpt_DefaultNameLen = 7
@@ -120,6 +120,7 @@ SoundOptions:
 		move.w	#palette_line_3,d3
 		bsr.w	SoundOptions_DrawSelected
 		move	#$2300,sr
+		bsr.w	SoundOptions_BiasScroll
 		move.b	#VInt_ID_16,(V_int_routine).w
 		jsr	(Wait_VSync).l
 		move.w	(VDP_reg_1_command).w,d0
@@ -141,6 +142,7 @@ SoundOptions_FromLevel:
 		move.w	#palette_line_3,d3
 		bsr.w	SoundOptions_DrawSelected
 		move	#$2300,sr
+		bsr.w	SoundOptions_BiasScroll
 		jsr	(Pal_FadeFromBlack).l
 
 SoundOptions_Main:
@@ -184,6 +186,7 @@ SoundOptions_Exit:
 		; DAC kit to S3K before SRAM save so title/level-select music
 		; does not keep the last auditioned level kit.
 		move.b	#DACKit_S3K,(DAC_DrumKit).w
+		clr.l	(V_scroll_value).w
 		jsr	(DriverOptions_Save).l
 		cmpi.b	#1,(Sound_options_source).w
 		bne.s	.sega
@@ -1353,11 +1356,18 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
-; Rows are one blank line apart. The block is centered on the 28-line
-; plane: top margin is (28 - block) / 2, and the spare line stays on
-; the bottom. A new row recenters the block because the start line is
-; computed from SoundOpt_Rows. Every stamp and the highlight read this
-; table, so they move together. There is no cursor sprite.
+; Rows are one blank line apart. The tile block is centered on the
+; 28-line plane: top margin is (28 - block) / 2, spare line on the
+; bottom. Glyph ink does not fill the tile, so that placement left the
+; ink 4px high (measured y 41–174: 41px above, 49px below). One more
+; tile row would swap those margins. SoundOptions_BiasScroll moves
+; plane A down 4px so the ink margins meet. A new row recenters the
+; tile block because the start line comes from SoundOpt_Rows. Every
+; stamp and the highlight read this table. There is no cursor sprite.
+SoundOptions_BiasScroll:
+		move.w	#256-4,(V_scroll_value_FG).w	; 32-tile plane, content down 4px
+		clr.w	(V_scroll_value_BG).w
+		rts
 SoundOpt_PlaneLines = 28
 SoundOpt_LinePitch = 2
 SoundOpt_BlockLines = SoundOpt_LinePitch*(SoundOpt_Rows-1)+1
@@ -1381,16 +1391,16 @@ ol set ol+SoundOpt_LinePitch
 ; index as its SoundOptions_Lines byte, then a PlaceRow with its value length.
 SoundOptions_Text:
 		levselstr " "
-		levselstr "VERSION"
-		levselstr "DRUM KIT"
-		levselstr "ENABLE FM6"
-		levselstr "Z80 NO ATTACK"
-		levselstr "DELAY FIRST FRAME"
-		levselstr "Comp Title Card"
+		levselstr "MUSIC VERSION:"
+		levselstr "DRUM KIT:"
+		levselstr "ENABLE FM6:"
+		levselstr "Z80 NO ATTACK:"
+		levselstr "DELAY FIRST FRAME:"
+		levselstr "COMP TITLE CARD:"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
 
-SoundOptions_MusicPrefix:	levselstr "MUSIC EVENT: "
+SoundOptions_MusicPrefix:	levselstr "MUSIC TRACK: "
 
 ; 2P-only titles (not in LevelSelectText). Campaign uses LevelSelectText.
 Name_ALZ:	levselstr "AZURE LAKE"
