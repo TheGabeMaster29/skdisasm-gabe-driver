@@ -186,6 +186,12 @@ SoundOptions_Exit:
 		; DAC kit to S3K before SRAM save so title/level-select music
 		; does not keep the last auditioned level kit.
 		move.b	#DACKit_S3K,(DAC_DrumKit).w
+		; Title screen and level select both fade this plane out after
+		; we return. Clearing the 4px bias first makes the rows jump up
+		; on the first fade frame. Fade while the bias is still loaded,
+		; then drop it once the palette is black. Start on Back and B
+		; on every other leaving row share this path. C does not leave.
+		jsr	(Pal_FadeToBlack).l
 		clr.l	(V_scroll_value).w
 		jsr	(DriverOptions_Save).l
 		cmpi.b	#1,(Sound_options_source).w
