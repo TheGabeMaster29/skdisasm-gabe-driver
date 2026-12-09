@@ -344,7 +344,6 @@ SoundOptions_Adjust:
 		lea	(Comp_TitleCard).w,a1
 		cmpi.b	#SoundOpt_TitleCard,d0
 		beq.s	SoundOptions_Flip
-		bra.s	SoundOptions_AdjustDone
 
 SoundOptions_AdjustDone:
 		rts
