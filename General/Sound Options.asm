@@ -359,7 +359,8 @@ SoundOptions_Flip:
 		rts
 ; ---------------------------------------------------------------------------
 
-; Left/Right step one entry (no wrap). A/B step one zone and wrap.
+; Left/Right step one entry and stop at the first and last row.
+; A/B step one zone and stop at the first and last zone.
 ; Act 1/2 rows share one remembered act. Act 0 rows (SSZ, DDZ, 2P,
 ; each jingle and slot) leave that memory alone. C plays the row.
 SoundOptions_LevelNav:
@@ -412,21 +413,20 @@ SoundOptions_NoteAct:
 .done:
 		rts
 
-; d3 = +1 / −1. Jump to that zone and wrap. Prefer the remembered act;
-; act-0 zones keep the shared memory and land on their only row.
+; d3 = +1 / −1. Jump to that zone. Stop at zone 0 and GOZone_Last
+; without changing the row or the remembered act. Prefer the remembered
+; act; act-0 zones keep the shared memory and land on their only row.
 SoundOptions_StepZone:
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		lea	(SoundOptions_LevelZones).l,a0
 		move.b	(a0,d0.w),d1
 		add.b	d3,d1
-		bpl.s	.hi
-		move.b	#GOZone_Last,d1
-		bra.s	.seek
-.hi:
+		bmi.s	.stay
 		cmpi.b	#GOZone_Last,d1
 		bls.s	.seek
-		moveq	#0,d1
+.stay:
+		rts
 .seek:
 		move.b	(Game_options_remembered_act).w,d6
 		moveq	#-1,d2
