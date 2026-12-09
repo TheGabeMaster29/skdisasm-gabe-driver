@@ -1351,9 +1351,27 @@ SoundOptions_DrawRow:
 ; End of function SoundOptions_DrawRow
 
 ; ---------------------------------------------------------------------------
-; 9 rows, nudged down on the 28-line plane (span 8…24).
+; Rows are one blank line apart. The block is centered on the 28-line
+; plane: top margin is (28 - block) / 2, and the spare line stays on
+; the bottom. A new row recenters the block because the start line is
+; computed from SoundOpt_Rows. Every stamp and the highlight read this
+; table, so they move together. There is no cursor sprite.
+SoundOpt_PlaneLines = 28
+SoundOpt_LinePitch = 2
+SoundOpt_BlockLines = SoundOpt_LinePitch*(SoundOpt_Rows-1)+1
+	if SoundOpt_BlockLines>SoundOpt_PlaneLines
+		fatal "Game Options rows do not fit the plane"
+	endif
+SoundOpt_FirstLine = (SoundOpt_PlaneLines-SoundOpt_BlockLines)/2
 SoundOptions_Lines:
-		dc.b	8,10,12,14,16,18,20,22,24
+ol set SoundOpt_FirstLine
+	rept SoundOpt_Rows
+		dc.b ol
+ol set ol+SoundOpt_LinePitch
+	endm
+	if (*-SoundOptions_Lines)<>SoundOpt_Rows
+		fatal "SoundOptions_Lines count"
+	endif
 		even
 ; Row labels, one per SoundOpt_* index. Index 0 is a placeholder: the
 ; music line is drawn by StampLevelName. Every other row is centered by
