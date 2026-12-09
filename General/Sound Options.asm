@@ -779,7 +779,7 @@ SoundOptions_StampVersion:
 		bra.w	.copy
 .unused:
 		lea	(SoundOptions_UnusedName).l,a0
-		moveq	#5-1,d1
+		moveq	#6-1,d1
 .copy:
 		addq.w	#1,d1			; PlaceRow wants the character count
 		moveq	#SoundOpt_Version,d0
@@ -1394,7 +1394,7 @@ SoundOptions_Boss1Name:
 SoundOptions_Boss2Name:
 		dc.b	"S3D Boss 2"
 SoundOptions_UnusedName:
-		dc.b	"S4EP1"
+		dc.b	"S4 EP1"
 SoundOptions_CreditsName:
 		dc.b	"CREDITS"
 SoundOptions_EndingName:
