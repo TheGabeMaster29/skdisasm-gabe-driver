@@ -19,8 +19,9 @@
 		incdac	GoSnare, "Sound/DAC/Sonic 1 & 2/GoSnare.pcm"
 		incdac	GoSnareS1P, "Sound/DAC/Sonic 1 & 2/GoSnareS1P.pcm"
 		; Simon Wai clap, scratch, and tom. DPCM Sample 3/4/6 decoded
-		; to signed PCM. Kick, snare, and timpani are the retail S2
-		; entries already in this bank, so they are not repeated.
+		; to unsigned PCM, center $80, which is what MegaPCM plays.
+		; Kick, snare, and timpani are the retail S2 entries already
+		; in this bank, so they are not repeated.
 		incdac	ClapS2P, "Sound/DAC/Sonic 2 Prototype/ClapS2P.pcm"
 		incdac	ScratchS2P, "Sound/DAC/Sonic 2 Prototype/ScratchS2P.pcm"
 		incdac	TomS2P, "Sound/DAC/Sonic 2 Prototype/TomS2P.pcm"
