@@ -59,11 +59,11 @@ SMPS_Z80NoAttack		= 1
 ;
 SMPS_DelayFirstFrame		= 1
 ;	| Default copied into v_smps_delay_frame when the driver loads.
-;	| If 1, restore the older tempo timing. The tempo counter starts at the
-;	| song's tempo, and the tempo check runs before the notes. When the tempo
-;	| is $80 or higher, the first note is held for one extra frame. If 0, the
-;	| counter starts at 0 and the check runs after the notes, so the first
-;	| note starts immediately.
+;	| If 1, match the original Sonic 3 & Knuckles Z80 driver. The tempo
+;	| check runs before the notes, and the counter starts at 0. The Z80
+;	| waits before the song exists and only then seeds the counter, so
+;	| the first tick must not add the tempo again. If 0, the counter
+;	| still starts at 0 and the check runs after the notes.
 ;
 SMPS_EnableFM6			= 0
 ;	| Default copied into v_smps_enable_fm6 when the driver loads.

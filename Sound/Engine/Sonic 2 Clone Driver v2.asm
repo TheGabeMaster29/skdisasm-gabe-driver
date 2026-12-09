@@ -1245,13 +1245,13 @@ Sound_PlayBGM:
 ; loc_72068:
 .nospeedshoes:
 	move.b	d0,SMPS_RAM.variables.v_main_tempo(a6)
-	tst.b	SMPS_RAM.v_smps_delay_frame(a6)
-	beq.s	.tempo_at_zero
-	move.b	d0,SMPS_RAM.variables.v_main_tempo_timeout(a6)	; Start the counter at the tempo, as the Z80 driver does
-	bra.s	.tempo_set
-.tempo_at_zero:
-	clr.b	SMPS_RAM.variables.v_main_tempo_timeout(a6)	; First note is not held an extra frame
-.tempo_set:
+	; Delay First Frame runs TempoWait before the tracks once this
+	; routine returns. The Z80's birth-frame wait already happened
+	; before the song existed, and the Z80 seeds the counter after
+	; that. Leave the counter at 0 so this frame's wait is the first
+	; add, not a second one. Off leaves it at 0 too and runs the wait
+	; after the notes.
+	clr.b	SMPS_RAM.variables.v_main_tempo_timeout(a6)
 	move.b	#5,SMPS_RAM.variables.v_pal_audio_countdown(a6)	; Clownacy | "reset PAL update tick to 5 (update immediately)"
 	movea.l	a4,a3
 
