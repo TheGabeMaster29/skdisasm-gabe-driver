@@ -6659,7 +6659,9 @@ loc_6182:
 		cmpi.b	#$F,(Current_zone).w
 		bne.s	loc_61BE
 		move.w	#$9011,(a6)
+	if SplitScreenCoop
 		bra.s	loc_61BE
+	endif
 
 SplitScreen_HintCheck:
 	if SplitScreenCoop
