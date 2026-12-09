@@ -2735,6 +2735,11 @@ Process_Kos_Module_Queue:
 
 +
 		move.w	(Kos_module_destination).w,d2
+		; Hold is 0 when no competition card is up. The first module of every
+		; level's primary art is queued at VRAM 0, so comparing against 0
+		; remaps those tiles (index 1 becomes $B, and $D-$F shift).
+		tst.w	(TitleCard_ColorHold).w
+		beq.s	+
 		cmp.w	(TitleCard_ColorHold).w,d2
 		bne.s	+
 		jsr	(TitleCard_RemapArt).l		; card pixels use a palette line the sprites do not
