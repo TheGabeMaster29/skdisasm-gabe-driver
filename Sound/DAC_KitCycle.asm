@@ -82,10 +82,7 @@ DACKit_ListS12:
 	kit	dSnareS3,		dSnare_S1			; Snare
 	kit	dSnare,			dSnare_S1			; Snare (S1/S2 id)
 	kit	dMuffledSnare,		dSnare_S1			; Muffled snare
-	kit	dTightSnare,		dSnare_S1			; Tight snare
 	kit	dMidpitchSnare,		dSnare_S1P			; Mid-pitch snare (S1 prototype snare, 16433 Hz)
-	kit	dLooseSnare,		dSnare_S1			; Loose snare
-	kit	dLooserSnare,		dSnare_S1			; Looser snare
 	kit	dQuickLooseSnare,	dSnare_S1			; Quick loose snare
 	kit	dDanceSnare,		dSnare_S1			; Dance snare
 	kit	dSnareGo,		dGoSnare_S2			; Snare + "Go!" (Launch Base)
@@ -112,7 +109,6 @@ DACKit_ListS12:
 	kit	dPowerTom,		dMidTom_S2			; Power tom
 
 	kit	dClapS3,		dClap_S2			; Clap
-	kit	dEchoedClapHit,		dClap_S2			; Echoed clap hit
 	kit	dLowerEchoedClapHit,	dClap_S2			; Lower echoed clap hit
 	kit	dEchoedClapHit_S3,	dClap_S2			; Echoed clap hit (S3)
 	kit	dLowerEchoedClapHit_S3,	dClap_S2			; Lower echoed clap hit (S3)
@@ -151,9 +147,6 @@ DACKit_ListS1P:
 	kit	dSnareS3,		dSnare_S1P			; Snare
 	kit	dSnare,			dSnare_S1P			; Snare (S1/S2 id)
 	kit	dMuffledSnare,		dSnare_S1P			; Muffled snare
-	kit	dTightSnare,		dSnare_S1P			; Tight snare
-	kit	dLooseSnare,		dSnare_S1P			; Loose snare
-	kit	dLooserSnare,		dSnare_S1P			; Looser snare
 	kit	dQuickLooseSnare,	dSnare_S1P			; Quick loose snare
 	kit	dDanceSnare,		dSnare_S1P			; Dance snare
 	kit	dSnareGo,		dGoSnare_S1P			; Snare + "Go!" (Launch Base, proto snare)
@@ -181,7 +174,6 @@ DACKit_ListS1P:
 	kit	dElectricFloorTom,	dFloorTom_S2P			; Electric floor tom
 	kit	dPowerTom,		dMidTom_S2P			; Power tom
 	kit	dClapS3,		dClap_S2P			; Clap
-	kit	dEchoedClapHit,		dClap_S2P			; Echoed clap hit
 	kit	dLowerEchoedClapHit,	dClap_S2P			; Lower echoed clap hit
 	kit	dEchoedClapHit_S3,	dClap_S2P			; Echoed clap hit (S3)
 	kit	dLowerEchoedClapHit_S3,	dClap_S2P			; Lower echoed clap hit (S3)
@@ -216,24 +208,12 @@ DACKit_ListS2P:
 	kit	dSnareS3,		dSnare_S2
 	kit	dSnare,			dSnare_S2
 	kit	dMuffledSnare,		dSnare_S2
-	kit	dTightSnare,		dSnare_S2
 	kit	dMidpitchSnare,		dSnare_S1P
-	kit	dLooseSnare,		dSnare_S2
-	kit	dLooserSnare,		dSnare_S2
 	kit	dQuickLooseSnare,	dSnare_S2
 	kit	dDanceSnare,		dSnare_S2
 	kit	dSnareGo,		dGoSnare_S2
 	kit	dBassHeySnare,		dBassHeySnare_S2
 	kit	dQuickHit,		dClap_S2P
-
-	kit	dTimpani,		dTimpani_S2
-	kit	dHiTimpaniS3,		dHiTimpani_S2
-	kit	dHiTimpani,		dHiTimpani_S2
-	kit	dMidTimpaniS3,		dMidTimpani_S2
-	kit	dMidTimpani,		dMidTimpani_S2
-	kit	dLowTimpaniS3,		dLowTimpani_S2
-	kit	dLowTimpani,		dLowTimpani_S2
-	kit	dVLowTimpani,		dVLowTimpani_S2
 
 	kit	dHighTom,		dHiTom_S2P
 	kit	dMidTomS3,		dMidTom_S2P
@@ -246,7 +226,6 @@ DACKit_ListS2P:
 	kit	dPowerTom,		dMidTom_S2P
 
 	kit	dClapS3,		dClap_S2P
-	kit	dEchoedClapHit,		dClap_S2P
 	kit	dLowerEchoedClapHit,	dClap_S2P
 	kit	dEchoedClapHit_S3,	dClap_S2P
 	kit	dLowerEchoedClapHit_S3,	dClap_S2P
