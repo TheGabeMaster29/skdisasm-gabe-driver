@@ -9,9 +9,9 @@
 ; The long recording repeats every 4627 ticks and has no separate intro.
 ; Each FM track clears its volume before that jump so the next pass
 ; starts at the same level.
-; The DAC pattern is every hit in one steady pass of the long VGM.
-; The old pattern ran about one tick fast per 256 ticks, so by
-; 0:14 it was a few ticks ahead of the melody and kept gaining.
+; The DAC pattern is every hit in one pass of the long VGM.
+; Each duration is that rip's gap to the next hit, rounded to a tick.
+; The total is still 4627 ticks, so the loop matches the other channels.
 ; dBassHeySnare is Bass Hey plus a snare, both at full level, with only
 ; the overflowing samples limited. It is not in this pattern yet.
 ; Write dBassHeySnare on a hit and the drum kit picks the snare:
@@ -869,67 +869,67 @@ YellowDesert_PSG2:
 	smpsPSGAlterVol	$FB
 	smpsJump	YellowDesert_PSG2
 YellowDesert_DAC1:
-	dc.b	dKickS3, $10, dKickS3, $0F, dSnareS3, $21, dKickS3, $18
-	dc.b	dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $21, dKickS3, $18, dKickS3, $08, dSnareS3, $10
-	dc.b	dBassHeySnare_S3, $10, dKickS3, $10, dKickS3, $10, dSnareS3, $20
-	dc.b	dKickS3, $18, dKickS3, $07, dSnareS3, $21, dKickS3, $10
-	dc.b	dKickS3, $10, dSnareS3, $21, dKickS3, $18, dKickS3, $08
-	dc.b	dSnareS3, $10, dBassHeySnare_S3, $10, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3, $20
-	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $21, dKickS3, $18
-	dc.b	dKickS3, $08, dSnareS3, $08, dSnareS3, $08, dBassHeySnare_S3, $08
-	dc.b	dSnareS3, $08, dKickS3, $10, dKickS3, $10, dSnareS3, $60
-	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $41, dSnareS3, $08
-	dc.b	dSnareS3, $08, dSnareS3, $10, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $38, dKickS3, $08, dSnareS3, $20, dKickS3, $10
-	dc.b	dKickS3, $10, dSnareS3, $39, dKickS3, $08, dSnareS3, $08
-	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $08, dKickS3, $10
-	dc.b	dKickS3, $10, dSnareS3, $60, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $41, dSnareS3, $08, dSnareS3, $08, dSnareS3, $10
-	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $38, dKickS3, $08
-	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $21
-	dc.b	dKickS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $20
-	dc.b	dKickS3, $20, dSnareS3, $20, dKickS3, $18, dKickS3, $08
-	dc.b	dSnareS3, $20, dKickS3, $20, dSnareS3, $21, dKickS3, $18
-	dc.b	dKickS3, $08, dSnareS3, $20, dKickS3, $20, dSnareS3, $20
-	dc.b	dKickS3, $18, dKickS3, $08, dSnareS3, $18, dSnareS3, $08
-	dc.b	dSnareS3, $20, dSnareS3, $21, dSnareS3, $18, dKickS3, $29
 	dc.b	dKickS3, $0F, dKickS3, $10, dSnareS3, $20, dKickS3, $18
 	dc.b	dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $08, dKickS3, $11, dKickS3, $10, dKickS3, $08
-	dc.b	dKickS3, $10, dSnareS3, $10, dBassHeySnare_S3, $10, dKickS3, $10
+	dc.b	dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3, $10
+	dc.b	dBassHeySnare_S3, $11, dKickS3, $10, dKickS3, $10, dSnareS3, $20
+	dc.b	dKickS3, $18, dKickS3, $08, dSnareS3, $20, dKickS3, $10
+	dc.b	dKickS3, $10, dSnareS3, $20, dKickS3, $18, dKickS3, $08
+	dc.b	dSnareS3, $10, dBassHeySnare_S3, $11, dKickS3, $10, dKickS3, $10
+	dc.b	dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3, $20
+	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $20, dKickS3, $18
+	dc.b	dKickS3, $08, dSnareS3, $08, dSnareS3, $08, dBassHeySnare_S3, $08
+	dc.b	dSnareS3, $09, dKickS3, $10, dKickS3, $10, dSnareS3, $60
+	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $40, dSnareS3, $08
+	dc.b	dSnareS3, $08, dSnareS3, $11, dKickS3, $10, dKickS3, $10
+	dc.b	dSnareS3, $38, dKickS3, $08, dSnareS3, $20, dKickS3, $10
+	dc.b	dKickS3, $10, dSnareS3, $38, dKickS3, $08, dSnareS3, $08
+	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $09, dKickS3, $10
+	dc.b	dKickS3, $10, dSnareS3, $60, dKickS3, $10, dKickS3, $10
+	dc.b	dSnareS3, $40, dSnareS3, $08, dSnareS3, $08, dSnareS3, $11
+	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $38, dKickS3, $08
+	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $20
+	dc.b	dKickS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $21
+	dc.b	dKickS3, $20, dSnareS3, $20, dKickS3, $18, dKickS3, $08
+	dc.b	dSnareS3, $20, dKickS3, $20, dSnareS3, $20, dKickS3, $18
+	dc.b	dKickS3, $08, dSnareS3, $21, dKickS3, $20, dSnareS3, $20
+	dc.b	dKickS3, $18, dKickS3, $08, dSnareS3, $18, dSnareS3, $08
+	dc.b	dSnareS3, $20, dSnareS3, $20, dSnareS3, $18, dKickS3, $2A
+	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $20, dKickS3, $18
+	dc.b	dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3, $10
+	dc.b	dSnareS3, $08, dKickS3, $10, dKickS3, $10, dKickS3, $08
+	dc.b	dKickS3, $10, dSnareS3, $10, dBassHeySnare_S3, $11, dKickS3, $10
 	dc.b	dKickS3, $10, dSnareS3, $20, dKickS3, $18, dKickS3, $08
 	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $08
-	dc.b	dKickS3, $11, dKickS3, $10, dKickS3, $08, dKickS3, $10
-	dc.b	dSnareS3, $10, dBassHeySnare_S3, $10, dKickS3, $10, dKickS3, $10
+	dc.b	dKickS3, $10, dKickS3, $10, dKickS3, $08, dKickS3, $10
+	dc.b	dSnareS3, $10, dBassHeySnare_S3, $11, dKickS3, $10, dKickS3, $10
 	dc.b	dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3, $08
 	dc.b	dKickS3, $18, dKickS3, $10, dKickS3, $10, dSnareS3, $08
-	dc.b	dKickS3, $11, dKickS3, $08, dKickS3, $18, dKickS3, $08
-	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $08, dSnareS3, $08
+	dc.b	dKickS3, $10, dKickS3, $08, dKickS3, $18, dKickS3, $08
+	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $09, dSnareS3, $08
 	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $60, dKickS3, $10
-	dc.b	dKickS3, $10, dSnareS3, $41, dSnareS3, $08, dSnareS3, $08
-	dc.b	dSnareS3, $10, dKickS3, $10, dKickS3, $10, dSnareS3, $38
+	dc.b	dKickS3, $10, dSnareS3, $40, dSnareS3, $08, dSnareS3, $08
+	dc.b	dSnareS3, $11, dKickS3, $10, dKickS3, $10, dSnareS3, $38
 	dc.b	dKickS3, $08, dSnareS3, $20, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $21, dKickS3, $10, dSnareS3, $08, dSnareS3, $08
-	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $18
+	dc.b	dSnareS3, $20, dKickS3, $10, dSnareS3, $08, dSnareS3, $08
+	dc.b	dSnareS3, $21, dKickS3, $10, dKickS3, $10, dSnareS3, $18
 	dc.b	dKickS3, $10, dKickS3, $08, dSnareS3, $08, dKickS3, $08
 	dc.b	dKickS3, $10, dSnareS3, $10, dKickS3, $10, dKickS3, $10
-	dc.b	dSnareS3, $08, dKickS3, $11, dSnareS3, $08, dKickS3, $10
-	dc.b	dSnareS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $10
+	dc.b	dSnareS3, $08, dKickS3, $10, dSnareS3, $08, dKickS3, $10
+	dc.b	dSnareS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $11
 	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $38, dKickS3, $08
-	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $21
-	dc.b	dKickS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $20
+	dc.b	dSnareS3, $20, dKickS3, $10, dKickS3, $10, dSnareS3, $20
+	dc.b	dKickS3, $10, dSnareS3, $08, dSnareS3, $08, dSnareS3, $21
 	dc.b	dKickS3, $20, dSnareS3, $18, dKickS3, $08, dKickS3, $10
 	dc.b	dKickS3, $08, dKickS3, $08, dSnareS3, $10, dSnareS3, $10
-	dc.b	dKickS3, $20, dSnareS3, $09, dKickS3, $10, dKickS3, $18
-	dc.b	dKickS3, $10, dSnareS3, $20, dKickS3, $10, dKickS3, $10
+	dc.b	dKickS3, $20, dSnareS3, $08, dKickS3, $10, dKickS3, $18
+	dc.b	dKickS3, $10, dSnareS3, $21, dKickS3, $10, dKickS3, $10
 	dc.b	dSnareS3, $08, dKickS3, $10, dKickS3, $08, dKickS3, $08
 	dc.b	dSnareS3, $08, dKickS3, $10, dSnareS3, $08, dKickS3, $08
 	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $18, dKickS3, $08
-	dc.b	dSnareS3, $15, dKickS3, $04, dKickS3, $05, dKickS3, $04
-	dc.b	dSnareS3, $0F, dKickS3, $10, dSnareS3, $08
-	dc.b	dSnareS3, $08, dSnareS3, $08, dSnareS3, $09
+	dc.b	dSnareS3, $14, dKickS3, $04, dKickS3, $04, dKickS3, $04
+	dc.b	dSnareS3, $10, dKickS3, $10, dSnareS3, $08, dSnareS3, $09
+	dc.b	dSnareS3, $08, dSnareS3, $09
 	smpsJump	YellowDesert_DAC1
 YellowDesert_Patches:
 	smpsVcAlgorithm	$03
