@@ -14,10 +14,9 @@
 ; DAC_ApplyKit runs only when a new hit is sent. It does not write to the
 ; Z80, so the sample already playing finishes on the old kit.
 ;
-; Kit ids are S3K, S2, S1P, then S2P. The menu opens on S3K.
-; Right walks S1P, S2, S2P, then back to S3K. Left is the reverse.
-; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. On-screen names are
-; "S3K", "S2 ", "S1P", and "S2P".
+; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. The menu opens on S3K
+; because that id is 0. Right walks S1P, S2P, S2, then S3K.
+; Left is the reverse. On-screen names are "S3K", "S2 ", "S1P", and "S2P".
 ;	S3K	retail S3/S&K. The two S3D-only drums use their own samples.
 ;	S2	S1 kick, snare, and timpani, plus S2 clap/scratch/tom/bongo.
 ;		The table label is DACKit_ListS12. Unchanged by S2P.
