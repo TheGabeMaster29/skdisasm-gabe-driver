@@ -377,6 +377,21 @@ GSVS_Boot:
 		clr.b	(Competition_items).w		; Enabled: +10, -10, bumper
 		rts
 
+; Level load clears object RAM, which is where these words live, so the
+; match is armed again after that clear. Items are left as the menu set them.
+GSVS_Rearm:
+		move.b	#1,(GS_VS_active).w
+		clr.b	(GS_VS_phase).w
+		clr.b	(GS_VS_armed).w
+		clr.w	(GS_VS_hold).w
+		clr.w	(GS_VS_unbanked).w
+		clr.w	(GS_VS_banked).w
+		clr.w	(GS_VS_unbanked_p2).w
+		clr.w	(GS_VS_banked_p2).w
+		clr.w	(GS_VS_start_x).w
+		clr.w	(GS_VS_start_y).w
+		rts
+
 GSVS_Arm:
 		tst.b	(GS_VS_active).w
 		beq.s	.ret
@@ -633,12 +648,12 @@ GSVS_WordMap:
 		dc.b  $F8,   0,   0,   2,   0,   0
 		dc.b  $F8,   0,   0,   3,   0,   8
 		even
-; Course plate for the match-race row. B and N are from BALLOON, U from
-; AZURE, S from DESERT. The plates have no digit, so the 2 is the best-time
-; numeral from this same art ($A505/$A511), drawn on the letter row.
+; Blank course plate. The name is a later task (title card or Competition
+; menu font, "BONUS 2"). This is the same banner, slant, and bar as the
+; other rows, with the letter area left empty.
 GSVS_BonusPlate:
-		dc.w $A48D,$A4DE,$A4E3,$A4E4,$A4E7,$A4E8,$A43E,$A43F,$A4B9,$A4BA,$A444,$A505,$A444,$A444,$A444
-		dc.w $A498,$A4E9,$A4EE,$A4EF,$A4F2,$A4F3,$A449,$A44A,$A4C4,$A4C5,$A2FB,$A511,$A2FB,$A2FB,$A44F
+		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A444,$A444,$A444,$A444,$A444
+		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A44F
 		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A44F,$A2AB
 		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A44F,$A2AB,$A2AB
 		dc.w $A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A461,$A2AB,$A2AB,$A2AB

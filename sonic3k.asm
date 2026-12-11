@@ -6673,6 +6673,14 @@ loc_60DA:
 loc_60DE:
 		clearRAM	Sprite_table_input,(Sprite_table_input_end-Sprite_table_input)
 		clearRAM	Object_RAM,(Object_RAM_end2-Object_RAM)
+	if GlowingSpheresVS
+		cmpi.b	#$14,(Current_zone).w
+		bne.s	.gsrearm
+		tst.b	(Not_ghost_flag).w
+		beq.s	.gsrearm
+		jsr	(GSVS_Rearm).l
+.gsrearm:
+	endif
 		clearRAM	Lag_frame_count,(Nem_decomp_queue-Lag_frame_count)
 		clearRAM	Tails_CPU_interact,(Sprite_table-Tails_CPU_interact)
 		clearRAM	Oscillating_table,(AIZ_vine_angle-Oscillating_table)

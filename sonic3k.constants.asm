@@ -406,7 +406,17 @@ Shield				ds.b object_size
 Invincibility_stars		ds.b object_size*4
 Wave_Splash			ds.b object_size	; Obj_HCZWaveSplash is loaded here
 Object_RAM_end =		*
-			ds.b $14			; unused
+GS_VS_hold			ds.w 1			; frames left on the finish banner
+GS_VS_unbanked			ds.w 1
+GS_VS_banked			ds.w 1
+GS_VS_unbanked_p2		ds.w 1
+GS_VS_banked_p2			ds.w 1
+GS_VS_start_x			ds.w 1
+GS_VS_start_y			ds.w 1
+GS_VS_active			ds.b 1			; 1 during a Glowing Spheres match
+GS_VS_phase			ds.b 1			; 0 playing, 1 banner
+GS_VS_armed			ds.b 1			; countdown has been set to 2:00
+			ds.b 3			; pad the old unused $14 bytes
 Conveyor_belt_load_array	ds.b $E			; each subtype of hcz conveyor belt uses a different byte to check if it's already loaded. Since they're so wide, the object loader may try loading them multiple times
 			ds.b $12			; unused
 Object_RAM_end2 =		*
@@ -1209,18 +1219,7 @@ Special_stage_clear_routine	ds.b 1			; if set, the player can't jump
 Special_stage_emerald_timer	ds.b 1			; counts down when the emerald appears, when it reaches 0 the emerald sound plays
 Special_stage_interact		ds.w 1			; address of the last bumper touched, or the emerald at the end of the stage
 Special_stage_started		ds.b 1			; set when the player begins moving at the start of the stage
-			ds.b 1				; the gap starts on an odd address
-GS_VS_hold			ds.w 1			; frames left on the finish banner
-GS_VS_unbanked			ds.w 1
-GS_VS_banked			ds.w 1
-GS_VS_unbanked_p2		ds.w 1
-GS_VS_banked_p2			ds.w 1
-GS_VS_start_x			ds.w 1
-GS_VS_start_y			ds.w 1
-GS_VS_active			ds.b 1			; 1 during a Glowing Spheres match
-GS_VS_phase			ds.b 1			; 0 playing, 1 banner
-GS_VS_armed			ds.b 1			; countdown has been set to 2:00
-			ds.b $1D			; unused
+			ds.b $2F			; unused. The match-race words used to sit here, and the pachinko stage overwrites this block.
 SStage_extra_sprites :=		*		; S3 uses a different address
 				ds.b $70		; some extra sprite info for special stages
 	dephase
