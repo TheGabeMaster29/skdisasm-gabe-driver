@@ -241,7 +241,6 @@ f_pal				= 5
 	v_smps_dac_on:		ds.b 1
 	v_smps_dac_pending:	ds.b 1
 	v_smps_dac_gate:	ds.b 1
-	v_smps_z80_hold:	ds.b 1
     endif
 
 	SMPS_running_flag:	ds.b 1

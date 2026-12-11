@@ -275,19 +275,10 @@ locret_71CAA:
 ; Hole median is 158 samples at 44100 Hz = 3.5828 ms.
 ; The FM1 key sits about 0.97 ms after the last DAC byte of that hole,
 ; and the next DAC byte is 2.608 ms after the key (115 samples).
-; A taken dbf is 10 cycles; N iterations cost about 10*N+4.
-Z80DAC_PreDbf = 743
-; Hole itself: 3.5828 ms. FM has already been written, so this is also
-; how far a replacement hit sits after that key-on.
-; 2748 of these cycles measured 4.97 ms in Genesis Plus GX, because the
-; bus request and the Z80's resume sit outside the dbf. 1980 lands
-; on the VGM hole (3.58 ms).
-Z80DAC_PostDbf = 1980
-; From silence, there is no hole yet: just the 2.608 ms pocket.
-Z80DAC_StartDbf = 2002
-; Primary PCM plays at about 18632 Hz. MegaPCM's pitch 193 is 19004 Hz.
-Z80DAC_RateNum = 18632
-Z80DAC_RateDen = 19004
+; A taken dbf is 10 cycles. In Genesis Plus GX the bus request around
+; the wait makes 1980 iterations a 2.68 ms hole. 2645 iterations is the
+; retail 3.58 ms hole. The sample table pitch is not changed.
+Z80DAC_PostDbf = 2645
 
 ; d2 = Mega PCM sample id. Primary hits wait until Z80DAC_Service.
 ; FLAGS_SFX plays immediately and is marked so the stall never touches it.
@@ -389,37 +380,6 @@ Z80DAC_Service:
 	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
 	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
 .out:
-	rts
-
-; Rewrite Z80 sample pitches from the 68k table. FLAGS_SFX entries are
-; copied unchanged. Primary entries are scaled only while the option is on.
-Z80DAC_ApplyPitches:
-	movem.l	d0-d2/a0-a1,-(sp)
-	MPCM_stopZ80
-	lea	(MegaPCM_DAC_Table).l,a0
-	lea	(Z80_RAM+Z_MPCM_SampleTable).l,a1
-	moveq	#0,d0
-	move.b	#dac__Last,d0
-	subi.w	#$81,d0
-.pitchloop:
-	move.b	1(a0),d1
-	btst	#6,(a0)
-	bne.s	.keepitch
-	tst.b	SMPS_RAM.v_smps_z80_dac_run(a6)
-	beq.s	.keepitch
-	moveq	#0,d2
-	move.b	d1,d2
-	beq.s	.keepitch
-	mulu.w	#Z80DAC_RateNum,d2
-	divu.w	#Z80DAC_RateDen,d2
-	move.b	d2,d1
-.keepitch:
-	move.b	d1,1(a1)
-	lea	10(a0),a0
-	lea	8(a1),a1
-	dbf	d0,.pitchloop
-	MPCM_startZ80
-	movem.l	(sp)+,d0-d2/a0-a1
 	rts
     endif
 
@@ -1245,7 +1205,6 @@ PlaySegaSound:
 	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
 	clr.b	SMPS_RAM.v_smps_dac_on(a6)
 	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
-	clr.b	SMPS_RAM.v_smps_z80_hold(a6)
     endif
 	MPCM_play #dSega
 
@@ -1368,8 +1327,6 @@ Sound_PlayBGM:
 	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
 	clr.b	SMPS_RAM.v_smps_dac_on(a6)
 	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
-	clr.b	SMPS_RAM.v_smps_z80_hold(a6)
-	bsr.w	Z80DAC_ApplyPitches
     endif
     if SoundOptionsMenu_Enable
 	move.w	d7,d0

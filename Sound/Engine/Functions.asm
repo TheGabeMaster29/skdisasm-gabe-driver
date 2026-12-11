@@ -50,7 +50,6 @@ SMPS_LoadDACDriver:
 	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_on).w
 	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_pending).w
 	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_gate).w
-	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_hold).w
     endif
     if SoundOptionsMenu_Enable
 	; Cross-reset RAM. A held kit from before the reset must not skip
