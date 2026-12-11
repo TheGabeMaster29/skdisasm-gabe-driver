@@ -124,7 +124,7 @@ SMPS_UpdateDriver:
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 UpdateMusic:
-	tst.b	SMPS_RAM.v_smps_delay_frame(a6)
+	tst.b	SMPS_RAM.v_smps_delay_run(a6)
 	beq.s	.no_early_tempo
 	bsr.w	TempoWait
 .no_early_tempo:
@@ -169,7 +169,7 @@ UpdateMusic:
 	dbf	d7,.bgmpwmloop
     endif
 
-	tst.b	SMPS_RAM.v_smps_delay_frame(a6)
+	tst.b	SMPS_RAM.v_smps_delay_run(a6)
 	bne.s	.delayed
 	; Tempo after the notes. The first note is not held an extra frame.
 	bra.w	TempoWait
@@ -300,7 +300,7 @@ FMUpdateTrack:
 	bne.s	.locret
 	bsr.w	DoModulation
 	bsr.w	FMPrepareNote	; 'bsr' is necessary in case this function alters the stack pointer
-	tst.b	SMPS_RAM.v_smps_no_attack(a6)
+	tst.b	SMPS_RAM.v_smps_no_attack_run(a6)
 	beq.s	.do_keyon
 	; SMPS Z80 does not key on for smpsNoAttack. The pitch is updated above,
 	; so a note that is already sounding glides, but a channel that was silent
@@ -1188,6 +1188,13 @@ Sound_PlayBGM:
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
 ; loc_7202C:
 .bgm_loadMusic:
+	; Sample the three switches once per song. UpdateMusic, FMNoteOn,
+	; and FMUpdateTrack read the _run copies, so a menu change waits
+	; for the next start. The FM track count below still reads the live
+	; FM6 byte, which is this same value on this start.
+	move.b	SMPS_RAM.v_smps_no_attack(a6),SMPS_RAM.v_smps_no_attack_run(a6)
+	move.b	SMPS_RAM.v_smps_delay_frame(a6),SMPS_RAM.v_smps_delay_run(a6)
+	move.b	SMPS_RAM.v_smps_enable_fm6(a6),SMPS_RAM.v_smps_fm6_run(a6)
     if SoundOptionsMenu_Enable
 	move.w	d7,d0
 	jsr	(Apply_LevelSongKit).l
@@ -2506,7 +2513,7 @@ DoFadeIn:
 FMNoteOn:
 	btst	#2,SMPS_Track.PlaybackControl(a5)	; Is track being overridden?
 	bne.s	locret_726FC				; Return if so
-	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
+	tst.b	SMPS_RAM.v_smps_fm6_run(a6)
 	bne.s	.fm6_allowed
 	cmpi.b	#6,SMPS_Track.VoiceControl(a5)		; FM6 is disabled: leave the channel to DAC
 	beq.s	locret_726FC
