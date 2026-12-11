@@ -171,12 +171,84 @@ GlowSplit_InitPlane:
 		move.w	(Camera_X_pos_BG_rounded).w,(Camera_X_pos_P2_BG_rounded).w
 		move.w	(Camera_Y_pos_BG_copy).w,(Camera_Y_pos_P2_BG_copy).w
 		move.w	(Camera_Y_pos_BG_rounded).w,(Camera_Y_pos_P2_BG_rounded).w
+		move.b	#1,(GlowSplit_p2_page).w
+.ret:
+		rts
+
+; Level setup draws the planes with interrupts off for a few frames. The
+; horizontal interrupt cannot swap sprite tables during that, so put both
+; windows' sprites in the one table first. Otherwise the top card vanishes.
+GlowSplit_HoldSprites:
+		tst.w	(Glowing_split_flag).w
+		beq.s	.ret
+		lea	(Sprite_table).w,a0
+		move.l	a0,a2
+		moveq	#$50-1,d0
+.scan:
+		tst.w	(a0)
+		beq.s	.next
+		movea.l	a0,a2
+.next:
+		addq.w	#8,a0
+		dbf	d0,.scan
+		addq.w	#8,a2
+		move.l	a2,d0
+		subi.l	#Sprite_table,d0
+		lsr.w	#3,d0
+		moveq	#$50,d1
+		sub.w	d0,d1
+		subq.w	#1,d1
+		bmi.s	.dma
+		lea	(GlowSplit_P2_Sprites).l,a1
+		movea.l	a2,a0
+.loop:
+		tst.w	(a1)
+		beq.s	.dma
+		move.w	(a1)+,(a0)+
+		move.b	(a1)+,(a0)+
+		addq.w	#1,a0
+		addq.w	#1,a1
+		move.l	(a1)+,(a0)+
+		dbf	d1,.loop
+.dma:
+		dma68kToVDP Sprite_table,$F800,$280,VRAM
+.ret:
+		rts
+
+; Draw the next rows of Tails' nametable. Called from vblank.
+GlowSplit_ServicePlane:
+		tst.b	(GlowSplit_p2_page).w
+		beq.s	.ret
+		cmpi.b	#17,(GlowSplit_p2_page).w
+		bhs.s	.done
+		movem.l	d0-d7/a0-a6,-(sp)
+		moveq	#4-1,d2
+.rows:
+		moveq	#0,d0
+		move.b	(GlowSplit_p2_page).w,d0
+		cmpi.w	#17,d0
+		bhs.s	.pop
+		subq.w	#1,d0
+		lsl.w	#4,d0
+		add.w	(Camera_Y_pos_rounded).w,d0
+		move.w	(Camera_X_pos).w,d1
 		lea	(Plane_buffer).w,a0
 		lea	(Block_table).w,a2
 		lea	(Level_layout_main).w,a3
-		move.w	(Camera_Y_pos_rounded).w,d0
 		move.w	#$4000,d7
-		jsr	(Refresh_PlaneFull).l
+		moveq	#$20,d6
+		move.w	d2,-(sp)
+		jsr	(Setup_TileRowDraw).l
+		jsr	(VInt_DrawLevel).l
+		move.w	(sp)+,d2
+		addq.b	#1,(GlowSplit_p2_page).w
+		dbf	d2,.rows
+.pop:
+		movem.l	(sp)+,d0-d7/a0-a6
+		cmpi.b	#17,(GlowSplit_p2_page).w
+		blo.s	.ret
+.done:
+		clr.b	(GlowSplit_p2_page).w
 .ret:
 		rts
 
@@ -260,14 +332,17 @@ GlowSplit_DrawP2BG:
 .ret:
 		rts
 
-; Show the sprite list that the renderer finished last frame. The list
-; being drawn now is the other buffer, so a horizontal interrupt in the
-; middle of the draw cannot blank the life counter.
+; Upload Tails' sprite list. The renderer masks interrupts until the list
+; is finished, and the length is capped at the sprite table so the transfer
+; cannot run into the life-icon tiles that follow it.
 GlowSplit_DMA_P2:
 		movem.l	d1/d3/a0,-(sp)
 		lea	(GlowSplit_P2_Sprites).l,a0
 		move.w	(GlowSplit_P2_Sprites+$280).l,d3
-		bne.s	.length
+		beq.s	.fulllen
+		cmpi.w	#$280,d3
+		bls.s	.length
+.fulllen:
 		move.w	#$280,d3
 .length:
 		lsr.w	#1,d3

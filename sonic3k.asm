@@ -802,6 +802,12 @@ VInt_8:
 		stopZ802
 		bsr.w	Poll_Controllers
 		startZ802
+	if GlowingSpheresSplit
+		cmpi.w	#$0C,(Palette_fade_timer).w
+		bhi.s	+
+		jsr	(GlowSplit_ServicePlane).l
++
+	endif
 
 		tst.b	(Hyper_Sonic_flash_timer).w
 		beq.s	VInt_8_NoFlash
@@ -822,7 +828,7 @@ VInt_8:
 -
 		move.w	d0,(a6)
 		dbf	d1,-	; fill remaining colors with white
-		bra.s	VInt_8_Cont
+		bra.w	VInt_8_Cont
 ; ---------------------------------------------------------------------------
 
 VInt_8_NoFlash:
@@ -840,6 +846,7 @@ VInt_8_NoFlash:
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
+		move.w	#$8014,(VDP_control_port).l
 		tst.b	(GlowSplit_hold).w
 		bne.s	+
 		move.w	(VDP_reg_1_command).w,d0
@@ -1123,6 +1130,23 @@ JmpTo_HInt:
 ; ---------------------------------------------------------------------------
 
 HInt:
+	if GlowingSpheresSplit
+		move.l	d0,-(sp)
+		move.w	(VDP_control_port).l,d0
+		btst	#3,d0
+		beq.s	.line
+		move.l	(sp)+,d0
+		bra.w	HInt_Done		; fired during vblank; the real one is at line 112
+.line:
+		move.b	($C00008).l,d0
+		cmpi.b	#$40,d0
+		bhs.s	.ontime
+		move.w	#$8A70,(VDP_control_port).l
+		move.l	(sp)+,d0
+		bra.w	HInt_Done
+.ontime:
+		move.l	(sp)+,d0
+	endif
 		tst.w	(H_int_flag).w
 		beq.w	HInt_Done
 		move.w	#0,(H_int_flag).w
@@ -6826,8 +6850,21 @@ loc_6310:
 		jsr	(DeformBgLayer).l
 		bsr.w	LoadLevelLoadBlock
 		jsr	(LoadLevelLoadBlock2).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_HoldSprites).l
+	endif
 		move	#$2700,sr
 		jsr	(j_LevelSetup).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		; Drop a pending line interrupt. It would swap Tails' sprite list
+		; in the moment interrupts return and blank the top card.
+		move.w	#$8004,(VDP_control_port).l
+		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
+		move.l	(V_scroll_value).w,(VDP_data_port).l
++
+	endif
 		move	#$2300,sr
 		jsr	(Animate_Init).l
 		bsr.w	LoadSolids
@@ -36631,6 +36668,10 @@ loc_1B2F6:
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
+		; Finish Tails' list before a horizontal interrupt can upload it.
+		; A half-written list is what blanks the life counter.
+		move.w	sr,-(sp)
+		ori.w	#$0700,sr
 		lea	(GlowSplit_P2_Sprites).l,a6
 		bra.s	loc_1B312
 +
@@ -36741,11 +36782,21 @@ loc_1B3E6:
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
-		clr.w	(a6)
 		move.l	a6,d0
 		subi.l	#GlowSplit_P2_Sprites,d0
+		cmpi.w	#$280,d0
+		blo.s	.fit
+		lea	(GlowSplit_P2_Sprites+$278).l,a6
+		move.w	#$280,d0
+.fit:
+		clr.w	(a6)
 		addq.w	#8,d0
+		cmpi.w	#$280,d0
+		bls.s	.store
+		move.w	#$280,d0
+.store:
 		move.w	d0,(GlowSplit_P2_Sprites+$280).l
+		move.w	(sp)+,sr
 +
 	endif
 		; The new sprite tables are complete: signal a page flip to
