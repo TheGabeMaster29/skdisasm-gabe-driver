@@ -53,6 +53,9 @@ GlowingSpheresSplit = 0
 	ifndef GlowingSpheresVS
 GlowingSpheresVS = 0
 	endif
+; Shared two-window code. Match Race turns it on by itself. The co-op demo
+; (new game into zone $14, Tails removed by the zapper) stays on GlowingSpheresSplit.
+GlowSplit_Machinery = GlowingSpheresSplit|GlowingSpheresVS
 ; Glowing Spheres (zone $14) split-screen demo. 0 keeps the normal build.
 	ifndef GlowingSpheresInterlace
 GlowingSpheresInterlace = 0
@@ -590,7 +593,7 @@ VInt:
 
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.w	#$8230,(VDP_control_port).l	; top half keeps the normal foreground
@@ -711,7 +714,7 @@ VInt_0_NoWater:
 		; table and foreground on screen, so Sonic and the catchers vanish
 		; or show up in the wrong half.
 		tst.w	(Competition_mode).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	+
 		tst.w	(Glowing_split_flag).w
 +
@@ -721,7 +724,7 @@ VInt_0_NoWater:
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.w	#$8230,(VDP_control_port).l	; top half back on Sonic's foreground
@@ -840,7 +843,7 @@ VInt_8_NoFlash:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		tst.b	(GlowSplit_hold).w
@@ -855,7 +858,7 @@ VInt_8_Cont:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	GlowSplit_PageFlip
 		tst.w	(Glowing_split_flag).w
 		beq.s	GlowSplit_PageFlip
@@ -890,7 +893,7 @@ GlowSplit_AfterSpriteDMA:
 		move.l	(V_scroll_value_P2).w,(V_scroll_value_P2_copy).w
 		jsr	(SpecialVInt_Function).l
 		jsr	(VInt_DrawLevel).l
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_Reveal).l
 	endif
 		startZ80
@@ -911,7 +914,7 @@ GlowSplit_AfterSpriteDMA:
 
 
 Do_Updates:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.b	(GlowSplit_hold).w
 		bne.s	Do_Updates_Held
 	endif
@@ -924,7 +927,7 @@ Do_Updates:
 
 +
 		rts
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 Do_Updates_Held:
 		move.w	#0,(Lag_frame_count).w
 		rts
@@ -950,7 +953,7 @@ VInt_A_C:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		tst.b	(GlowSplit_hold).w
@@ -963,7 +966,7 @@ VInt_A_C:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	+
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
@@ -1129,7 +1132,7 @@ HInt:
 		tst.w	(H_int_flag).w
 		beq.w	HInt_Done
 		move.w	#0,(H_int_flag).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.b	(GlowSplit_hold).w
 		bne.w	HInt_Done
 	endif
@@ -1145,7 +1148,7 @@ HInt:
 		andi.b	#$BF,d0
 		move.w	d0,(VDP_control_port).l	; blank the display
 
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.w	#$8210,(VDP_control_port).l	; bottom half reads the second foreground at $4000
@@ -1161,7 +1164,7 @@ HInt:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Upload the front buffer.
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		jsr	(GlowSplit_DMA_P2).l
@@ -6599,7 +6602,7 @@ loc_6034:
 		move.w	(Saved2_apparent_zone_and_act).w,(Apparent_zone_and_act).w
 
 loc_6040:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		clr.w	(Glowing_split_flag).w
 		clr.b	(GlowSplit_hold).w
 	endif
@@ -6707,7 +6710,7 @@ loc_6182:
 		move.w	#$9011,(a6)
 
 GlowSplit_HintCheck:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	loc_61BE
 		move.w	#$4EF9,(H_int_jump).w
@@ -6802,7 +6805,7 @@ loc_62B6:
 		tst.b	(Act3_flag).w
 		bne.s	loc_62FE
 		move.l	#Obj_TitleCard,(Dynamic_object_RAM+(object_size*5)).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_Enable).l	; both windows exist before the card animates
 	endif
 
@@ -6955,7 +6958,7 @@ loc_64DC:
 
 LevelLoop:
 		bsr.w	Pause_Game
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.b	(GlowSplit_hold).w
 		beq.s	+
 		jsr	(GlowSplit_ServiceHold).l
@@ -6973,13 +6976,13 @@ LevelLoop:
 		jsr	(Process_Sprites).l
 		tst.w	(Restart_level_flag).w
 		bne.w	Level
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.b	(GlowSplit_hold).w
 		bne.w	LevelLoop
 	endif
 		jsr	(DeformBgLayer).l
 		jsr	(ScreenEvents).l
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_AfterScroll).l
 		jsr	(GlowSplit_UploadP2).l
 	endif
@@ -13142,7 +13145,13 @@ loc_AE9A:
 		lsr.w	#1,d2
 		bcs.s	loc_AED2
 	if GlowingSpheresVS
+		tst.b	(Game_mode).w
+		bmi.s	.gscap4
 		cmpi.b	#5,(a0)
+		bra.s	.gscap
+.gscap4:
+		cmpi.b	#4,(a0)
+.gscap:
 	else
 		cmpi.b	#4,(a0)
 	endif
@@ -13452,7 +13461,11 @@ sub_B0E4:
 
 ; ---------------------------------------------------------------------------
 VRAMDatList_CompetitionLevelSelect:
+	if GlowingSpheresVS
+		dc.w $1A-1
+	else
 		dc.w $19-1
+	endif
 		dc.l RAM_start+$0000
 		dc.w VRAM_Plane_A_Name_Table+$0098,  27-1, 9-1
 		dc.l RAM_start+$0000
@@ -13483,6 +13496,10 @@ VRAMDatList_CompetitionLevelSelect:
 		dc.w VRAM_Plane_A_Name_Table+$0F2C,  15-1, 5-1
 		dc.l RAM_start+$212C
 		dc.w VRAM_Plane_A_Name_Table+$13AC,  15-1, 5-1
+	if GlowingSpheresVS
+		dc.l GSVS_BonusPlate
+		dc.w VRAM_Plane_A_Name_Table+$182C,  15-1, 5-1
+	endif
 		dc.l MapUnc_CompetitionTimeBorder
 		dc.w VRAM_Plane_A_Name_Table+$00CE,  12-1, 9-1
 		dc.l MapUnc_CompetitionTimeBorder
@@ -17161,7 +17178,7 @@ Clear_Text:
 Render_HUD_P1:
 		tst.w	(Debug_mode_flag).w
 		bne.s	Render_HUD
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	.ret
 		move.b	#1,(GlowSplit_hud_shift).w
@@ -17213,7 +17230,7 @@ loc_DB84:
 loc_DB92:
 		addi.w	#$8F,d0
 		move.w	#$108,d1
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		cmpi.b	#1,(GlowSplit_hud_shift).w
 		bls.s	+
 		addi.w	#112,d1
@@ -17221,7 +17238,19 @@ loc_DB92:
 	endif
 		move.w	#make_art_tile(ArtTile_Ring+$E,0,1),d5
 		lea	Map_HUD(pc),a1
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.hudstock
+		lea	(GSVS_HudP1).l,a1
+		cmpi.b	#2,(GlowSplit_hud_shift).w
+		bne.s	.hudgot
+		lea	(GSVS_HudP2).l,a1
+.hudgot:
+		bra.s	.hudpieces
+.hudstock:
+	endif
 		adda.w	(a1,d4.w),a1
+.hudpieces:
 		move.w	(a1)+,d4
 		subq.w	#1,d4
 		bmi.s	locret_DBB2
@@ -17265,7 +17294,7 @@ locret_DBB2:
 
 
 Render_HUD_P2:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.b	#2,(GlowSplit_hud_shift).w
@@ -35565,7 +35594,7 @@ Init_SpriteTable:
 		clr.l	(Current_sprite_table_page).w ; Clears both Current_sprite_table_page and Sprite_table_page_flip_pending!
 	endif
 		tst.w	(Competition_mode).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	+
 		tst.w	(Glowing_split_flag).w
 +
@@ -35643,7 +35672,7 @@ loc_1AAFA:
 
 
 sub_1AAFC:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.b	(GlowSplit_hold).w
 		bne.w	locret_1AB0C
 	endif
@@ -35982,7 +36011,7 @@ locret_1AD1E:
 
 Render_Sprites:
 		tst.w	(Competition_mode).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.w	Render_Sprites_CompetitionMode
 		tst.w	(Glowing_split_flag).w
 	endif
@@ -36234,7 +36263,7 @@ loc_1AF76:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bsr.w	GlowSplit_HudLife
 	endif
 		move.w	d2,(a6)+
@@ -36264,7 +36293,7 @@ loc_1AFA2:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bsr.w	GlowSplit_HudLife
 	endif
 		move.w	d2,(a6)+
@@ -36306,7 +36335,7 @@ loc_1AFE8:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bsr.w	GlowSplit_HudLife
 	endif
 		move.w	d2,(a6)+
@@ -36349,7 +36378,7 @@ loc_1B038:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bsr.w	GlowSplit_HudLife
 	endif
 		move.w	d2,(a6)+
@@ -36369,7 +36398,7 @@ loc_1B066:
 		subq.w	#1,d7
 		dbmi	d4,loc_1B038
 		rts
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 ; The life icon is mapped at the bottom of a full screen. In a half-height
 ; window that lands in the other half, so pull those pieces up by 112.
 GlowSplit_HudLife:
@@ -36595,7 +36624,7 @@ Render_Sprites_CompetitionMode:
 
 		; Modify the back buffer.
 		lea	(Sprite_table+$10).w,a6
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		bne.s	loc_1B210
 	endif
@@ -36624,7 +36653,7 @@ loc_1B228:
 		btst	#6,d6
 		bne.w	loc_1B3EC
 		btst	#2,d6
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	+
 		jsr	(GlowSplit_WindowY).l
 		bra.w	loc_1B294
@@ -36709,7 +36738,7 @@ loc_1B2F6:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Modify the back buffer.
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		lea	(GlowSplit_P2_Sprites).l,a6
@@ -36741,7 +36770,7 @@ loc_1B32A:
 		btst	#6,d6
 		bne.w	loc_1B4B8
 		btst	#2,d6
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		bne.s	+
 		jsr	(GlowSplit_WindowY).l
 		bra.w	loc_1B390
@@ -36804,7 +36833,7 @@ loc_1B3CA:
 		blo.w	loc_1B31E
 		tst.w	d7
 		bmi.s	loc_1B3E6
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		clr.w	(a6)
@@ -36819,7 +36848,7 @@ loc_1B3DE:
 		dbf	d7,loc_1B3DE
 
 loc_1B3E6:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		clr.w	(a6)
@@ -36836,7 +36865,7 @@ loc_1B3E6:
 ; ---------------------------------------------------------------------------
 
 loc_1B3EC:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	GlowSplit_P1CompoundWorld
 		btst	#2,d6
@@ -36926,7 +36955,7 @@ loc_1B4AE:
 ; ---------------------------------------------------------------------------
 
 loc_1B4B8:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	GlowSplit_P2CompoundWorld
 		btst	#2,d6
@@ -37017,7 +37046,7 @@ loc_1B57E:
 		bra.w	loc_1B3C2
 ; ---------------------------------------------------------------------------
 
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 ; Screen-fixed compound sprites (the bonus title card) are not camera-relative.
 ; d0/d1 are already the sprite position for this window. d2 is an extra Y
 ; added to each child piece (0 on the top window, 112 on the bottom).
@@ -37544,11 +37573,11 @@ loc_1B968:
 loc_1B978:
 		addi.w	#$180,d3
 		cmp.w	(Screen_Y_wrap_value).w,d3
-		bhi.s	loc_1B9FA
+		bhi.w	loc_1B9FA
 
 loc_1B982:
 		jsr	AllocateObject(pc)
-		bne.s	loc_1B9FA
+		bne.w	loc_1B9FA
 		move.w	d3,d4
 		addi.w	#$80,d4
 		move.w	#$FFF,d5
@@ -37556,12 +37585,17 @@ loc_1B982:
 		movea.w	(Object_respawn_index_back).w,a3
 		move.l	(Object_load_addr_front).w,d7
 		sub.l	a0,d7
-		beq.s	loc_1B9FA
+		beq.w	loc_1B9FA
 		addq.w	#2,a0
 
 loc_1B9A4:
 		tst.b	(a3)
-		bmi.s	loc_1B9F2
+		bpl.s	loc_1B9A8
+	if GlowingSpheresVS
+		jsr	(GSVS_TwinLayout).l
+	endif
+		bra.s	loc_1B9F2
+loc_1B9A8:
 		move.w	(a0),d1
 		and.w	d5,d1
 		cmp.w	d3,d1
@@ -37584,8 +37618,11 @@ loc_1B9A4:
 		move.l	(a4,d2.w),(a1)
 		move.b	3(a0),subtype(a1)
 		move.w	a3,respawn_addr(a1)
+	if GlowingSpheresVS
+		jsr	(GSVS_TwinLayout).l
+	endif
 		jsr	CreateNewSprite4(pc)
-		bne.s	loc_1B9FA
+		bne.w	loc_1B9FA
 
 loc_1B9F2:
 		addq.w	#6,a0
@@ -38105,7 +38142,7 @@ DeformBgLayer:
 ; ---------------------------------------------------------------------------
 
 loc_1BFB8:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.w	#$30,(Distance_from_top).w
@@ -38144,12 +38181,12 @@ loc_1BFF0:
 
 loc_1C024:
 		bsr.w	MoveCameraY
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_ClampY).l
 	endif
 
 loc_1C028:
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_MoveCameras).l
 	endif
 		bra.w	Do_ResizeEvents
@@ -38294,7 +38331,7 @@ loc_1C146:
 		btst	#Status_InAir,status(a0)
 		beq.s	loc_1C164
 		move.w	#$20,d2
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
 		move.w	#$10,d2
@@ -96793,6 +96830,17 @@ Obj_PachinkoItemOrb:
 		move.l	#Map_PachinkoItemOrb,mappings(a0)
 		move.w	#make_art_tile(ArtTile_PachinkoMain+$97,3,1),art_tile(a0)
 		ori.b	#4,render_flags(a0)
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.gsrf
+		tst.b	$2C(a0)
+		beq.s	.gsp1rf
+		bset	#4,render_flags(a0)
+		bra.s	.gsrf
+.gsp1rf:
+		bset	#3,render_flags(a0)
+.gsrf:
+	endif
 		move.b	#$10,width_pixels(a0)
 		move.b	#$10,height_pixels(a0)
 		move.w	#$200,priority(a0)
@@ -96802,6 +96850,22 @@ Obj_PachinkoItemOrb:
 loc_4A218:
 		tst.b	collision_property(a0)
 		beq.s	loc_4A228
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.gspop
+		tst.b	$2C(a0)
+		bne.s	.gsp2
+		btst	#0,collision_property(a0)
+		bne.s	.gspop
+		clr.b	collision_property(a0)
+		bra.s	loc_4A228
+.gsp2:
+		btst	#1,collision_property(a0)
+		bne.s	.gspop
+		clr.b	collision_property(a0)
+		bra.s	loc_4A228
+.gspop:
+	endif
 		clr.b	collision_property(a0)
 		move.l	#loc_4A238,(a0)
 
@@ -96911,6 +96975,17 @@ loc_4A354:
 
 
 sub_4A362:
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.gsgo
+		tst.b	$2C(a0)
+		bne.s	.gsp2
+		bclr	#1,collision_property(a0)
+		bra.s	.gsgo
+.gsp2:
+		bclr	#0,collision_property(a0)
+.gsgo:
+	endif
 		lea	(Player_1).w,a1
 		bclr	#0,collision_property(a0)
 		beq.s	loc_4A370
@@ -96933,6 +97008,15 @@ loc_4A37E:
 
 sub_4A384:
 		move.l	#Delete_Current_Sprite,(a0)
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	+
+		move.w	respawn_addr(a0),d0
+		beq.s	+
+		movea.w	d0,a3
+		bset	#7,(a3)
++
+	endif
 		moveq	#0,d1
 		moveq	#1,d2
 		move.b	subtype(a0),d1
@@ -102281,7 +102365,7 @@ LevelSetup:
 		jsr	(a1)
 		move.w	(Camera_Y_pos_copy).w,(V_scroll_value).w
 		move.w	(Camera_Y_pos_BG_copy).w,(V_scroll_value_BG).w
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		jsr	(GlowSplit_InitPlane).l
 	endif
 		rts
@@ -203563,7 +203647,7 @@ SSLayoutData2_Kos:
 		even
 	endif
 
-	if GlowingSpheresSplit
+	if GlowSplit_Machinery
 		include "General/SplitScreen/GlowingSpheres.asm"
 	endif
 

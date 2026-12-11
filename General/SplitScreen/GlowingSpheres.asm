@@ -8,6 +8,9 @@
 ; 112px window is $30 (48px). The stage locks the camera's X, so the player
 ; cannot be recentered sideways.
 
+	if GlowingSpheresSplit
+; Co-op demo only. A new game from the data select starts zone $14 as Sonic
+; and Tails. Match Race does not call this; it starts from the course list.
 GlowSplit_NewGame:
 		move.w	#$1400,(Current_zone_and_act).w
 		move.w	#$1400,(Apparent_zone_and_act).w
@@ -16,6 +19,7 @@ GlowSplit_NewGame:
 		jsr	GSVS_Boot(pc)
 	endif
 		rts
+	endif
 
 ; Open both windows before the title card moves. The card is sprites on a
 ; black screen, so the second plane is cleared to tile 0 first. That is the
@@ -302,8 +306,9 @@ GlowSplit_DMA_P2:
 		movem.l	(sp)+,d1/d3/a0
 		rts
 
-; Tails touched the bottom zapper. He is gone for this visit to the stage.
-; Blank the picture and freeze the stage, then come back as one screen.
+	if GlowingSpheresSplit
+; Co-op demo only. Tails touched the zapper, so he is removed and the split ends.
+; Match Race never calls this.
 GlowSplit_TailsZapped:
 		clr.l	(Player_2).w
 		clr.b	(Player_2+object_control).w
@@ -330,6 +335,7 @@ GlowSplit_BeginHold:
 		move.w	#$8AFF,(VDP_control_port).l
 .ret:
 		rts
+	endif
 
 ; One vblank of the frozen blank. Objects, input, and the level timer
 ; are not run by the caller while GlowSplit_hold is set.
@@ -376,6 +382,7 @@ GSVS_Arm:
 		beq.s	.ret
 		tst.b	(GS_VS_armed).w
 		bne.s	.pads
+		jsr	GSVS_Slash(pc)
 		move.b	#2,(Timer_minute).w
 		clr.b	(Timer_second).w
 		clr.b	(Timer_frame).w
@@ -448,19 +455,19 @@ GSVS_Tick:
 		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$3E),VRAM,WRITE),d0
 		moveq	#0,d1
 		move.w	(GS_VS_unbanked).w,d1
-		jsr	(DrawThreeDigitNumber).l
-		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$28),VRAM,WRITE),d0
+		jsr	GSVS_Draw3(pc)
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$46),VRAM,WRITE),d0
 		moveq	#0,d1
 		move.w	(GS_VS_banked).w,d1
-		jsr	(DrawThreeDigitNumber).l
-		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$3E+$60),VRAM,WRITE),d0
+		jsr	GSVS_Draw3(pc)
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$A0),VRAM,WRITE),d0
 		moveq	#0,d1
 		move.w	(GS_VS_unbanked_p2).w,d1
-		jsr	(DrawThreeDigitNumber).l
-		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$28+$60),VRAM,WRITE),d0
+		jsr	GSVS_Draw3(pc)
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$A8),VRAM,WRITE),d0
 		moveq	#0,d1
 		move.w	(GS_VS_banked_p2).w,d1
-		jsr	(DrawThreeDigitNumber).l
+		jsr	GSVS_Draw3(pc)
 		moveq	#1,d0
 		rts
 .no:
@@ -550,6 +557,7 @@ GSVS_Bank:
 		clr.w	ground_vel(a1)
 		clr.b	object_control(a1)
 		bclr	#6,$2E(a1)
+		jsr	GSVS_ClearRespawn(pc)
 		rts
 
 ; a0 = this player's zapper, a1 = player. After the 60-frame campaign hold.
@@ -572,6 +580,7 @@ GSVS_ResetPlayer:
 		move.b	#4*60,$25(a0)
 		clr.b	subtype(a0)
 		clr.b	$24(a0)
+		jsr	GSVS_ClearRespawn(pc)
 		rts
 
 ; a0 = prize. Items Disabled: every sphere is +10. Enabled: +10, bumper, or -10.
@@ -624,10 +633,158 @@ GSVS_WordMap:
 		dc.b  $F8,   0,   0,   2,   0,   0
 		dc.b  $F8,   0,   0,   3,   0,   8
 		even
+; Course plate for the match-race row. B and N are from BALLOON, U from
+; AZURE, S from DESERT. The plates have no digit, so the 2 is the best-time
+; numeral from this same art ($A505/$A511), drawn on the letter row.
+GSVS_BonusPlate:
+		dc.w $A48D,$A4DE,$A4E3,$A4E4,$A4E7,$A4E8,$A43E,$A43F,$A4B9,$A4BA,$A444,$A505,$A444,$A444,$A444
+		dc.w $A498,$A4E9,$A4EE,$A4EF,$A4F2,$A4F3,$A449,$A44A,$A4C4,$A4C5,$A2FB,$A511,$A2FB,$A2FB,$A44F
+		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A44F,$A2AB
+		dc.w $A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A2FB,$A44F,$A2AB,$A2AB
+		dc.w $A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A460,$A461,$A2AB,$A2AB,$A2AB
+
 GSVS_RingMap:
 		dc.w 1
 		dc.b  $F8,   5,   0,   0, $FF, $F8
 		even
+
+; Player 2's collected-state tables sit in the unused tail of the layout buffer.
+GS_VS_respawn_p2 =			Level_layout_header+$A00
+
+GSVS_ClearRespawn:
+		lea	(Object_respawn_table_2).w,a3
+		cmpa.w	#Player_2,a1
+		bne.s	.table
+		lea	(GS_VS_respawn_p2).w,a3
+.table:
+		move.w	#$200-1,d0
+.clr:
+		bclr	#7,(a3)+
+		dbf	d0,.clr
+		rts
+
+; Draw three digits, including zeros. d0 = VDP command, d1 = value, a6 = data port.
+GSVS_Draw3:
+		movem.l	d2-d3/a1/a3,-(sp)
+		lea	(ArtUnc_HUDDigits).l,a1
+		move.l	#100,d3
+		bsr.s	.one
+		move.l	#10,d3
+		bsr.s	.one
+		moveq	#1,d3
+		bsr.s	.one
+		movem.l	(sp)+,d2-d3/a1/a3
+		rts
+.one:
+		moveq	#0,d2
+.sub:
+		sub.l	d3,d1
+		bcs.s	.put
+		addq.w	#1,d2
+		bra.s	.sub
+.put:
+		add.l	d3,d1
+		lsl.w	#6,d2
+		move.l	d0,VDP_control_port-VDP_data_port(a6)
+		lea	(a1,d2.w),a3
+	rept 16
+		move.l	(a3)+,(a6)
+	endm
+		addi.l	#$40<<16,d0
+		rts
+
+; One shared slash tile between the two ring numbers.
+GSVS_Slash:
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$44),VRAM,WRITE),(VDP_control_port).l
+		lea	(VDP_data_port).l,a1
+		lea	(GSVS_SlashArt).l,a0
+		moveq	#16-1,d0
+.pix:
+		move.l	(a0)+,(a1)
+		dbf	d0,.pix
+		rts
+
+GSVS_SlashArt:
+		dc.l $0000000E,$000000E0,$00000E00,$0000E000
+		dc.l $000E0000,$00E00000,$0E000000,$E0000000
+		dc.l $0000000E,$000000E0,$00000E00,$0000E000
+		dc.l $000E0000,$00E00000,$0E000000,$E0000000
+
+; Top window. Time, then RINGS unbanked / banked, then the life icon.
+GSVS_HudP1:
+		dc.w 9
+		dc.b $80, $D,$20,$10,  0,  0
+		dc.b $80, $D,$20,$28,  0,$28
+		dc.b $90, $D,$20,  8,  0,  0
+		dc.b $90,  1,$20,  0,  0,$20
+		dc.b $90,  9,$20,$30,  0,$30
+		dc.b $90,  1,$20,$36,  0,$48
+		dc.b $90,  9,$20,$38,  0,$50
+		dc.b $40,  5,  1, $A,  0,  0
+		dc.b $40, $D,$21, $E,  0,$10
+		even
+
+; Bottom window. Same labels and clock. Ring numbers are this player's tiles.
+GSVS_HudP2:
+		dc.w 9
+		dc.b $80, $D,$20,$10,  0,  0
+		dc.b $80, $D,$20,$28,  0,$28
+		dc.b $90, $D,$20,  8,  0,  0
+		dc.b $90,  1,$20,  0,  0,$20
+		dc.b $90,  9,$20,$92,  0,$30
+		dc.b $90,  1,$20,$36,  0,$48
+		dc.b $90,  9,$20,$9A,  0,$50
+		dc.b $40,  5,  1, $A,  0,  0
+		dc.b $40, $D,$21, $E,  0,$10
+		even
+
+; a0 = layout entry (Y word), a3 = this object's respawn byte. Spawns the
+; player 2 copy of a pickup when that player's collected bit is still clear.
+GSVS_TwinLayout:
+		movem.l	d0-d2/a1-a2/a4,-(sp)
+		tst.b	(GS_VS_active).w
+		beq.w	.out
+		cmpi.b	#$14,(Current_zone).w
+		bne.w	.out
+		move.b	2(a0),d2
+		cmpi.b	#235,d2
+		blo.w	.out
+		cmpi.b	#237,d2
+		bhi.w	.out
+		move.w	a3,d1
+		subi.w	#Object_respawn_table_2,d1
+		bmi.w	.out
+		cmpi.w	#$200,d1
+		bhs.w	.out
+		addi.w	#GS_VS_respawn_p2,d1
+		movea.w	d1,a2
+		bset	#7,(a2)
+		bne.w	.out
+		jsr	(AllocateObject).l
+		bne.s	.give
+		move.w	-2(a0),x_pos(a1)
+		move.w	(a0),d1
+		move.w	d1,d2
+		andi.w	#$FFF,d1
+		move.w	d1,y_pos(a1)
+		rol.w	#3,d2
+		andi.w	#3,d2
+		move.b	d2,render_flags(a1)
+		move.b	d2,status(a1)
+		move.b	#1,$2C(a1)
+		move.b	3(a0),subtype(a1)
+		move.w	a2,respawn_addr(a1)
+		move.b	2(a0),d2
+		movea.l	(Object_index_addr).w,a4
+		add.w	d2,d2
+		add.w	d2,d2
+		move.l	(a4,d2.w),(a1)
+		bra.s	.out
+.give:
+		bclr	#7,(a2)
+.out:
+		movem.l	(sp)+,d0-d2/a1-a2/a4
+		rts
 
 	endif
 
