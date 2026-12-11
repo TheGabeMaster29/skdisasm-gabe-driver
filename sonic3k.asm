@@ -592,6 +592,11 @@ VInt:
 		jsr	VInt_Table(pc,d0.w)
 
 VInt_Music:
+		tst.b	(VInt_sound_early).w
+		beq.s	.dosound
+		clr.b	(VInt_sound_early).w
+		bra.s	VInt_Done
+.dosound:
 		SMPS_UpdateSoundDriver										; update SMPS	; warning: a5-a6 will be overwritten
 
 VInt_Done:
@@ -991,6 +996,11 @@ VInt_1C:
 
 VInt_1E:
 		bsr.s	Do_ControllerPal
+		; The slot redraw below misses the rest of vblank. Post the DAC
+		; sample first, while Mega PCM can still see it this frame. FM keys
+		; go out in the same call. The epilogue skips its own update.
+		SMPS_UpdateSoundDriver
+		st	(VInt_sound_early).w
 		movea.l	(_unkEF44_1).w,a0
 		jsr	(a0)
 		bsr.w	Process_Nem_Queue_2
@@ -15425,6 +15435,7 @@ SaveScreen:
 		clr.w	(DMA_queue).w
 		move.l	#DMA_queue,(DMA_queue_slot).w
 		clr.w	(Level_frame_counter).w
+		st	(SaveScreen_AnimNibble).w	; $FF so the first vblank draws the slots
 		clr.w	(Events_bg+$10).w
 		clr.w	(Events_bg+$12).w
 		lea	(MapEni_S3MenuBG).l,a0
@@ -15619,8 +15630,15 @@ sub_C87E:
 next_SaveSlot = $A
 
 loc_C890:
+		; Bits 2 and 3 pick the slot animation, so the planes change every
+		; four frames. The zone names and life counts do not. Writing all
+		; of it every vblank runs past the vertical blank, and the DAC
+		; command is posted only after that.
 		move.w	(Level_frame_counter).w,d0
 		andi.w	#$C,d0
+		cmp.b	(SaveScreen_AnimNibble).w,d0
+		beq.w	SaveScreen_PlanesCurrent
+		move.b	d0,(SaveScreen_AnimNibble).w
 		lea	(MapPtrs_SaveScreenStatic).l,a2
 		movea.l	(a2,d0.w),a2
 	if Sonic3_Complete=0
@@ -15784,6 +15802,8 @@ loc_CA02:
 		lea	next_SaveSlot(a0),a0
 		lea	next_object(a3),a3
 		dbf	d6,loc_C98C
+
+SaveScreen_PlanesCurrent:
 		rts
 
 ; =============== S U B R O U T I N E =======================================

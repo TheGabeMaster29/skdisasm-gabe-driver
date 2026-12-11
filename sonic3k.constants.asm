@@ -611,7 +611,7 @@ Competition_menu_zone		ds.b 1			; competition mode zone id. This is different fr
 Dataselect_entry		ds.b 1			; the selected save entry in data select menu. This includes no save and delete options, too
 Dataselect_nosave_player	ds.w 1			; Player mode for NO SAVE option in data select menu
 Competition_menu_items		ds.b 1			; 0 = Enabled, FF = Disabled
-			ds.b 1				; unused
+SaveScreen_AnimNibble		ds.b 1			; last (Level_frame_counter & $C) drawn on the save screen
 Demo_start_button		ds.b 1			; keeps track of whether controller 1 has pressed the start button. May be used by the demo data itself
 			ds.b 1				; unused
 Demo_data_addr			ds.l 1			; keeps getting incremented as the demo progresses
@@ -684,7 +684,7 @@ Palette_fade_index		ds.b 1			; colour to start fading from
 Palette_fade_count		ds.b 1			; the number of colours to fade
 Lag_frame_count			ds.w 1			; more specifically, the number of times V-int routine 0 has run. Reset at the end of a normal frame
 V_int_routine			ds.b 1
-			ds.b 1				; unused
+VInt_sound_early		ds.b 1			; set when VInt 1E already ran the sound driver
 Sprites_drawn			ds.b 1			; used to ensure the sprite limit isn't exceeded
 			ds.b 1				; unused
 Water_palette_data_addr		ds.l 1			; points to the water palette data for the current level
