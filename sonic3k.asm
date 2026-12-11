@@ -15435,7 +15435,6 @@ SaveScreen:
 		clr.w	(DMA_queue).w
 		move.l	#DMA_queue,(DMA_queue_slot).w
 		clr.w	(Level_frame_counter).w
-		st	(SaveScreen_AnimNibble).w	; $FF so the first vblank draws the slots
 		clr.w	(Events_bg+$10).w
 		clr.w	(Events_bg+$12).w
 		lea	(MapEni_S3MenuBG).l,a0
@@ -15630,15 +15629,8 @@ sub_C87E:
 next_SaveSlot = $A
 
 loc_C890:
-		; Bits 2 and 3 pick the slot animation, so the planes change every
-		; four frames. The zone names and life counts do not. Writing all
-		; of it every vblank runs past the vertical blank, and the DAC
-		; command is posted only after that.
 		move.w	(Level_frame_counter).w,d0
 		andi.w	#$C,d0
-		cmp.b	(SaveScreen_AnimNibble).w,d0
-		beq.w	SaveScreen_PlanesCurrent
-		move.b	d0,(SaveScreen_AnimNibble).w
 		lea	(MapPtrs_SaveScreenStatic).l,a2
 		movea.l	(a2,d0.w),a2
 	if Sonic3_Complete=0
@@ -15802,8 +15794,6 @@ loc_CA02:
 		lea	next_SaveSlot(a0),a0
 		lea	next_object(a3),a3
 		dbf	d6,loc_C98C
-
-SaveScreen_PlanesCurrent:
 		rts
 
 ; =============== S U B R O U T I N E =======================================
