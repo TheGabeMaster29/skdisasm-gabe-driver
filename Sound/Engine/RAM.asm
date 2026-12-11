@@ -231,6 +231,18 @@ f_pal				= 5
 	v_smps_no_attack_run:	ds.b 1
 	v_smps_delay_run:	ds.b 1
 	v_smps_fm6_run:		ds.b 1
+    if SMPS_Z80DACInterrupts
+	; Menu byte, and the copy taken when a song starts. The stall
+	; reads the copy. v_smps_dac_sfx is set when the sample now
+	; playing is FLAGS_SFX, so the stall leaves that channel alone.
+	v_smps_z80_dac_int:	ds.b 1
+	v_smps_z80_dac_run:	ds.b 1
+	v_smps_dac_sfx:		ds.b 1
+	v_smps_dac_on:		ds.b 1
+	v_smps_dac_pending:	ds.b 1
+	v_smps_dac_gate:	ds.b 1
+	v_smps_z80_hold:	ds.b 1
+    endif
 
 	SMPS_running_flag:	ds.b 1
 SMPS_RAM ENDSTRUCT

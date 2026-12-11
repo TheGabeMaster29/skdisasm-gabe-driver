@@ -14736,8 +14736,21 @@ DriverOptions_Load:
 		lea	(SRAM_driver_fm6).l,a0
 		movep.w	0(a0),d0
 		cmpi.b	#1,d0
+    if SMPS_Z80DACInterrupts
+		bhi.s	.dacint
+    else
 		bhi.s	.uvb
+    endif
 		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w
+
+    if SMPS_Z80DACInterrupts
+.dacint:
+		lea	(SRAM_driver_dacint).l,a0
+		movep.w	0(a0),d0
+		cmpi.b	#1,d0
+		bhi.s	.uvb
+		move.b	d0,(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_int).w
+    endif
 
 .uvb:
 		lea	(SRAM_driver_uvb).l,a0
@@ -14890,6 +14903,12 @@ DriverOptions_Save:
 		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_enable_fm6).w,d0
 		lea	(SRAM_driver_fm6).l,a0
 		movep.w	d0,0(a0)
+    if SMPS_Z80DACInterrupts
+		moveq	#0,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_int).w,d0
+		lea	(SRAM_driver_dacint).l,a0
+		movep.w	d0,0(a0)
+    endif
 		moveq	#0,d0
 		move.b	(UVB_Setting).w,d0
 		lea	(SRAM_driver_uvb).l,a0

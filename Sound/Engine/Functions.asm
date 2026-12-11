@@ -43,6 +43,15 @@ SMPS_LoadDACDriver:
 	move.b	#SMPS_Z80NoAttack,(Clone_Driver_RAM+SMPS_RAM.v_smps_no_attack_run).w
 	move.b	#SMPS_DelayFirstFrame,(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_run).w
 	move.b	#SMPS_EnableFM6,(Clone_Driver_RAM+SMPS_RAM.v_smps_fm6_run).w
+    if SMPS_Z80DACInterrupts
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_int).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_run).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_sfx).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_on).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_pending).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_dac_gate).w
+	clr.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_hold).w
+    endif
     if SoundOptionsMenu_Enable
 	; Cross-reset RAM. A held kit from before the reset must not skip
 	; the title song's own kit.

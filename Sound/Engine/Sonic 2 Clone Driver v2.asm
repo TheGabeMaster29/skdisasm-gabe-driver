@@ -117,6 +117,9 @@ SMPS_UpdateDriver:
 .locret:
     endif
 	bsr.w	TempoSpeedup
+    if SMPS_Z80DACInterrupts
+	bsr.w	Z80DAC_Service
+    endif
 	rts
 ; End of function SMPS_UpdateDriver
 
@@ -252,7 +255,11 @@ DACUpdateSample:
 	; keeps playing until this new hit replaces it.
 	jsr	(DAC_ApplyKit).l
     endif
+    if SMPS_Z80DACInterrupts
+	bsr.w	Z80DAC_Play
+    else
 	MPCM_play d2
+    endif
 
     if SMPS_SoundTest
 	bset	#0,SMPS_Track.PlaybackControl(a5)	; Set 'new note playing' flag (used by my homebrew Sound Test)
@@ -262,6 +269,159 @@ locret_71CAA:
 	rts
 ; End of function DACUpdateSample
 
+
+    if SMPS_Z80DACInterrupts
+; Measured on uploads/YDZ_trimmed.vgm (Kega, stock Z80, NTSC).
+; Hole median is 158 samples at 44100 Hz = 3.5828 ms.
+; The FM1 key sits about 0.97 ms after the last DAC byte of that hole,
+; and the next DAC byte is 2.608 ms after the key (115 samples).
+; A taken dbf is 10 cycles; N iterations cost about 10*N+4.
+Z80DAC_PreDbf = 743
+; Hole itself: 3.5828 ms. FM has already been written, so this is also
+; how far a replacement hit sits after that key-on.
+; 2748 of these cycles measured 4.97 ms in Genesis Plus GX, because the
+; bus request and the Z80's resume sit outside the dbf. 1980 lands
+; on the VGM hole (3.58 ms).
+Z80DAC_PostDbf = 1980
+; From silence, there is no hole yet: just the 2.608 ms pocket.
+Z80DAC_StartDbf = 2002
+; Primary PCM plays at about 18632 Hz. MegaPCM's pitch 193 is 19004 Hz.
+Z80DAC_RateNum = 18632
+Z80DAC_RateDen = 19004
+
+; d2 = Mega PCM sample id. Primary hits wait until Z80DAC_Service.
+; FLAGS_SFX plays immediately and is marked so the stall never touches it.
+Z80DAC_Play:
+	tst.b	SMPS_RAM.v_smps_z80_dac_run(a6)
+	beq.s	.direct
+	bsr.s	Z80DAC_SampleIsSFX
+	bne.s	.sfx
+	move.b	d2,SMPS_RAM.v_smps_dac_pending(a6)
+	clr.b	SMPS_RAM.v_smps_dac_sfx(a6)
+	st	SMPS_RAM.v_smps_dac_gate(a6)
+	rts
+.sfx:
+	st	SMPS_RAM.v_smps_dac_sfx(a6)
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+	clr.b	SMPS_RAM.v_smps_dac_on(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	MPCM_play d2
+	rts
+.direct:
+	clr.b	SMPS_RAM.v_smps_dac_sfx(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	MPCM_play d2
+	rts
+
+; Z=0 when this id is FLAGS_SFX. Preserves d2/a5/a6.
+Z80DAC_SampleIsSFX:
+	move.l	d0,-(sp)
+	move.l	a0,-(sp)
+	moveq	#0,d0
+	move.b	d2,d0
+	subi.w	#$81,d0
+	bcs.s	.no
+	mulu.w	#10,d0
+	lea	(MegaPCM_DAC_Table).l,a0
+	btst	#6,(a0,d0.w)
+	beq.s	.no
+	movea.l	(sp)+,a0
+	move.l	(sp)+,d0
+	moveq	#1,d0
+	rts
+.no:
+	movea.l	(sp)+,a0
+	move.l	(sp)+,d0
+	moveq	#0,d0
+	rts
+
+; After FM. The first tst is the whole cost when no primary sample
+; is queued, which is the FLAGS_SFX case and the option-off case.
+; A new hit is posted with the normal play macro so Mega PCM's VBlank
+; poll still sees it. Later frames freeze the Z80 after that poll
+; window, which holds the DAC without touching YM writes.
+Z80DAC_Service:
+	tst.b	SMPS_RAM.v_smps_dac_pending(a6)
+	bne.s	.active
+	tst.b	SMPS_RAM.v_smps_dac_on(a6)
+	beq.w	.out
+.active:
+	tst.b	SMPS_RAM.v_smps_z80_dac_run(a6)
+	beq.w	.out
+	tst.b	SMPS_RAM.v_smps_dac_sfx(a6)
+	bne.w	.out
+	move.b	SMPS_RAM.v_smps_dac_pending(a6),d2
+	beq.s	.no_new
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+	st	SMPS_RAM.v_smps_dac_on(a6)
+	; Posted after FM, still inside this VBlank, so the Z80 poll
+	; starts it this frame. The hole is the following frames.
+	MPCM_play d2
+	rts
+.no_new:
+	tst.b	SMPS_RAM.v_smps_dac_on(a6)
+	beq.s	.drop
+	MPCM_stopZ80
+	move.b	(Z80_RAM+Z_MPCM_LoopId).l,d0
+	move.b	(Z80_RAM+Z_MPCM_ActiveSamplePitch-1).l,d1
+	btst	#6,d1
+	bne.s	.sfxnow
+	cmpi.b	#Z_MPCM_LOOP_PCM,d0
+	blo.s	.ended
+	move.w	#Z80DAC_PostDbf,d0
+.holeburn:
+	dbf	d0,.holeburn
+	MPCM_startZ80
+	rts
+.ended:
+	clr.b	SMPS_RAM.v_smps_dac_on(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	MPCM_startZ80
+	rts
+.sfxnow:
+	st	SMPS_RAM.v_smps_dac_sfx(a6)
+	clr.b	SMPS_RAM.v_smps_dac_on(a6)
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	MPCM_startZ80
+	rts
+.drop:
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+.out:
+	rts
+
+; Rewrite Z80 sample pitches from the 68k table. FLAGS_SFX entries are
+; copied unchanged. Primary entries are scaled only while the option is on.
+Z80DAC_ApplyPitches:
+	movem.l	d0-d2/a0-a1,-(sp)
+	MPCM_stopZ80
+	lea	(MegaPCM_DAC_Table).l,a0
+	lea	(Z80_RAM+Z_MPCM_SampleTable).l,a1
+	moveq	#0,d0
+	move.b	#dac__Last,d0
+	subi.w	#$81,d0
+.pitchloop:
+	move.b	1(a0),d1
+	btst	#6,(a0)
+	bne.s	.keepitch
+	tst.b	SMPS_RAM.v_smps_z80_dac_run(a6)
+	beq.s	.keepitch
+	moveq	#0,d2
+	move.b	d1,d2
+	beq.s	.keepitch
+	mulu.w	#Z80DAC_RateNum,d2
+	divu.w	#Z80DAC_RateDen,d2
+	move.b	d2,d1
+.keepitch:
+	move.b	d1,1(a1)
+	lea	10(a0),a0
+	lea	8(a1),a1
+	dbf	d0,.pitchloop
+	MPCM_startZ80
+	movem.l	(sp)+,d0-d2/a0-a1
+	rts
+    endif
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
@@ -1079,6 +1239,14 @@ PlaySegaSound:
 	bset	#6,SMPS_RAM.v_music_fm6_track.PlaybackControl(a6)
 	bset	#6,SMPS_RAM.v_music_dac_track.PlaybackControl(a6)
 
+    if SMPS_Z80DACInterrupts
+	; Sega is the FLAGS_SFX channel. Do not stall or repitch it.
+	st	SMPS_RAM.v_smps_dac_sfx(a6)
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+	clr.b	SMPS_RAM.v_smps_dac_on(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	clr.b	SMPS_RAM.v_smps_z80_hold(a6)
+    endif
 	MPCM_play #dSega
 
     if SMPS_IdlingSegaSound
@@ -1188,13 +1356,21 @@ Sound_PlayBGM:
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
 ; loc_7202C:
 .bgm_loadMusic:
-	; Sample the three switches once per song. UpdateMusic, FMNoteOn,
+	; Sample the switches once per song. UpdateMusic, FMNoteOn,
 	; and FMUpdateTrack read the _run copies, so a menu change waits
 	; for the next start. The FM track count below still reads the live
 	; FM6 byte, which is this same value on this start.
 	move.b	SMPS_RAM.v_smps_no_attack(a6),SMPS_RAM.v_smps_no_attack_run(a6)
 	move.b	SMPS_RAM.v_smps_delay_frame(a6),SMPS_RAM.v_smps_delay_run(a6)
 	move.b	SMPS_RAM.v_smps_enable_fm6(a6),SMPS_RAM.v_smps_fm6_run(a6)
+    if SMPS_Z80DACInterrupts
+	move.b	SMPS_RAM.v_smps_z80_dac_int(a6),SMPS_RAM.v_smps_z80_dac_run(a6)
+	clr.b	SMPS_RAM.v_smps_dac_pending(a6)
+	clr.b	SMPS_RAM.v_smps_dac_on(a6)
+	clr.b	SMPS_RAM.v_smps_dac_gate(a6)
+	clr.b	SMPS_RAM.v_smps_z80_hold(a6)
+	bsr.w	Z80DAC_ApplyPitches
+    endif
     if SoundOptionsMenu_Enable
 	move.w	d7,d0
 	jsr	(Apply_LevelSongKit).l
@@ -4059,7 +4235,11 @@ cfPlayDACSample:
     if SoundOptionsMenu_Enable
 	jsr	(DAC_ApplyKit).l
     endif
+    if SMPS_Z80DACInterrupts
+	bsr.w	Z80DAC_Play
+    else
 	MPCM_play d2
+    endif
 	rts
 ; ===========================================================================
 ; Plays another song or SFX.
