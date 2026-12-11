@@ -14707,7 +14707,7 @@ locret_C260:
 ; Read the driver options from the unused SRAM tail (+ per-level kit table).
 ; A missing / old signature leaves the live RAM values alone. The sound test
 ; id is not in this block. There is no global drum-kit field — kits load
-; into Song_Kit_Table only; title DAC stays default unless Apply_LevelSongKit.
+; into the kit tables. Each BGM start copies that song's row into DAC_DrumKit.
 
 DriverOptions_Load:
 		move.w	sr,-(sp)

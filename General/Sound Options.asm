@@ -182,10 +182,9 @@ SoundOptions_Draw:
 ; ---------------------------------------------------------------------------
 
 SoundOptions_Exit:
-		; Per-level kits live in Song_Kit_Table only. Restore the live
-		; DAC kit to S3K before SRAM save so title/level-select music
-		; does not keep the last auditioned level kit.
-		move.b	#DACKit_S3K,(DAC_DrumKit).w
+		; Do not force the S3K kit. A song that keeps playing keeps the
+		; kit it started with. The next BGM start (title, after the Sega
+		; logo) loads that song's own row.
 		; Title screen and level select both fade this plane out after
 		; we return. Clearing the 4px bias first makes the rows jump up
 		; on the first fade frame. Fade while the bias is still loaded,
@@ -242,32 +241,110 @@ SoundOptions_SyncLiveKit:
 
 ; =============== S U B R O U T I N E =======================================
 
-; d0 = music id (byte). Preserves d0.
-; If d0 is in SoundOptions_LevelMusic (same map as the Choose A Level
-; picker), set DAC_DrumKit from that Song_Kit_Table slot. Otherwise set
-; DACKit_S3K so title / bosses / SFX beds keep the default kit.
+; d0 = music id (byte). Preserves d0-d3/a0-a1.
+; Called when a BGM starts. Sound_kit_hold means the menu already stored
+; this start's kit and Sound_playing_event (C-play, or a music sound test).
+; Otherwise the first picker row with this id supplies both, so title,
+; Data Select, Competition, and the level themes each keep their own kit.
+; An id with no row leaves the kit alone and sets the event to $FF.
+; Yellow Desert is a kit byte with no row, so its event stays $FF.
 Apply_LevelSongKit:
-		movem.l	d0-d2/a1,-(sp)
-		move.b	d0,d1
-		lea	(SoundOptions_LevelMusic).l,a1
-		moveq	#0,d0
-		moveq	#SongKit_Count-1,d2
-.find:
-		cmp.b	(a1,d0.w),d1
-		beq.s	.found
-		addq.w	#1,d0
-		dbf	d2,.find
-		move.b	#DACKit_S3K,d2
-		bra.s	.set
-.found:
-		lea	(Song_Kit_Table).w,a1
-		move.b	(a1,d0.w),d2
-		cmpi.b	#DACKit__Last,d2
-		bls.s	.set
-		move.b	#DACKit_S3K,d2
-.set:
+		movem.l	d0-d3/a0-a1,-(sp)
+		tst.b	(Sound_kit_hold).w
+		beq.s	.resolve
+		clr.b	(Sound_kit_hold).w
+		bra.s	.done
+.resolve:
+		bsr.w	SoundOptions_ResolveKit
 		move.b	d2,(DAC_DrumKit).w
-		movem.l	(sp)+,d0-d2/a1
+.done:
+		movem.l	(sp)+,d0-d3/a0-a1
+		rts
+
+; d0 = music id. Clobbers d0-d3/a0-a1. Kit byte comes back in d2.
+; Writes Sound_playing_event. An unknown id returns the live kit.
+SoundOptions_ResolveKit:
+		move.b	d0,d1
+		lea	(SoundOptions_LevelMusic).l,a0
+		moveq	#0,d0
+		moveq	#SongKit_Count-1,d3
+.level:
+		cmp.b	(a0,d0.w),d1
+		beq.s	.levelhit
+		addq.w	#1,d0
+		dbf	d3,.level
+	if Sonic3_Complete
+		lea	(SoundOptions_ExtraMusic).l,a0
+		moveq	#0,d0
+		moveq	#PickerExtra-1,d3
+.extra:
+		cmp.b	(a0,d0.w),d1
+		beq.s	.extrahit
+		addq.w	#1,d0
+		dbf	d3,.extra
+		cmpi.b	#$34,d1
+		beq.s	.s3d
+	endif
+		st	(Sound_playing_event).w
+		move.b	(DAC_DrumKit).w,d2
+		bra.s	.clamp
+.levelhit:
+		cmpi.w	#GOLevel_Count,d0
+		blo.s	.levelrow
+		st	(Sound_playing_event).w
+		bra.s	.levelkit
+.levelrow:
+		move.b	d0,(Sound_playing_event).w
+.levelkit:
+		lea	(Song_Kit_Table).w,a0
+		move.b	(a0,d0.w),d2
+		bra.s	.clamp
+	if Sonic3_Complete
+.extrahit:
+		move.w	d0,d3
+		addi.w	#GOLevel_Count,d3
+		move.b	d3,(Sound_playing_event).w
+		lsl.w	#2,d0
+		lea	(SoundOptions_ExtraKit).l,a0
+		movea.l	(a0,d0.w),a0
+		move.b	(a0),d2
+		bra.s	.clamp
+.s3d:
+		moveq	#0,d0
+		move.b	(S3D_Track).w,d0
+		cmpi.w	#S3D_TrackCount,d0
+		blo.s	.s3dok
+		moveq	#0,d0
+.s3dok:
+		move.w	d0,d3
+		addi.w	#GOLevel_Count+PickerExtra,d3
+		move.b	d3,(Sound_playing_event).w
+		lea	(S3D_Kit_Table).w,a0
+		move.b	(a0,d0.w),d2
+	endif
+.clamp:
+		cmpi.b	#DACKit__Last,d2
+		bls.s	.ok
+		move.b	#DACKit_S3K,d2
+.ok:
+		rts
+
+; d0 = sound id. If this id starts a BGM, remember which row that track
+; is and tell Apply_LevelSongKit to keep the kit already in DAC_DrumKit.
+SoundOptions_ArmHeldKit:
+		move.w	d0,d1
+		cmpi.w	#MusID__First,d1
+		blo.s	.no
+		cmpi.w	#$35,d1
+		blo.s	.music
+		cmpi.w	#mus_YellowDesert,d1
+		bne.s	.no
+.music:
+		movem.l	d0-d3/a0-a1,-(sp)
+		bsr.w	SoundOptions_ResolveKit
+		movem.l	(sp)+,d0-d3/a0-a1
+		st	(Sound_kit_hold).w
+.no:
 		rts
 
 ; =============== S U B R O U T I N E =======================================
@@ -801,8 +878,8 @@ SoundOptions_StampVersion:
 		dbf	d1,.char
 		rts
 
-; Cycle Song_Kit_Table[level] only. Live DAC update is for audition while
-; music is playing — Exit restores DACKit_S3K so title is never sticky.
+; Cycle the highlighted row's kit. The live drums change only when that
+; row is the song already playing. C-play still starts the row either way.
 SoundOptions_CycleKit:
 		bsr.w	SoundOptions_KitPtr
 		moveq	#0,d0
@@ -824,6 +901,9 @@ SoundOptions_CycleKit:
 		move.b	SoundOptions_KitNext(pc,d0.w),d0
 .store:
 		move.b	d0,(a1)
+		move.b	(Game_options_level_index).w,d1
+		cmp.b	(Sound_playing_event).w,d1
+		bne.s	SoundOptions_PlayIfC
 		move.b	d0,(DAC_DrumKit).w
 SoundOptions_PlayIfC:
 		move.b	(Ctrl_1_pressed).w,d1
@@ -885,6 +965,8 @@ SoundOptions_KitPtr:
 
 SoundOptions_PlayLevelMusic:
 		bsr.w	SoundOptions_SyncLiveKit
+		move.b	(Game_options_level_index).w,(Sound_playing_event).w
+		st	(Sound_kit_hold).w
 		moveq	#0,d0
 		move.b	(Game_options_level_index).w,d0
 		cmpi.b	#GOLevel_Count,d0
@@ -941,10 +1023,11 @@ SoundOptions_SoundTest:
 		btst	#button_C,d1
 		beq.s	.done
 		; Audition with the Drum Kit for the current Choose A Level
-		; index (same table as C-play on the level row). Exit still
-		; restores DACKit_S3K so title music is never sticky.
+		; index. A music id keeps that kit and notes which row the id is,
+		; so the Drum Kit row updates live only when it is that row.
 		bsr.w	SoundOptions_SyncLiveKit
 		move.w	(Sound_test_sound).w,d0
+		bsr.w	SoundOptions_ArmHeldKit
 		jsr	(Play_Music).l
 
 .done:

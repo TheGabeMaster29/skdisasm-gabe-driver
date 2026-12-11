@@ -1013,9 +1013,18 @@ Loser_time_left			ds.b 1			; left over from Sonic 2
 ; Per-jingle Version bytes. Every max is 0 today (Default only).
 Jingle_Ver_Table		ds.b Jingle_Count
 Slot_Kit_Table			ds.b SlotKit_Count
-			ds.b $23-Jingle_Count-SlotKit_Count
+	endif
+; Which picker row is actually playing ($FF = none). Sound_kit_hold tells
+; the next BGM start to keep the kit the menu just chose. The backup pair
+; is the kit and row from before a 1-up, restored when that jingle ends.
+Sound_playing_event		ds.b 1
+Sound_kit_hold			ds.b 1
+Sound_kit_backup		ds.b 1
+Sound_event_backup		ds.b 1
+	if Sonic3_Complete
+			ds.b $23-Jingle_Count-SlotKit_Count-4
 	else
-			ds.b $23			; unused
+			ds.b $23-4			; unused
 	endif
 Results_screen_2P		ds.w 1			; left over from Sonic 2
 Perfect_rings_left		ds.w 1			; left over from Sonic 2

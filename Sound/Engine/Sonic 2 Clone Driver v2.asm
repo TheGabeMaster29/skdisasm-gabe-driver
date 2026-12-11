@@ -1172,6 +1172,12 @@ Sound_PlayBGM:
     endif
 
 	;clr.b	SMPS_RAM.variables.v_sndprio(a6)	; Clear priority twice?
+    if SoundOptionsMenu_Enable
+	; The 1-up jingle has its own kit. Put the interrupted song's kit
+	; back when smpsFade restores it.
+	move.b	(DAC_DrumKit).w,(Sound_kit_backup).w
+	move.b	(Sound_playing_event).w,(Sound_event_backup).w
+    endif
 	bra.s	.bgm_loadMusic
 ; ===========================================================================
 ; loc_72024:
@@ -1182,6 +1188,10 @@ Sound_PlayBGM:
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
 ; loc_7202C:
 .bgm_loadMusic:
+    if SoundOptionsMenu_Enable
+	move.w	d7,d0
+	jsr	(Apply_LevelSongKit).l
+    endif
     if SMPS_EnableContSFX
 	; InitMusicPlayback clears the continuous SFX id and channel count.
 	; The continuation latch lives outside that block. Leaving it set makes
@@ -3288,6 +3298,10 @@ cfFadeInToPrevious:
 	bset	#6,SMPS_RAM.v_music_fm6_track.PlaybackControl(a6)
 
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
+    if SoundOptionsMenu_Enable
+	move.b	(Sound_kit_backup).w,(DAC_DrumKit).w
+	move.b	(Sound_event_backup).w,(Sound_playing_event).w
+    endif
 	adda.w	#4*3,sp				; Tamper return value so we don't return to caller
 	rts
 ; ===========================================================================
@@ -3620,6 +3634,9 @@ S3D_Apply:
 .s3dcredits:
 	; Ordinary kicks and snares. Hold the S3K kit so S2/S1P do not remap them.
 	move.b	#DACKit_S3K,(DAC_DrumKit).w
+    if SoundOptionsMenu_Enable
+	st	(Sound_playing_event).w
+    endif
 	movea.l	#AudioPtr(S3D_Snd_Credits_Header),a4
 	bra.w	.yes
 .ending:
