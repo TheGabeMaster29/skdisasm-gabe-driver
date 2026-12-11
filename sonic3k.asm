@@ -47,6 +47,15 @@ FixBugs = 1
 ; If 1, fixes multiple bugs within the game
 
 AlwaysEnableCheats = 0
+	ifndef GlowingSpheresSplit
+GlowingSpheresSplit = 0
+	endif
+; Glowing Spheres (zone $14) split-screen demo. 0 keeps the normal build.
+	ifndef GlowingSpheresInterlace
+GlowingSpheresInterlace = 0
+	endif
+; 1 turns on interlace mode 2 as well. The level drawer is still 8x8, so this
+; is the experiment, not the picture the demo ships.
 ; If 1, the level-select and debug cheats are on from the title screen.
 ; The retail title code that would enter them is still dummied out (it returns
 ; immediately). When SMPS_SoundOptionsMenu is on, the S3 title menu always
@@ -578,6 +587,12 @@ VInt:
 
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8230,(VDP_control_port).l	; top half keeps the normal foreground
++
+	endif
 		btst	#6,(Graphics_flags).w
 		beq.s	+	; branch if it's not a PAL system
 		move.w	#$700,d0
@@ -811,6 +826,11 @@ VInt_8_Cont:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -888,6 +908,11 @@ VInt_A_C:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -1057,6 +1082,12 @@ HInt:
 		andi.b	#$BF,d0
 		move.w	d0,(VDP_control_port).l	; blank the display
 
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8210,(VDP_control_port).l	; bottom half reads the second foreground at $4000
++
+	endif
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value_P2_copy).w,(VDP_data_port).l
@@ -6494,6 +6525,13 @@ loc_6034:
 		move.w	(Saved2_apparent_zone_and_act).w,(Apparent_zone_and_act).w
 
 loc_6040:
+	if GlowingSpheresSplit
+		clr.w	(Glowing_split_flag).w
+		cmpi.b	#$14,(Current_zone).w
+		bne.s	+
+		move.w	#1,(Glowing_split_flag).w
++
+	endif
 		move.w	(Current_zone_and_act).w,d0
 
 		; Useless code. Player_mode has not been set yet, and level $D00 has the same PLCs as level 0
@@ -6585,7 +6623,7 @@ loc_60DE:
 loc_6182:
 		move.w	#$8AFF,(H_int_counter_command).w
 		tst.w	(Competition_mode).w
-		beq.s	loc_61BE
+		beq.s	GlowSplit_HintCheck
 		move.w	#$4EF9,(H_int_jump).w
 		move.l	#HInt,(H_int_addr).w
 		move.w	#$8014,(a6)
@@ -6596,6 +6634,19 @@ loc_6182:
 		cmpi.b	#$F,(Current_zone).w
 		bne.s	loc_61BE
 		move.w	#$9011,(a6)
+
+GlowSplit_HintCheck:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	loc_61BE
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		move.w	#$8014,(a6)
+		move.w	#$8A70,(H_int_counter_command).w
+		if GlowingSpheresInterlace
+		move.w	#$8C87,(a6)			; interlace mode 2 experiment
+		endif
+	endif
 
 loc_61BE:
 		move.w	(H_int_counter_command).w,(a6)
@@ -6833,6 +6884,9 @@ LevelLoop:
 		move.b	#VInt_ID_8,(V_int_routine).w
 		jsr	(Process_Kos_Queue).l
 		bsr.w	Wait_VSync
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_UploadP2).l
+	endif
 		addq.w	#1,(Level_frame_counter).w
 		bsr.w	Demo_PlayRecord
 		jsr	(Animate_Palette).l
@@ -6843,6 +6897,9 @@ LevelLoop:
 		bne.w	Level
 		jsr	(DeformBgLayer).l
 		jsr	(ScreenEvents).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_AfterScroll).l
+	endif
 		bsr.w	Handle_Onscreen_Water_Height
 		jsr	(Load_Rings).l
 		cmpi.b	#9,(Current_zone).w
@@ -16182,6 +16239,9 @@ Obj_SaveScreen_NoSave_Slot:
 		move.w	(Dataselect_nosave_player).w,(Player_option).w
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_NewGame).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -16438,6 +16498,9 @@ loc_D5FE:
 		move.b	d0,2(a1)
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_NewGame).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -35322,6 +35385,11 @@ Init_SpriteTable:
 		clr.l	(Current_sprite_table_page).w ; Clears both Current_sprite_table_page and Sprite_table_page_flip_pending!
 	endif
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
 		beq.s	loc_1AA9E
 		lea	(Sprite_table).w,a0
 		bsr.s	Init_SpriteTable2
@@ -35730,6 +35798,10 @@ locret_1AD1E:
 
 Render_Sprites:
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.w	Render_Sprites_CompetitionMode
+		tst.w	(Glowing_split_flag).w
+	endif
 		bne.w	Render_Sprites_CompetitionMode
 		moveq	#$50-1,d7
 		moveq	#0,d6
@@ -37726,6 +37798,9 @@ loc_1C024:
 		bsr.w	MoveCameraY
 
 loc_1C028:
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_MoveCameras).l
+	endif
 		bra.w	Do_ResizeEvents
 ; ---------------------------------------------------------------------------
 
@@ -101752,6 +101827,9 @@ LevelSetup:
 		jsr	(a1)
 		move.w	(Camera_Y_pos_copy).w,(V_scroll_value).w
 		move.w	(Camera_Y_pos_BG_copy).w,(V_scroll_value_BG).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_InitPlane).l
+	endif
 		rts
 
 ; =============== S U B R O U T I N E =======================================
@@ -203029,6 +203107,10 @@ SSLayoutData2_Kos:
 		dc.b $FF
 	else
 		even
+	endif
+
+	if GlowingSpheresSplit
+		include "General/SplitScreen/GlowingSpheres.asm"
 	endif
 
 	if AudioMapper

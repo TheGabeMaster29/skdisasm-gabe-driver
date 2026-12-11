@@ -506,7 +506,7 @@ Camera_Y_diff			ds.w 1			; difference between Camera_Y_pos_copy and Camera_Y_pos
 Ring_start_addr_ROM		ds.l 1			; address in the ring layout of the first ring whose X position is >= camera X position - 8
 Ring_end_addr_ROM		ds.l 1			; address in the ring layout of the first ring whose X position is >= camera X position + 328
 Ring_start_addr_RAM		ds.w 1			; address in the ring status table of the first ring whose X position is >= camera X position - 8
-			ds.w 1				; unused
+Glowing_split_flag		ds.w 1			; 1 while Glowing Spheres is drawing two windows
 Apparent_zone_and_act =		*
 Apparent_zone			ds.b 1			; always equal to actual zone
 Apparent_act			ds.b 1			; for example, after AIZ gets burnt, this indicates act 1 even though it's actually act 2
@@ -528,9 +528,9 @@ Act3_flag			ds.b 1			; set when entering LRZ 3 or DEZ 3 directly from previous a
 Camera_X_pos_P2			ds.l 1
 Camera_Y_pos_P2			ds.l 1
 Camera_X_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_X_pos_P2_rounded		ds.w 1			; sits between the X and Y copies; 4(a3) is still Y
 Camera_Y_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_Y_pos_P2_rounded		ds.w 1
 Camera_X_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the x position for player 2's background
 			ds.w 1				; unused
 Camera_Y_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the y position for player 2's background
