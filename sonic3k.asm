@@ -50,6 +50,9 @@ AlwaysEnableCheats = 0
 	ifndef GlowingSpheresSplit
 GlowingSpheresSplit = 0
 	endif
+	ifndef GlowingSpheresVS
+GlowingSpheresVS = 0
+	endif
 ; Glowing Spheres (zone $14) split-screen demo. 0 keeps the normal build.
 	ifndef GlowingSpheresInterlace
 GlowingSpheresInterlace = 0
@@ -3937,6 +3940,9 @@ loc_2976:
 		move.w	8(a0),(a1)+
 
 locret_29A6:
+	if GlowingSpheresVS
+		jsr	(GSVS_RedRing).l
+	endif
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -7440,6 +7446,15 @@ loc_6A8A:
 		move.l	#Obj_PachinkoEnergyTrap,(Dynamic_object_RAM+(object_size*2)).w
 		move.w	#$78,(Dynamic_object_RAM+(object_size*2)+x_pos).w
 		move.w	#$F30,(Dynamic_object_RAM+(object_size*2)+y_pos).w
+	if GlowingSpheresVS
+		clr.b	(Dynamic_object_RAM+(object_size*2)+$2C).w
+		move.l	#Obj_PachinkoEnergyTrap,(Dynamic_object_RAM+(object_size*3)).w
+		move.w	#$78,(Dynamic_object_RAM+(object_size*3)+x_pos).w
+		move.w	#$F30,(Dynamic_object_RAM+(object_size*3)+y_pos).w
+		move.b	#1,(Dynamic_object_RAM+(object_size*3)+$2C).w
+		move.w	#$7FFF,(Tails_CPU_idle_timer).w
+		move.b	#1,(Update_HUD_timer).w
+	endif
 		move.w	(Saved_ring_count).w,(Ring_count).w
 		move.b	(Saved_extra_life_flags).w,(Extra_life_flags).w
 		move.b	#1,(Update_HUD_ring_count).w
@@ -13126,7 +13141,11 @@ loc_AE9A:
 		lea	(Competition_menu_zone).w,a0
 		lsr.w	#1,d2
 		bcs.s	loc_AED2
+	if GlowingSpheresVS
+		cmpi.b	#5,(a0)
+	else
 		cmpi.b	#4,(a0)
+	endif
 		beq.s	loc_AEF2
 		moveq	#signextendB(sfx_Switch),d0
 		jsr	(Play_SFX).l
@@ -13160,8 +13179,33 @@ loc_AEF2:
 		moveq	#0,d0
 		move.b	(Competition_menu_zone).w,d0
 		move.b	Comp_ZoneList(pc,d0.w),(Current_zone).w
+	if GlowingSpheresVS
+		cmpi.b	#$14,(Current_zone).w
+		bne.s	.notglow
+		tst.b	(Not_ghost_flag).w
+		bne.s	.glowgo
+		moveq	#signextendB(sfx_Error),d0
+		jsr	(Play_SFX).l
+		bra.w	loc_ADF2
+.glowgo:
+		move.b	#1,(GS_VS_active).w
+		clr.b	(GS_VS_phase).w
+		clr.b	(GS_VS_armed).w
+		clr.w	(GS_VS_unbanked).w
+		clr.w	(GS_VS_banked).w
+		clr.w	(GS_VS_unbanked_p2).w
+		clr.w	(GS_VS_banked_p2).w
+.notglow:
+	endif
 		clr.b	(Current_act).w
 		jsr	sub_C104(pc)
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.nogo
+		clr.w	(Competition_mode).w
+		clr.w	(Player_option).w
+.nogo:
+	endif
 		move.b	#GameMode_Level,(Game_mode).w
 		rts
 ; ---------------------------------------------------------------------------
@@ -13171,7 +13215,11 @@ Comp_ZoneList:
 		dc.b  $11
 		dc.b  $10
 		dc.b  $12
+	if GlowingSpheresVS
+		dc.b  $14
+	endif
 		dc.b  $FF
+		even
 ; ---------------------------------------------------------------------------
 
 Obj_Competition_ZoneSelect:
@@ -17177,7 +17225,35 @@ loc_DB92:
 		move.w	(a1)+,d4
 		subq.w	#1,d4
 		bmi.s	locret_DBB2
+	if GlowingSpheresVS
+		jsr	(sub_1AF6C).l
+		tst.b	(GS_VS_phase).w
+		beq.s	locret_DBB2
+		addi.w	#$18,d1
+		move.w	#make_art_tile(ArtTile_Ring+$90,1,1),d5
+		move.w	(GS_VS_banked).w,d2
+		move.w	(GS_VS_banked_p2).w,d3
+		cmpi.b	#2,(GlowSplit_hud_shift).w
+		bne.s	.mine
+		exg	d2,d3
+.mine:
+		cmp.w	d3,d2
+		beq.s	.tie
+		blo.s	.lose
+		bra.s	.show
+.lose:
+		addi.w	#4,d5
+		bra.s	.show
+.tie:
+		addi.w	#8,d5
+.show:
+		lea	(GSVS_WordMap).l,a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
 		jmp	(sub_1AF6C).l
+	else
+		jmp	(sub_1AF6C).l
+	endif
 ; ---------------------------------------------------------------------------
 
 locret_DBB2:
@@ -17269,6 +17345,11 @@ loc_DD56:
 ; ---------------------------------------------------------------------------
 
 loc_DD64:
+	if GlowingSpheresVS
+		jsr	(GSVS_Tick).l
+		bne.s	loc_DDBE
+		tst.b	(Update_HUD_timer).w
+	endif
 		beq.s	loc_DDBE
 		tst.w	(Game_paused).w
 		bne.s	loc_DDBE
@@ -96529,9 +96610,32 @@ loc_49FD6:
 
 
 sub_49FE4:
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.vswho
+		tst.b	$2C(a0)
+		beq.s	.vsp1
+		cmpa.w	#Player_2,a1
+		bne.w	locret_4A078
+		bra.s	.vswho
+.vsp1:
+		cmpa.w	#Player_1,a1
+		bne.w	locret_4A078
+.vswho:
+	endif
 		move.w	y_pos(a1),d0
 		cmpi.w	#-$20,d0
 		bge.s	loc_49FFC
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.notbank
+		btst	#6,$2E(a1)
+		bne.w	locret_4A078
+		bset	#6,$2E(a1)
+		jsr	(GSVS_Bank).l
+		rts
+.notbank:
+	endif
 		cmpa.w	#Player_1,a1
 		bne.s	loc_4A024
 		move.b	#0,$24(a0)
@@ -96564,6 +96668,21 @@ loc_49FFC:
 loc_4A024:
 		move.b	#$81,object_control(a1)
 		bset	#Status_InAir,status(a1)
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.notvs
+		btst	#7,$2E(a1)
+		bne.s	.vscount
+		bset	#7,$2E(a1)
+		move.b	#60,$24(a0)
+		move.b	#1,subtype(a0)
+.vscount:
+		subq.b	#1,$24(a0)
+		bcc.s	locret_4A078
+		jsr	(GSVS_ResetPlayer).l
+		rts
+.notvs:
+	endif
 	if GlowingSpheresSplit
 		cmpa.w	#Player_2,a1
 		bne.s	+
@@ -96706,6 +96825,9 @@ loc_4A238:
 		add.w	d1,d0
 		lea	(byte_1E4484).l,a1
 		move.b	(a1,d0.w),subtype(a0)
+	if GlowingSpheresVS
+		jsr	(GSVS_FilterPrize).l
+	endif
 		move.l	#loc_4A34C,(a0)
 		bra.w	loc_4A2CC
 ; ---------------------------------------------------------------------------
@@ -96741,6 +96863,14 @@ loc_4A2F4:
 		move.b	#$10,height_pixels(a0)
 		move.w	#$200,priority(a0)
 		move.b	#$D7,collision_flags(a0)
+	if GlowingSpheresVS
+		cmpi.b	#$11,mapping_frame(a0)
+		bne.s	+
+		move.l	#GSVS_RingMap,mappings(a0)
+		move.w	#make_art_tile(ArtTile_Ring,2,0),art_tile(a0)
+		clr.b	mapping_frame(a0)
++
+	endif
 
 loc_4A312:
 		tst.b	collision_property(a0)
@@ -96806,6 +96936,16 @@ sub_4A384:
 		moveq	#0,d1
 		moveq	#1,d2
 		move.b	subtype(a0),d1
+	if GlowingSpheresVS
+		cmpi.b	#$A,d1
+		bne.s	.notpen
+		tst.b	(GS_VS_active).w
+		beq.s	.notpen
+		movea.l	a1,a2
+		jsr	(GSVS_Pen10).l
+		rts
+.notpen:
+	endif
 		cmpi.b	#3,d1
 		beq.s	loc_4A3B6
 		cmpi.b	#2,d1
@@ -96824,6 +96964,16 @@ loc_4A3AC:
 ; ---------------------------------------------------------------------------
 
 loc_4A3B6:
+	if GlowingSpheresVS
+		tst.b	(GS_VS_active).w
+		beq.s	.stock
+		movea.l	a1,a2
+		jsr	(GSVS_Add10).l
+		moveq	#signextendB(sfx_RingRight),d0
+		jsr	(Play_SFX).l
+		rts
+.stock:
+	endif
 		move.b	y_pos(a0),d0
 		andi.w	#$F,d0
 		lea	(byte_1E44C4).l,a1

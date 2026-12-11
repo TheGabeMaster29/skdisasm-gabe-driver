@@ -1209,7 +1209,18 @@ Special_stage_clear_routine	ds.b 1			; if set, the player can't jump
 Special_stage_emerald_timer	ds.b 1			; counts down when the emerald appears, when it reaches 0 the emerald sound plays
 Special_stage_interact		ds.w 1			; address of the last bumper touched, or the emerald at the end of the stage
 Special_stage_started		ds.b 1			; set when the player begins moving at the start of the stage
-			ds.b $2F			; unused
+			ds.b 1				; the gap starts on an odd address
+GS_VS_hold			ds.w 1			; frames left on the finish banner
+GS_VS_unbanked			ds.w 1
+GS_VS_banked			ds.w 1
+GS_VS_unbanked_p2		ds.w 1
+GS_VS_banked_p2			ds.w 1
+GS_VS_start_x			ds.w 1
+GS_VS_start_y			ds.w 1
+GS_VS_active			ds.b 1			; 1 during a Glowing Spheres match
+GS_VS_phase			ds.b 1			; 0 playing, 1 banner
+GS_VS_armed			ds.b 1			; countdown has been set to 2:00
+			ds.b $1D			; unused
 SStage_extra_sprites :=		*		; S3 uses a different address
 				ds.b $70		; some extra sprite info for special stages
 	dephase

@@ -12,6 +12,9 @@ GlowSplit_NewGame:
 		move.w	#$1400,(Current_zone_and_act).w
 		move.w	#$1400,(Apparent_zone_and_act).w
 		clr.w	(Player_option).w
+	if GlowingSpheresVS
+		jsr	GSVS_Boot(pc)
+	endif
 		rts
 
 ; Open both windows before the title card moves. The card is sprites on a
@@ -348,6 +351,285 @@ GlowSplit_ServiceHold:
 		clr.b	(Ctrl_2_locked).w
 .ret:
 		rts
+
+	if GlowingSpheresVS
+
+; Match race. The visible clock is Timer, counting down from 2:00.
+; Lap time is not shown. Only banked rings score when it reaches 0:00.
+
+GSVS_Boot:
+		move.b	#1,(GS_VS_active).w
+		clr.b	(GS_VS_phase).w
+		clr.b	(GS_VS_armed).w
+		clr.w	(GS_VS_hold).w
+		clr.w	(GS_VS_unbanked).w
+		clr.w	(GS_VS_banked).w
+		clr.w	(GS_VS_unbanked_p2).w
+		clr.w	(GS_VS_banked_p2).w
+		clr.w	(GS_VS_start_x).w
+		clr.w	(GS_VS_start_y).w
+		clr.b	(Competition_items).w		; Enabled: +10, -10, bumper
+		rts
+
+GSVS_Arm:
+		tst.b	(GS_VS_active).w
+		beq.s	.ret
+		tst.b	(GS_VS_armed).w
+		bne.s	.pads
+		move.b	#2,(Timer_minute).w
+		clr.b	(Timer_second).w
+		clr.b	(Timer_frame).w
+		move.b	#1,(GS_VS_armed).w
+		move.b	#1,(Update_HUD_timer).w
+		move.w	(Player_1+x_pos).w,(GS_VS_start_x).w
+		move.w	(Player_1+y_pos).w,(GS_VS_start_y).w
+		move.w	#$7FFF,(Tails_CPU_idle_timer).w
+.pads:
+		cmpi.w	#$400,(Player_1+y_pos).w
+		blo.s	.p2y
+		bclr	#6,(Player_1+$2E).w
+.p2y:
+		cmpi.w	#$400,(Player_2+y_pos).w
+		blo.s	.rety
+		bclr	#6,(Player_2+$2E).w
+.rety:
+		rts
+.ret:
+		rts
+
+; Called instead of the stock timer increment. a6 is the VDP data port.
+GSVS_Tick:
+		tst.b	(GS_VS_active).w
+		beq.w	.no
+		tst.b	(GS_VS_phase).w
+		bne.w	.banner
+		tst.b	(Update_HUD_timer).w
+		beq.w	.no
+		jsr	GSVS_Arm(pc)
+		tst.b	(GS_VS_armed).w
+		beq.w	.draw
+		tst.l	(Timer).w
+		bne.s	.dec
+		; Something (the title card) wiped the clock. Put 2:00 back.
+		move.b	#2,(Timer_minute).w
+		clr.b	(Timer_second).w
+		clr.b	(Timer_frame).w
+		bra.w	.draw
+.dec:
+		subq.b	#1,(Timer_frame).w
+		bcc.w	.draw
+		move.b	#59,(Timer_frame).w
+		subq.b	#1,(Timer_second).w
+		bcc.w	.draw
+		move.b	#59,(Timer_second).w
+		subq.b	#1,(Timer_minute).w
+		bcc.w	.draw
+		clr.b	(Timer_minute).w
+		clr.b	(Timer_second).w
+		clr.b	(Timer_frame).w
+		jsr	GSVS_Horn(pc)
+		bra.s	.draw
+.banner:
+		subq.w	#1,(GS_VS_hold).w
+		bhi.s	.draw
+		clr.b	(GS_VS_active).w
+		clr.w	(Glowing_split_flag).w
+		move.b	#GameMode_CompetitionLevelSelect,(Game_mode).w
+		rts
+.draw:
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$36),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.b	(Timer_minute).w,d1
+		jsr	(DrawSingleDigitNumber).l
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$3A),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.b	(Timer_second).w,d1
+		jsr	(DrawTwoDigitNumber).l
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$3E),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.w	(GS_VS_unbanked).w,d1
+		jsr	(DrawThreeDigitNumber).l
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$28),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.w	(GS_VS_banked).w,d1
+		jsr	(DrawThreeDigitNumber).l
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$3E+$60),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.w	(GS_VS_unbanked_p2).w,d1
+		jsr	(DrawThreeDigitNumber).l
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$28+$60),VRAM,WRITE),d0
+		moveq	#0,d1
+		move.w	(GS_VS_banked_p2).w,d1
+		jsr	(DrawThreeDigitNumber).l
+		moveq	#1,d0
+		rts
+.no:
+		moveq	#0,d0
+		rts
+
+GSVS_Horn:
+		move.b	#1,(GS_VS_phase).w
+		move.w	#$78,(GS_VS_hold).w
+		move.b	#1,(Ctrl_1_locked).w
+		move.b	#1,(Ctrl_2_locked).w
+		clr.w	(Ctrl_1_logical).w
+		clr.w	(Ctrl_2_logical).w
+		clr.b	(Update_HUD_timer).w
+		moveq	#signextendB(sfx_Goal),d0
+		jsr	(Play_SFX).l
+		jsr	GSVS_BannerArt(pc)
+		rts
+
+GSVS_BannerArt:
+		lea	(ArtKos_CompetitionResults).l,a0
+		lea	(Kos_decomp_buffer).l,a1
+		jsr	(Kos_Decomp).l
+		lea	(Kos_decomp_buffer+$83*32).l,a0
+		move.l	#vdpComm(tiles_to_bytes(ArtTile_Ring+$90),VRAM,WRITE),(VDP_control_port).l
+		lea	(VDP_data_port).l,a1
+		move.w	#(16*8)-1,d0
+.copy:
+		move.l	(a0)+,(a1)
+		dbf	d0,.copy
+		rts
+
+; a2 = player. +10 onto that player's open loop.
+GSVS_Add10:
+		cmpa.w	#Player_2,a2
+		beq.s	.p2
+		addi.w	#10,(GS_VS_unbanked).w
+		rts
+.p2:
+		addi.w	#10,(GS_VS_unbanked_p2).w
+		rts
+
+; a2 = player. Take 10, open loop first, then the bank, never below 0.
+GSVS_Pen10:
+		cmpa.w	#Player_2,a2
+		beq.s	.p2
+		lea	(GS_VS_unbanked).w,a3
+		lea	(GS_VS_banked).w,a4
+		bra.s	.do
+.p2:
+		lea	(GS_VS_unbanked_p2).w,a3
+		lea	(GS_VS_banked_p2).w,a4
+.do:
+		move.w	(a3),d0
+		subi.w	#10,d0
+		bpl.s	.keep
+		add.w	d0,(a4)
+		bpl.s	.zero
+		clr.w	(a4)
+.zero:
+		clr.w	(a3)
+		bra.s	.sfx
+.keep:
+		move.w	d0,(a3)
+.sfx:
+		moveq	#signextendB(sfx_SpikeHit),d0
+		jsr	(Play_SFX).l
+		rts
+
+; a1 = player who reached the top.
+GSVS_Bank:
+		cmpa.w	#Player_2,a1
+		beq.s	.p2
+		move.w	(GS_VS_unbanked).w,d0
+		add.w	d0,(GS_VS_banked).w
+		clr.w	(GS_VS_unbanked).w
+		bra.s	.move
+.p2:
+		move.w	(GS_VS_unbanked_p2).w,d0
+		add.w	d0,(GS_VS_banked_p2).w
+		clr.w	(GS_VS_unbanked_p2).w
+.move:
+		move.w	(GS_VS_start_x).w,x_pos(a1)
+		move.w	(GS_VS_start_y).w,y_pos(a1)
+		clr.l	x_vel(a1)
+		clr.w	y_vel(a1)
+		clr.w	ground_vel(a1)
+		clr.b	object_control(a1)
+		bclr	#6,$2E(a1)
+		rts
+
+; a0 = this player's zapper, a1 = player. After the 60-frame campaign hold.
+GSVS_ResetPlayer:
+		clr.b	object_control(a1)
+		bclr	#7,$2E(a1)
+		move.w	(GS_VS_start_x).w,x_pos(a1)
+		move.w	(GS_VS_start_y).w,y_pos(a1)
+		clr.l	x_vel(a1)
+		clr.w	y_vel(a1)
+		clr.w	ground_vel(a1)
+		cmpa.w	#Player_2,a1
+		beq.s	.p2
+		clr.w	(GS_VS_unbanked).w
+		bra.s	.line
+.p2:
+		clr.w	(GS_VS_unbanked_p2).w
+.line:
+		move.w	#$F30,y_pos(a0)
+		move.b	#4*60,$25(a0)
+		clr.b	subtype(a0)
+		clr.b	$24(a0)
+		rts
+
+; a0 = prize. Items Disabled: every sphere is +10. Enabled: +10, bumper, or -10.
+GSVS_FilterPrize:
+		tst.b	(GS_VS_active).w
+		beq.s	.ret
+		tst.b	(Competition_items).w
+		beq.s	.on
+		move.b	#3,subtype(a0)
+		rts
+.on:
+		move.b	subtype(a0),d0
+		cmpi.b	#5,d0
+		beq.s	.ret
+		cmpi.b	#3,d0
+		beq.s	.ret
+		cmpi.b	#1,d0
+		beq.s	.bad
+		cmpi.b	#6,d0
+		blo.s	.bump
+		cmpi.b	#8,d0
+		bhi.s	.bump
+.bad:
+		move.b	#$A,subtype(a0)
+		rts
+.bump:
+		move.b	#5,subtype(a0)
+.ret:
+		rts
+
+; Red copy of the ring's golds, on palette line 2, reapplied after the cycle.
+GSVS_RedRing:
+		tst.b	(GS_VS_active).w
+		beq.s	.ret
+		lea	(Normal_palette_line_3+7*2).w,a0
+		lea	(Target_palette_line_3+7*2).w,a1
+		move.w	#$00E,(a0)+
+		move.w	#$00E,(a1)+
+		move.w	#$008,(a0)+
+		move.w	#$008,(a1)+
+		move.w	#$004,(a0)+
+		move.w	#$004,(a1)+
+.ret:
+		rts
+
+GSVS_WordMap:
+		dc.w 4
+		dc.b  $F8,   0,   0,   0, $FF, $F0
+		dc.b  $F8,   0,   0,   1, $FF, $F8
+		dc.b  $F8,   0,   0,   2,   0,   0
+		dc.b  $F8,   0,   0,   3,   0,   8
+		even
+GSVS_RingMap:
+		dc.w 1
+		dc.b  $F8,   5,   0,   0, $FF, $F8
+		even
+
+	endif
 
 	if GlowingSpheresInterlace
 ; One 8x8 stamp becomes one 8x16 cell: even lines are the original rows,
