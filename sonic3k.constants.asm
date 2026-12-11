@@ -334,10 +334,31 @@ SRAM_s3_continue	ds.w 1
 SRAM_s3_invinc		ds.w 1
 SRAM_s3_knuckles	ds.w 1
 SRAM_s3d_special	ds.w 1	; 0 retail special stage, 1 S3D
-SRAM_s3d_kits		ds.w S3D_TrackCount
+; S3D zone drum kits are not stored. Those rows do not change gameplay.
+; S3D_Kit_Table still holds a kit for the current session (soft RAM,
+; cleared on boot, default S3K). Version on those rows was already
+; Default only, with no byte. This span stays so the jingle kits, jingle
+; versions, and slot kits, including Ending's kit, keep their addresses.
+; Old saves may still have kit ids here. Load and save ignore them.
+SRAM_s3d_kits		ds.w S3D_TrackCount	; unused hole, 14 odd bytes
 SRAM_jingle_kits	ds.w Jingle_Count
 SRAM_jingle_ver		ds.w Jingle_Count	; 1UP may be 1 (Sonic 3 Alone). The other five stay 0.
 SRAM_slot_kits		ds.w SlotKit_Count	; appended; 0 = S3K. Old saves still line up.
+	if SRAM_s3d_ending<>$20044F
+		fatal "Ending version must stay at $20044F"
+	endif
+	if SRAM_s3d_kits<>$20045D
+		fatal "S3D kit hole must stay at $20045D"
+	endif
+	if SRAM_s3d_kits+(S3D_TrackCount*2)<>SRAM_jingle_kits
+		fatal "S3D kit hole must stay 14 odd bytes"
+	endif
+	if SRAM_jingle_kits<>$200479
+		fatal "jingle kits must stay at $200479"
+	endif
+	if SRAM_slot_kits<>$200491
+		fatal "slot kits must stay at $200491"
+	endif
 	endif
 SRAM_end	=		*
 	if SRAM_driver_titlecard<>$2003F9
@@ -351,6 +372,11 @@ SRAM_end	=		*
 	endif
 	if SRAM_end<=$2003FF
 		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
+	endif
+	if Sonic3_Complete
+	if SRAM_end<>$2004A9
+		fatal "SRAM_end must stay at $2004A9; the S3D kit hole is not compacted"
+	endif
 	endif
 	dephase
 

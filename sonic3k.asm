@@ -14821,18 +14821,8 @@ DriverOptions_Load:
 		move.b	d0,(a1)+
 		addq.w	#2,a0
 		dbf	d1,.s3dopt
-		lea	(SRAM_s3d_kits).l,a0
-		lea	(S3D_Kit_Table).w,a1
-		moveq	#S3D_TrackCount-1,d1
-.s3dkit:
-		move.b	(a0),d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.s3dkitok
-		move.b	#DACKit_S3K,d0
-.s3dkitok:
-		move.b	d0,(a1)+
-		addq.w	#2,a0
-		dbf	d1,.s3dkit
+		; SRAM_s3d_kits is a hole. S3D zone kits stay in S3D_Kit_Table
+		; for this session and are not loaded. Boot clears that table.
 		lea	(SRAM_jingle_kits).l,a0
 		lea	(Jingle_Kit_Table).w,a1
 		moveq	#Jingle_Count-1,d1
@@ -14973,18 +14963,8 @@ DriverOptions_Save:
 		move.b	d0,(a0)
 		addq.w	#2,a0
 		dbf	d1,.s3dopt
-		lea	(SRAM_s3d_kits).l,a0
-		lea	(S3D_Kit_Table).w,a1
-		moveq	#S3D_TrackCount-1,d1
-.s3dkit:
-		move.b	(a1)+,d0
-		cmpi.b	#DACKit__Last,d0
-		bls.s	.s3dkitok
-		move.b	#DACKit_S3K,d0
-.s3dkitok:
-		move.b	d0,(a0)
-		addq.w	#2,a0
-		dbf	d1,.s3dkit
+		; Do not write SRAM_s3d_kits. A later save leaves whatever was
+		; already there (old kit ids, or the empty fill).
 		lea	(SRAM_jingle_kits).l,a0
 		lea	(Jingle_Kit_Table).w,a1
 		moveq	#Jingle_Count-1,d1
