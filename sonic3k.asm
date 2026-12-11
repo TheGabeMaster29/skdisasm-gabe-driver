@@ -703,13 +703,29 @@ VInt_0_NoWater:
 
 		; In Competition Mode, we have to update the sprite table
 		; even during a lag frame so that the top half of the screen
-		; shows the correct sprites.
+		; shows the correct sprites. The Glowing Spheres split uses that
+		; same upload: without it, a dropped frame leaves Tails' sprite
+		; table and foreground on screen, so Sonic and the catchers vanish
+		; or show up in the wrong half.
 		tst.w	(Competition_mode).w
-		beq.s	VInt_0_Done
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
+		beq.w	VInt_0_Done
 
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8230,(VDP_control_port).l	; top half back on Sonic's foreground
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	VInt_0_Done
++
+	endif
 
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -719,7 +735,7 @@ VInt_0_NoWater:
 		tst.w	(Current_sprite_table_page).w
 		beq.s	+
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
-		bra.s	VInt_0_Done
+		bra.w	VInt_0_Done
 
 +
 		dma68kToVDP Sprite_table_alternate,$F800,Sprite_table_alternate_end-Sprite_table_alternate,VRAM
@@ -827,9 +843,12 @@ VInt_8_Cont:
 
 		tst.w	(Competition_mode).w
 	if GlowingSpheresSplit
-		bne.s	+
+		bne.s	GlowSplit_PageFlip
 		tst.w	(Glowing_split_flag).w
-+
+		beq.s	GlowSplit_PageFlip
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	GlowSplit_AfterSpriteDMA
+GlowSplit_PageFlip:
 	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
@@ -853,10 +872,14 @@ VInt_8_Cont:
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
 
 +
+GlowSplit_AfterSpriteDMA:
 		bsr.w	Process_DMA_Queue
 		move.l	(V_scroll_value_P2).w,(V_scroll_value_P2_copy).w
 		jsr	(SpecialVInt_Function).l
 		jsr	(VInt_DrawLevel).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Reveal).l
+	endif
 		startZ80
 		move	#$2300,sr
 		tst.b	(Water_flag).w
@@ -920,6 +943,9 @@ VInt_A_C:
 	if GlowingSpheresSplit
 		bne.s	+
 		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	GlowSplit_VIntAC_Done
 +
 	endif
 		beq.s	++
@@ -944,6 +970,7 @@ VInt_A_C:
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
 
 +
+GlowSplit_VIntAC_Done:
 		bsr.w	Process_DMA_Queue
 		move.l	(V_scroll_value_P2).w,(V_scroll_value_P2_copy).w
 		startZ80
@@ -1111,6 +1138,13 @@ HInt:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Upload the front buffer.
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		jsr	(GlowSplit_DMA_P2).l
+		bra.w	GlowSplit_HIntSpritesDone
++
+	endif
 		tst.w	(Current_sprite_table_page).w
 		beq.s	+
 		dma68kToVDP Sprite_table_P2,$F800,Sprite_table_P2_end-Sprite_table_P2,VRAM
@@ -1120,6 +1154,7 @@ HInt:
 		dma68kToVDP Sprite_table_P2_alternate,$F800,Sprite_table_P2_alternate_end-Sprite_table_P2_alternate,VRAM
 
 +
+GlowSplit_HIntSpritesDone:
 		startZ80
 
 -
@@ -6758,6 +6793,9 @@ loc_62CC:
 loc_62FE:
 		clr.b	(Act3_flag).w
 		move	#$2700,sr
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Hide).l
+	endif
 		jsr	(HUD_DrawInitial).l
 		move	#$2300,sr
 
@@ -6883,6 +6921,9 @@ loc_64CE:
 		jsr	(PLCLoad_AnimalsAndExplosion).l
 
 loc_64DC:
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Hide).l
+	endif
 		move.w	#$2030-1,(Palette_fade_info).w
 		jsr	(Pal_FillBlack).l
 		move.w	#$16,(Palette_fade_timer).w
@@ -17060,7 +17101,11 @@ Render_HUD_P1:
 		bne.s	Render_HUD
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
-		bne.s	Render_HUD
+		beq.s	.ret
+		move.b	#1,(GlowSplit_hud_shift).w
+		bsr.s	Render_HUD
+		clr.b	(GlowSplit_hud_shift).w
+.ret:
 	endif
 		rts
 ; End of function Render_HUD_P1
@@ -17107,8 +17152,8 @@ loc_DB92:
 		addi.w	#$8F,d0
 		move.w	#$108,d1
 	if GlowingSpheresSplit
-		tst.b	(GlowSplit_hud_shift).w
-		beq.s	+
+		cmpi.b	#1,(GlowSplit_hud_shift).w
+		bls.s	+
 		addi.w	#112,d1
 +
 	endif
@@ -17133,7 +17178,7 @@ Render_HUD_P2:
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
-		st	(GlowSplit_hud_shift).w
+		move.b	#2,(GlowSplit_hud_shift).w
 		bsr.w	Render_HUD
 		clr.b	(GlowSplit_hud_shift).w
 +
@@ -36094,6 +36139,9 @@ loc_1AF76:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,(a6)+
 		addq.w	#1,a6
@@ -36121,6 +36169,9 @@ loc_1AFA2:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,d6
 		move.b	d6,(a6)+
@@ -36160,6 +36211,9 @@ loc_1AFE8:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,d6
 		move.b	d6,(a6)+
@@ -36200,6 +36254,9 @@ loc_1B038:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		addq.w	#2,a6
 		move.w	(a1)+,d2
@@ -36217,6 +36274,18 @@ loc_1B066:
 		subq.w	#1,d7
 		dbmi	d4,loc_1B038
 		rts
+	if GlowingSpheresSplit
+; The life icon is mapped at the bottom of a full screen. In a half-height
+; window that lands in the other half, so pull those pieces up by 112.
+GlowSplit_HudLife:
+		tst.b	(GlowSplit_hud_shift).w
+		beq.s	.ret
+		cmpi.w	#$140,d2
+		blo.s	.ret
+		subi.w	#112,d2
+.ret:
+		rts
+	endif
 ; End of function sub_1AF6C
 
 
@@ -36431,6 +36500,10 @@ Render_Sprites_CompetitionMode:
 
 		; Modify the back buffer.
 		lea	(Sprite_table+$10).w,a6
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		bne.s	loc_1B210
+	endif
 		tst.w	(Current_sprite_table_page).w
 		beq.s	loc_1B210
 		lea	(Sprite_table_alternate+$10).l,a6
@@ -36534,6 +36607,16 @@ loc_1B2F6:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Modify the back buffer.
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		lea	(Object_respawn_table).w,a0
+		jsr	(Init_SpriteTable2).l
+		moveq	#$50-1,d7
+		lea	(Object_respawn_table).w,a6
+		bra.s	loc_1B312
++
+	endif
 		lea	(Sprite_table_P2).l,a6
 		tst.w	(Current_sprite_table_page).w
 		beq.s	loc_1B312
@@ -36615,6 +36698,13 @@ loc_1B3CA:
 		blo.w	loc_1B31E
 		tst.w	d7
 		bmi.s	loc_1B3E6
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		clr.w	(a6)
+		bra.s	loc_1B3E6
++
+	endif
 		moveq	#0,d0
 
 loc_1B3DE:
@@ -36623,6 +36713,16 @@ loc_1B3DE:
 		dbf	d7,loc_1B3DE
 
 loc_1B3E6:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		clr.w	(a6)
+		move.l	a6,d0
+		sub.l	#Object_respawn_table,d0
+		addq.w	#8,d0
+		move.w	d0,(Object_respawn_table+$280).w
++
+	endif
 		; The new sprite tables are complete: signal a page flip to
 		; allow them to be uploaded to the VDP!
 		st.b	(Sprite_table_page_flip_pending).w

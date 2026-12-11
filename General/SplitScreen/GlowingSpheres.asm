@@ -14,19 +14,29 @@ GlowSplit_NewGame:
 		clr.w	(Player_option).w
 		rts
 
+; Blank the picture as soon as the title card is finished. The split's
+; second plane and sprite list are not ready yet, and a vblank in between
+; would show that garbage on the black load screen.
+GlowSplit_Hide:
+		cmpi.b	#$14,(Current_zone).w
+		bne.s	.ret
+		move.b	#1,(GlowSplit_hide).w
+		move.w	(VDP_reg_1_command).w,d0
+		andi.b	#$BF,d0
+		move.w	d0,(VDP_reg_1_command).w
+		move.w	d0,(VDP_control_port).l
+.ret:
+		rts
+
 ; Turn the split on after the Bonus Stage title card has finished drawing.
+; The horizontal interrupt stays off until GlowSplit_Reveal.
 GlowSplit_Enable:
 		cmpi.b	#$14,(Current_zone).w
 		bne.s	.ret
+		bsr.s	GlowSplit_Hide
 		move.w	#1,(Glowing_split_flag).w
 		move.w	#$30,(Distance_from_top).w
 		move.w	#$30,(Distance_from_top_P2).w
-		move.w	#$4EF9,(H_int_jump).w
-		move.l	#HInt,(H_int_addr).w
-		lea	(VDP_control_port).l,a6
-		move.w	#$8014,(a6)
-		move.w	#$8A70,(H_int_counter_command).w
-		move.w	#$8A70,(a6)
 		lea	(Sprite_table).w,a0
 		jsr	(Init_SpriteTable2).l
 		jsr	(Init_SpriteTable_2Player).l
@@ -37,6 +47,26 @@ GlowSplit_Enable:
 		jsr	(Init_SpriteTable2).l
 		lea	(Sprite_table_P2_alternate).l,a0
 		jsr	(Init_SpriteTable2).l
+.ret:
+		rts
+
+; Called from the first level vblank, after the black palette and the
+; nametables have been uploaded. Only then is the picture allowed on.
+GlowSplit_Reveal:
+		tst.b	(GlowSplit_hide).w
+		beq.s	.ret
+		tst.w	(Glowing_split_flag).w
+		beq.s	.ret
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		move.w	#$8014,(VDP_control_port).l
+		move.w	#$8A70,(H_int_counter_command).w
+		move.w	#$8A70,(VDP_control_port).l
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_reg_1_command).w
+		move.w	d0,(VDP_control_port).l
+		clr.b	(GlowSplit_hide).w
 .ret:
 		rts
 
@@ -183,6 +213,30 @@ GlowSplit_UploadP2:
 		jsr	GlowSplit_RepackFrame(pc)
 	endif
 .ret:
+		rts
+
+; Send Tails' finished sprite list to the sprite table. The list is only as
+; long as the sprites that were drawn, so the mid-screen upload does not
+; stall the 68000 for a whole table.
+GlowSplit_DMA_P2:
+		move.w	(Object_respawn_table+$280).w,d3
+		bne.s	.length
+		move.w	#$280,d3
+.length:
+		lsr.w	#1,d3
+		lea	(VDP_control_port).l,a5
+		move.w	#$9300,d0
+		move.b	d3,d0
+		move.w	d0,(a5)
+		move.w	#$9400,d0
+		lsr.w	#8,d3
+		move.b	d3,d0
+		move.w	d0,(a5)
+		move.l	#(($9600|((((Object_respawn_table)>>1)&$FF00)>>8))<<16)|($9500|(((Object_respawn_table)>>1)&$FF)),(a5)
+		move.w	#$9700|(((((Object_respawn_table)>>1)&$FF0000)>>16)&$7F),(a5)
+		move.w	#(vdpComm($F800,VRAM,DMA)>>16)&$FFFF,(a5)
+		move.w	#vdpComm($F800,VRAM,DMA)&$FFFF,(DMA_trigger_word).w
+		move.w	(DMA_trigger_word).w,(a5)
 		rts
 
 ; Tails touched the bottom zapper. He is gone for this visit to the stage.
