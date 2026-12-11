@@ -36,11 +36,17 @@ SoundOpt_PlaneWidth = 40
 	if strlen("MUSIC TRACK: ")+strlen("LAVA REEF 2 * HPZ")>SoundOpt_PlaneWidth
 		fatal "Music Track row does not fit the plane"
 	endif
+	if strlen("MUSIC TRACK: ")+strlen("SPECIAL STAGE")>SoundOpt_PlaneWidth
+		fatal "Special Stage name does not fit the plane"
+	endif
 	if strlen("MUSIC VERSION:")+1+strlen("Flintstones")>SoundOpt_PlaneWidth
 		fatal "Version row does not fit the plane"
 	endif
 	if strlen("MUSIC VERSION:")+1+strlen("S3D Boss 1")>SoundOpt_PlaneWidth
 		fatal "S3D Boss version name does not fit the plane"
+	endif
+	if strlen("MUSIC VERSION:")+1+strlen("S3D")>SoundOpt_PlaneWidth
+		fatal "S3D version name does not fit the plane"
 	endif
 SoundOpt_DefaultNameLen = 7
 
@@ -212,6 +218,8 @@ SoundOptions_Exit:
 ; here (DAC sync is C-play / kit audition only).
 SoundOptions_InitState:
 		clr.b	(Sound_options_cursor).w
+		; Angel Island 1. The picker index is not saved, so a value that
+		; used to land on Main Menu opens here.
 		clr.b	(Game_options_level_index).w
 		move.b	#1,(Game_options_remembered_act).w
 		jsr	(DriverOptions_Load).l
@@ -842,12 +850,13 @@ SoundOptions_StampVersion:
 .s3dmenu:
 		tst.b	d0
 		beq.w	.default
-		; 1 is the S3D menu. The old level-select choice matched the
-		; S&K continue theme, so it is no longer a value.
+		; 1 is the S3D menu theme. The name on screen is S3D.
+		; The old level-select choice matched the S&K continue theme,
+		; so it is no longer a value.
 		cmpi.b	#1,d0
 		bne.w	.default
-		lea	(SoundOptions_MenuName).l,a0
-		moveq	#8-1,d1
+		lea	(SoundOptions_S3DName).l,a0
+		moveq	#3-1,d1
 		bra.w	.copy
 .boss:
 		tst.b	d0
@@ -1518,8 +1527,6 @@ SoundOptions_CreditsName:
 		dc.b	"CREDITS"
 SoundOptions_EndingName:
 		dc.b	"ENDING"
-SoundOptions_MenuName:
-		dc.b	"S3D Menu"
 SoundOptions_S3Name:
 		dc.b	"S3"
 SoundOptions_S3DName:
@@ -1553,31 +1560,38 @@ Jingle_Name_GameOver:	levselstr "GAME OVER"
 Jingle_Name_Invinc:	levselstr "INVINCIBILITY"
 Jingle_Name_Knux:	levselstr "KNUCKLES"
 Jingle_Name_Title:	levselstr "TITLE SCREEN"
-Slot_Name_Sphere:	levselstr "BLUE SPHERE"
+Slot_Name_Sphere:	levselstr "SPECIAL STAGE"
 Slot_Name_Boss:		levselstr "BOSS"
 Slot_Name_Comp:		levselstr "COMPETITION MENU"
 Slot_Name_Credits:	levselstr "CREDITS"
 Slot_Name_Data:		levselstr "DATA SELECT"
 Slot_Name_Ending:	levselstr "ENDING"
 Slot_Name_Final:	levselstr "FINAL BOSS"
-Slot_Name_Menu:		levselstr "MAIN MENU"
 Slot_Name_Mini:		levselstr "MINI BOSS"
 		even
-; Block 1 alphabetical, then block 2 alphabetical. No hyphen: the font has none.
+; Block 1 alphabetical, then block 2 in that same order. Special Stage
+; keeps Blue Sphere's place. Main Menu is not a row: it was the same song
+; as Data Select. No hyphen: the font has none.
 SoundOptions_ExtraNames:
 		dc.l	Jingle_Name_1UP, Jingle_Name_Clear, Jingle_Name_Emerald
 		dc.l	Jingle_Name_Cont, Jingle_Name_Drown, Jingle_Name_GameOver
 		dc.l	Jingle_Name_Invinc, Jingle_Name_Knux, Jingle_Name_Title
 		dc.l	Slot_Name_Sphere, Slot_Name_Boss, Slot_Name_Comp
 		dc.l	Slot_Name_Credits, Slot_Name_Data, Slot_Name_Ending
-		dc.l	Slot_Name_Final, Slot_Name_Menu, Slot_Name_Mini
+		dc.l	Slot_Name_Final, Slot_Name_Mini
+	if (*-SoundOptions_ExtraNames)/4<>PickerExtra
+		fatal "SoundOptions_ExtraNames size"
+	endif
 SoundOptions_ExtraMusic:
 		dc.b	mus_ExtraLife, mus_GotThroughAct, mus_Emerald
 		dc.b	mus_Continue, mus_Drowning, mus_GameOver
 		dc.b	mus_Invincibility, mus_Knuckles, mus_TitleScreen
 		dc.b	mus_SpecialStage, mus_EndBoss, mus_CompetitionMenu
 		dc.b	mus_CreditsK, mus_DataSelect, mus_Ending
-		dc.b	mus_FinalBoss, mus_DataSelect, mus_MinibossK
+		dc.b	mus_FinalBoss, mus_MinibossK
+	if (*-SoundOptions_ExtraMusic)<>PickerExtra
+		fatal "SoundOptions_ExtraMusic size"
+	endif
 		even
 ; Version byte, or the zero byte when the row stays Default.
 SoundOptions_ExtraPtr:
@@ -1586,14 +1600,23 @@ SoundOptions_ExtraPtr:
 		dc.l	S3_Invinc, S3_Knuckles, S3_Title
 		dc.l	S3D_Special, S3D_BossMain, S3D_Menu
 		dc.l	S3D_Credits, S3D_Menu, S3D_Ending
-		dc.l	S3D_Final, S3D_Menu, S3D_BossMini
+		dc.l	S3D_Final, S3D_BossMini
+	if (*-SoundOptions_ExtraPtr)/4<>PickerExtra
+		fatal "SoundOptions_ExtraPtr size"
+	endif
 ; $FF = Default only. Otherwise the StampVersion mode.
 SoundOptions_ExtraMode:
 		dc.b	8, $FF, $FF, 8, $FF, $FF, 10, 8, 8
-		dc.b	12, 2, 6, 10, 6, 10, 3, 6, 7
+		dc.b	12, 2, 6, 10, 6, 10, 3, 7
 SoundOptions_ExtraMax:
 		dc.b	1, 0, 0, 1, 0, 0, 2, 1, 1
-		dc.b	1, 3, 1, 2, 1, 2, 1, 1, 4
+		dc.b	1, 3, 1, 2, 1, 2, 1, 4
+	if (SoundOptions_ExtraMax-SoundOptions_ExtraMode)<>PickerExtra
+		fatal "SoundOptions_ExtraMode size"
+	endif
+	if (*-SoundOptions_ExtraMax)<>PickerExtra
+		fatal "SoundOptions_ExtraMax size"
+	endif
 		even
 SoundOptions_ExtraKit:
 		dc.l	Jingle_Kit_Table+0, Jingle_Kit_Table+1, Jingle_Kit_Table+2
@@ -1601,7 +1624,10 @@ SoundOptions_ExtraKit:
 		dc.l	Jingle_Kit_Table+5, Slot_Kit_Table+1, Slot_Kit_Table+2
 		dc.l	Slot_Kit_Table+3, Slot_Kit_Table+4, Slot_Kit_Table+5
 		dc.l	Slot_Kit_Table+6, Slot_Kit_Table+7, Slot_Kit_Table+8
-		dc.l	Slot_Kit_Table+9, Slot_Kit_Table+10, Slot_Kit_Table+11
+		dc.l	Slot_Kit_Table+9, Slot_Kit_Table+11
+	if (*-SoundOptions_ExtraKit)/4<>PickerExtra
+		fatal "SoundOptions_ExtraKit size"
+	endif
 S3D_Name_GG1:	levselstr "GREEN GROVE 1"
 S3D_Name_GG2:	levselstr "GREEN GROVE 2"
 S3D_Name_RR1:	levselstr "RUSTY RUIN 1"
@@ -1632,13 +1658,13 @@ SoundOptions_LevSelAct:
 		dc.b	$11,$12,$11,$12,$11,$12,$11,0,0,$11,$12,0
 ; Zone ids follow the on-screen list.
 ; 0–12 campaign (SSZ=10, DEZ=11, DDZ=12), 13–17 = 2P one-act,
-; 18–35 = one zone per jingle/slot row, 36–42 = S3D act pairs.
+; 18–34 = one zone per jingle/slot row, 35–41 = S3D act pairs.
 SoundOptions_LevelZones:
 		dc.b	0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,11,11,12
 		dc.b	13,14,15,16,17
 		dc.b	18,19,20,21,22,23,24,25,26
-		dc.b	27,28,29,30,31,32,33,34,35
-		dc.b	36,36,37,37,38,38,39,39,40,40,41,41,42,42
+		dc.b	27,28,29,30,31,32,33,34
+		dc.b	35,35,36,36,37,37,38,38,39,39,40,40,41,41
 	if (*-SoundOptions_LevelZones)<>(GOLevel_Count+PickerExtra+S3D_TrackCount)
 		fatal "SoundOptions_LevelZones size"
 	endif
@@ -1648,7 +1674,7 @@ SoundOptions_LevelActs:
 		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2,0,1,2,0
 		dc.b	0,0,0,0,0
 		dc.b	0,0,0,0,0,0,0,0,0
-		dc.b	0,0,0,0,0,0,0,0,0
+		dc.b	0,0,0,0,0,0,0,0
 		dc.b	1,2,1,2,1,2,1,2,1,2,1,2,1,2
 	if (*-SoundOptions_LevelActs)<>(GOLevel_Count+PickerExtra+S3D_TrackCount)
 		fatal "SoundOptions_LevelActs size"

@@ -14853,6 +14853,12 @@ DriverOptions_Load:
 		bls.s	.slotok
 		move.b	#DACKit_S3K,d0
 .slotok:
+		; Main Menu's kit stays in this hole. A save that still names it
+		; comes back as S3K, and the other slot indexes do not move.
+		cmpi.w	#SlotKit_Count-1-SlotKit_MainMenu,d1
+		bne.s	.slotstore
+		move.b	#DACKit_S3K,d0
+.slotstore:
 		move.b	d0,(a1)+
 		addq.w	#2,a0
 		dbf	d1,.slotkit
@@ -14987,6 +14993,10 @@ DriverOptions_Save:
 		lea	(Slot_Kit_Table).w,a1
 		moveq	#SlotKit_Count-1,d1
 .slotkit:
+		cmpi.w	#SlotKit_Count-1-SlotKit_MainMenu,d1
+		bne.s	.slotread
+		move.b	#DACKit_S3K,(a1)
+.slotread:
 		move.b	(a1)+,d0
 		cmpi.b	#DACKit__Last,d0
 		bls.s	.slotok

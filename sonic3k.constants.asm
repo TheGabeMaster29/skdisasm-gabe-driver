@@ -310,12 +310,16 @@ S3D_OptCount = 12
 Jingle_Count = 6		; kit/version tables: 1UP, Act Clear, Emerald, Drowning, Game Over, Invincibility
 ; On-screen rows after the 29 zones and before the S3D themes.
 ; Block 1 is the common jingles, alphabetical, including Continue, Knuckles, Title.
-; Block 2 is the other slot rows, alphabetical. Kits for the 12 new rows
-; live outside the $44 pad so Saved_data stays put.
+; Block 2 is the other slot rows, in the old alphabetical order.
+; Main Menu used to sit between Final Boss and Mini Boss and played the
+; same song as Data Select. That row is gone. Its kit byte stays at
+; SlotKit_MainMenu so Continue through Final Boss, and Mini Boss, do not move.
+; Kits for these rows live outside the $44 pad so Saved_data stays put.
 JingleBlock = 9
-SlotBlock = 9
+SlotBlock = 8
 PickerExtra = JingleBlock+SlotBlock
 SlotKit_Count = 12
+SlotKit_MainMenu = 10		; removed row; load and save store S3K
 SRAM_s3d_track		ds.w 1
 SRAM_s3d_boss_mini	ds.w 1	; 0 S&K, 1 S3 Alone, 2 Boss 1, 3 Boss 2, 4 unused
 SRAM_s3d_boss_main	ds.w 1	; 0 retail, 1 Boss 1, 2 Boss 2, 3 unused
@@ -327,7 +331,7 @@ SRAM_s3_title		ds.w 1
 SRAM_s3_continue	ds.w 1
 SRAM_s3_invinc		ds.w 1
 SRAM_s3_knuckles	ds.w 1
-SRAM_s3d_special	ds.w 1	; 0 Blue Sphere, 1 S3D special stage
+SRAM_s3d_special	ds.w 1	; 0 retail special stage, 1 S3D
 SRAM_s3d_kits		ds.w S3D_TrackCount
 SRAM_jingle_kits	ds.w Jingle_Count
 SRAM_jingle_ver		ds.w Jingle_Count	; 1UP may be 1 (Sonic 3 Alone). The other five stay 0.
@@ -445,7 +449,7 @@ S3_Title			ds.b 1	; $25
 S3_Continue			ds.b 1	; $28
 S3_Invinc			ds.b 1	; $2C: 0 retail, 1 Sonic 3, 2 S3D
 S3_Knuckles			ds.b 1	; $1F
-S3D_Special			ds.b 1	; $1C Blue Sphere
+S3D_Special			ds.b 1	; $1C special stage: 0 retail, 1 S3D
 S3D_Kit_Table			ds.b S3D_TrackCount
 Jingle_Kit_Table		ds.b Jingle_Count
 			ds.b ($44-(2+SongKit_Count+4+S3D_OptCount+S3D_TrackCount+Jingle_Count))
