@@ -287,8 +287,10 @@ SRAM_driver_noattack	ds.w 2			; low byte is Z80 no-attack (0 off, 1 on)
 SRAM_driver_delay	ds.w 2			; low byte is delay-first-frame
 SRAM_driver_fm6		ds.w 2			; low byte is FM6 enable
 SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
-; $2003F1-$2003F7 stay empty so the title-card word can stay at $2003F9.
-		ds.w 4
+; $2003F1 is the DAC-interrupt option. $2003F5-$2003F7 stay empty so
+; the title-card word can stay at $2003F9. Retail blocks are above.
+SRAM_driver_dacint	ds.w 2			; low byte is Z80 DAC interrupts (0 off, 1 on)
+		ds.w 2
 SRAM_driver_titlecard	ds.w 2			; $2003F9: 0 unset, 1 off, 2 on
 		ds.w 2				; $2003FD and $2003FF, still unused
 ; Per-level kits: one odd byte each, after the retail FeRAM end ($2003FF).
@@ -340,6 +342,9 @@ SRAM_slot_kits		ds.w SlotKit_Count	; appended; 0 = S3K. Old saves still line up.
 SRAM_end	=		*
 	if SRAM_driver_titlecard<>$2003F9
 		fatal "SRAM_driver_titlecard must stay at $2003F9"
+	endif
+	if SRAM_driver_dacint<>$2003F1
+		fatal "SRAM_driver_dacint must stay at $2003F1"
 	endif
 	if SRAM_driver_kits<=$2003FF
 		fatal "song kits must start after the retail FeRAM end"

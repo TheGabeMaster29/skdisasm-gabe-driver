@@ -66,6 +66,15 @@ SMPS_DelayFirstFrame		= 1
 ;	| the first tick must not add the tempo again. If 0, the counter
 ;	| still starts at 0 and the check runs after the notes.
 ;
+SMPS_Z80DACInterrupts		= 1
+;	| If 1, build the "Z80 DAC INTERRUPTS" row and the stall behind it.
+;	| The row still defaults to off. Playback reads v_smps_z80_dac_run,
+;	| copied when a song starts, same as the switches below. If 0, the
+;	| row, the SRAM load/store, and the stall are left out. The SRAM
+;	| word stays reserved so the title-card address does not move.
+;	| The stall hits the primary DAC channel only. A FLAGS_SFX sample
+;	| (the Sega chant) keeps its pitch and is never frozen.
+;
 SMPS_EnableFM6			= 0
 ;	| Default copied into v_smps_enable_fm6 when the driver loads.
 ;	| The track list is chosen from this byte when the song loads.

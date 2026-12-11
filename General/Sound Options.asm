@@ -3,8 +3,8 @@
 ; S3&K / Complete only.
 ;
 ; Rows: Music Event: <name>, Version, Drum Kit (per shared picker index),
-;       Enable FM6, Z80 No Attack, Delay First Frame, Comp Title Card,
-;       Sound Test, Back.
+;       Enable FM6, Z80 No Attack, Delay First Frame, Z80 DAC Interrupts,
+;       Comp Title Card, Sound Test, Back.
 ; Campaign + 2P share one picker. Kits: Song_Kit_Table ↔ FeRAM.
 ; ---------------------------------------------------------------------------
 
@@ -14,10 +14,18 @@ SoundOpt_Kit = 2
 SoundOpt_FM6 = 3
 SoundOpt_NoAttack = 4
 SoundOpt_Delay = 5
+    if SMPS_Z80DACInterrupts
+SoundOpt_DACInt = 6
+SoundOpt_TitleCard = 7
+SoundOpt_SoundTest = 8
+SoundOpt_Back = 9
+SoundOpt_Rows = 10
+    else
 SoundOpt_TitleCard = 6
 SoundOpt_SoundTest = 7
 SoundOpt_Back = 8
 SoundOpt_Rows = 9
+    endif
 
 ; Each row is centered on the 40-column plane: start = (40 - width) / 2.
 ; An odd width leaves the extra blank column on the right. Width is the
@@ -29,6 +37,9 @@ SoundOpt_Rows = 9
 SoundOpt_PlaneWidth = 40
 	if strlen("DELAY FIRST FRAME:")+1+3>SoundOpt_PlaneWidth
 		fatal "Game Options row does not fit the plane"
+	endif
+	if strlen("Z80 DAC INTERRUPTS:")+1+3>SoundOpt_PlaneWidth
+		fatal "Z80 DAC interrupts row does not fit the plane"
 	endif
 	if strlen("COMP TITLE CARD:")+1+3>SoundOpt_PlaneWidth
 		fatal "Comp Title Card does not fit the plane"
@@ -435,6 +446,11 @@ SoundOptions_Adjust:
 		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_delay_frame).w,a1
 		cmpi.b	#SoundOpt_Delay,d0
 		beq.s	SoundOptions_Flip
+    if SMPS_Z80DACInterrupts
+		lea	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_int).w,a1
+		cmpi.b	#SoundOpt_DACInt,d0
+		beq.s	SoundOptions_Flip
+    endif
 		lea	(Comp_TitleCard).w,a1
 		cmpi.b	#SoundOpt_TitleCard,d0
 		beq.s	SoundOptions_Flip
@@ -1096,6 +1112,19 @@ SoundOptions_StampValues:
 		moveq	#3,d1
 		bsr.w	SoundOptions_PlaceRow
 		bsr.w	SoundOptions_Copy3
+    if SMPS_Z80DACInterrupts
+		; Z80 DAC interrupts
+		moveq	#0,d0
+		move.b	(Clone_Driver_RAM+SMPS_RAM.v_smps_z80_dac_int).w,d0
+		andi.b	#1,d0
+		bsr.w	SoundOptions_NameOff
+		lea	(OnOff_Names).l,a0
+		lea	(a0,d0.w),a0
+		moveq	#SoundOpt_DACInt,d0
+		moveq	#3,d1
+		bsr.w	SoundOptions_PlaceRow
+		bsr.w	SoundOptions_Copy3
+    endif
 		; Comp Title Card
 		moveq	#0,d0
 		move.b	(Comp_TitleCard).w,d0
@@ -1494,6 +1523,9 @@ SoundOptions_Text:
 		levselstr "ENABLE FM6:"
 		levselstr "Z80 NO ATTACK:"
 		levselstr "DELAY FIRST FRAME:"
+    if SMPS_Z80DACInterrupts
+		levselstr "Z80 DAC INTERRUPTS:"
+    endif
 		levselstr "COMP TITLE CARD:"
 		levselstr "SOUND TEST"
 		levselstr "BACK"
