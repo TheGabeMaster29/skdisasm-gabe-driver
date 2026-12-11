@@ -25,6 +25,8 @@ OptimiseStopZ80	= 2	; if 1, remove stopZ80 and startZ80, if 2, use only for cont
 ; driver does not read it. Music, SFX, and the miniboss ID use it to pick the
 ; Sonic 3 files instead of the Sonic & Knuckles files.
 SonicDriverVer = 3
+; Sonic 3 Alone has no drum-kit menu, so the HQ S2 rows stay out.
+HQ_S2_Kit = 0
 		include "Sound/Definitions.asm"
 ; Sound Options is Sonic 3 & Knuckles only. The Settings.asm flag is copied
 ; in sonic3k.asm. Here the menu, the title SOUND line, and the kit cycle

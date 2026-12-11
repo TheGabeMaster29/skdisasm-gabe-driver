@@ -100,11 +100,15 @@ SMPS_SoundOptionsMenu		= 1
 ; Level select drum-kit cycle. 0 is retail Sonic 3 / S&K.
 ; The two S3D-only drums are part of that kit. S12 is S1 plus S2 extras.
 ; Later kits need their sample banks below switched on.
+; Ids 0-3 are what old saves stored. HQ2 is 4, appended, so a save
+; from before this kit still means S3K / S2 / S1P / S2P.
+; Right from S3K lands on HQ2. That order is the menu tables, not the ids.
 DACKit_S3K			= 0
 DACKit_S12			= 1
 DACKit_S1P			= 2
 DACKit_S2P			= 3
-DACKit__Last			= 3
+DACKit_HQ2			= 4
+DACKit__Last			= 4
 
 ; Sound Options "UVB" row. Default uses each song's smpsHeaderVoiceUVB* bank.
 UVB_Opt_Origins			= 0

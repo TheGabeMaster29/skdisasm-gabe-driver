@@ -179,6 +179,32 @@ dacS2PMidTom:		dcSample TYPE_PCM, TomS2P, 13508		; $8C pitch $0A
 dacS2PLowTom:		dcSample TYPE_PCM, TomS2P, 11292		; $8D pitch $0E
 dacS2PFloorTom:		dcSample TYPE_PCM, TomS2P, 9371		; $8E pitch $13
 	endif
+
+	if HQ_S2_Kit
+; HQ Sonic 2. One file per drum. The Hz values are the retail pitches
+; scaled so the fastest one lands on 25100 Hz and the slower ones keep
+; the same ratios. Pitch still works; 32 kHz turbo would not.
+; Kick stored at 25402 Hz. Snare 16911. Timpani 23901. Clap 24840.
+; Scratch 27065. Tom 12082 (full wet take). Bongo 18126 (full
+; 3.0s Conga Wet, not the gated edit).
+dacHQKick:		dcSample TYPE_PCM, KickHQ, 25099
+dacHQSnare:		dcSample TYPE_PCM, SnareHQ, 25099
+dacHQTimpani:		dcSample TYPE_PCM, TimpaniHQ, 19090	; retail 7328
+dacHQHiTimpani:		dcSample TYPE_PCM, TimpaniHQ, 25099	; retail 9635
+dacHQMidTimpani:	dcSample TYPE_PCM, TimpaniHQ, 22716	; retail 8720
+dacHQLowTimpani:	dcSample TYPE_PCM, TimpaniHQ, 18595	; retail 7138
+dacHQVLowTimpani:	dcSample TYPE_PCM, TimpaniHQ, 18123	; retail 6957
+dacHQHiTom:		dcSample TYPE_PCM, TomHQ, 15097		; retail 13714
+dacHQMidTom:		dcSample TYPE_PCM, TomHQ, 25099		; retail 22799
+dacHQLowTom:		dcSample TYPE_PCM, TomHQ, 20104		; retail 18262
+dacHQFloorTom:		dcSample TYPE_PCM, TomHQ, 16768		; retail 15232
+dacHQClap:		dcSample TYPE_PCM, ClapHQ, 25099
+dacHQScratch:		dcSample TYPE_PCM, ScratchHQ, 25099
+dacHQHighBongo:		dcSample TYPE_PCM, BongoHQ, 25100	; retail 15232
+dacHQMidBongo:		dcSample TYPE_PCM, BongoHQ, 21527	; retail 13064
+dacHQLowBongo:		dcSample TYPE_PCM, BongoHQ, 16159	; retail 9806
+dacHQVLowBongo:		dcSample TYPE_PCM, BongoHQ, 12237	; retail 7426
+	endif
 			dc.w -1						; end marker
 
 	; The menu is the only writer of the live kit. Without it, DAC_Remap

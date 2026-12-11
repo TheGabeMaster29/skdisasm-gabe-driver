@@ -938,21 +938,29 @@ SoundOptions_PlayIfC:
 .done:
 		rts
 ; ---------------------------------------------------------------------------
-; Right: S1P → S2P → S2 → S3K → S1P. Left is the reverse.
+; Right: S3K → HQ2 → S1P → S2P → S2 → S3K. Left is the reverse.
 ; Indexed by the stored id, not by the on-screen order.
-; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. Cleared RAM is 0, so
-; the row still opens on S3K, which is now the last stop in the cycle.
+; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. HQ2 is 4. Cleared RAM
+; is 0, so the row still opens on S3K. Right of S3K is HQ2.
 SoundOptions_KitNext:
-		dc.b	DACKit_S1P	; S3K → S1P
+		dc.b	DACKit_HQ2	; S3K → HQ2
 		dc.b	DACKit_S3K	; S2  → S3K
 		dc.b	DACKit_S2P	; S1P → S2P
 		dc.b	DACKit_S12	; S2P → S2
+		dc.b	DACKit_S1P	; HQ2 → S1P
+	if (*-SoundOptions_KitNext)<>(DACKit__Last+1)
+		fatal "SoundOptions_KitNext size"
+	endif
 		even
 SoundOptions_KitPrev:
 		dc.b	DACKit_S12	; S3K → S2
 		dc.b	DACKit_S2P	; S2  → S2P
-		dc.b	DACKit_S3K	; S1P → S3K
+		dc.b	DACKit_HQ2	; S1P → HQ2
 		dc.b	DACKit_S1P	; S2P → S1P
+		dc.b	DACKit_S3K	; HQ2 → S3K
+	if (*-SoundOptions_KitPrev)<>(DACKit__Last+1)
+		fatal "SoundOptions_KitPrev size"
+	endif
 		even
 ; ---------------------------------------------------------------------------
 
@@ -1568,6 +1576,10 @@ DrumKit_Names:
 		dc.b "S2 "
 		dc.b "S1P"
 		dc.b "S2P"
+		dc.b "HQ2"
+	if (*-DrumKit_Names)<>(DACKit__Last+1)*3
+		fatal "DrumKit_Names size"
+	endif
 OnOff_Names:
 		dc.b "OFF"
 		dc.b "ON "

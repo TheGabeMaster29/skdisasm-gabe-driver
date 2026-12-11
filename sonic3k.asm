@@ -30,6 +30,8 @@ OptimiseStopZ80	= 2	; if 1, remove stopZ80 and startZ80, if 2, use only for cont
 ; does not read it. Sonic & Knuckles and Sonic 3 & Knuckles both keep the
 ; Sonic & Knuckles music and SFX.
 SonicDriverVer = 4
+; HQ S2 kit samples and table rows. s3.asm leaves this at 0.
+HQ_S2_Kit = 1
 		include "Sound/Definitions.asm"
 ; SMPS_SoundOptionsMenu is the Settings.asm switch. This build is the one
 ; that includes the menu. Sonic 3 Alone sets the gate to 0 in s3.asm.
@@ -203048,6 +203050,14 @@ Init_AudioMapper:
 
 ; end of 'ROM'
 EndOfROM:
+	if HQ_S2_Kit
+		; The pad under the song bank. Each sample stays in this block,
+		; so none of them crosses $380000 into the songs.
+		include "Sound/DAC HQ S2.asm"
+		if *>AudioMapper_Window
+			fatal "HQ S2 samples crossed the song bank"
+		endif
+	endif
 	if AudioMapper
 		; Bank 7. Boot pins this page and leaves it there. ConvSym appends
 		; after the file, so the error handler does not see names here.

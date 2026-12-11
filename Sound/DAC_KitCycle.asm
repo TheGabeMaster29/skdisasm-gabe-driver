@@ -14,9 +14,11 @@
 ; DAC_ApplyKit runs only when a new hit is sent. It does not write to the
 ; Z80, so the sample already playing finishes on the old kit.
 ;
-; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. The menu opens on S3K
-; because that id is 0. Right walks S1P, S2P, S2, then S3K.
-; Left is the reverse. On-screen names are "S3K", "S2 ", "S1P", and "S2P".
+; Stored ids stay 0 S3K, 1 S2, 2 S1P, 3 S2P. HQ2 is 4, added at the
+; end so a save that stored 0-3 still names those kits. The menu opens
+; on S3K because that id is 0. Right walks HQ2, S1P, S2P, S2, then S3K.
+; Left is the reverse. On-screen names are "S3K", "S2 ", "S1P", "S2P",
+; and "HQ2".
 ;	S3K	retail S3/S&K. The two S3D-only drums use their own samples.
 ;	S2	S1 kick, snare, and timpani, plus S2 clap/scratch/tom/bongo.
 ;		The table label is DACKit_ListS12. Unchanged by S2P.
@@ -27,6 +29,10 @@
 ;	S2P	retail S2 kick, snare, and timpani (the same table rows the
 ;		S2 kit already uses). Simon Wai clap, scratch, and toms.
 ;		No prototype bongo, so wood blocks stay retail S2.
+;	HQ2	the S2 kit's retail drums from the matched HQ masters.
+;		"Go!" and Bass Hey stay on today's mixes. The mid-pitch
+;		snare stays the Sonic 1 prototype sample. S1P and S2P
+;		are not retargeted.
 
 	if (SMPS_S1DACSamples<>1)|(SMPS_S2DACSamples<>1)|(SMPS_S3DACSamples<>1)|(SMPS_SKDACSamples<>1)|(SMPS_S3DDACSamples<>1)
 		fatal "DAC kit cycle needs the S1, S2, S3, S&K, and S3D sample banks enabled in Settings.asm"
@@ -44,6 +50,10 @@ DACKit_Lists:
 	dc.l	DACKit_ListS12
 	dc.l	DACKit_ListS1P
 	dc.l	DACKit_ListS2P
+	dc.l	DACKit_ListHQ2
+	if (*-DACKit_Lists)/4<>(DACKit__Last+1)
+		fatal "DACKit_Lists size"
+	endif
 
 ; ---------------------------------------------------------------
 ; S3K — Sonic 3 / S&K, plus the two drums that exist only in S3D
@@ -234,6 +244,68 @@ DACKit_ListS2P:
 
 	kit	dHiWoodBlock,		dHighBongo_S2
 	kit	dLowWoodBlock,		dLowBongo_S2
+	dc.b	0
+	even
+
+; ---------------------------------------------------------------
+; HQ2 — matched HQ masters, retail S2 pitches
+; ---------------------------------------------------------------
+; Same song drums as the S2 list. "Go!" and Bass Hey keep the mixes
+; already in the ROM. The mid-pitch snare keeps the S1 prototype
+; sample. Prototype clap, scratch, and toms are not in this list.
+DACKit_ListHQ2:
+	kit	dKickS3,		dKick_HQ2
+	kit	dKick,			dKick_HQ2
+	kit	dLooseKick,		dKick_HQ2
+	kit	dModLooseKick,		dKick_HQ2
+	kit	dHipHopHitKick,		dKick_HQ2
+	kit	dHipHopHitPowerKick,	dKick_HQ2
+	kit	dDanceStyleKick,	dKick_HQ2
+	kit	dHipHopHitKick2,	dKick_HQ2
+	kit	dPowerKick2,		dKick_HQ2
+	kit	dPowerKickHit,		dKick_HQ2
+	kit	dLowPowerKickHit,	dKick_HQ2
+	kit	dLowerPowerKickHit,	dKick_HQ2
+	kit	dLowestPowerKickHit,	dKick_HQ2
+
+	kit	dSnareS3,		dSnare_HQ2
+	kit	dSnare,			dSnare_HQ2
+	kit	dMuffledSnare,		dSnare_HQ2
+	kit	dMidpitchSnare,		dSnare_S1P
+	kit	dQuickLooseSnare,	dSnare_HQ2
+	kit	dDanceSnare,		dSnare_HQ2
+	kit	dSnareGo,		dGoSnare_S2
+	kit	dBassHeySnare,		dBassHeySnare_S2
+	kit	dQuickHit,		dClap_HQ2
+
+	kit	dTimpani,		dTimpani_HQ2
+	kit	dHiTimpaniS3,		dHiTimpani_HQ2
+	kit	dHiTimpani,		dHiTimpani_HQ2
+	kit	dMidTimpaniS3,		dMidTimpani_HQ2
+	kit	dMidTimpani,		dMidTimpani_HQ2
+	kit	dLowTimpaniS3,		dLowTimpani_HQ2
+	kit	dLowTimpani,		dLowTimpani_HQ2
+	kit	dVLowTimpani,		dVLowTimpani_HQ2
+
+	kit	dHighTom,		dHiTom_HQ2
+	kit	dMidTomS3,		dMidTom_HQ2
+	kit	dLowTomS3,		dLowTom_HQ2
+	kit	dFloorTomS3,		dFloorTom_HQ2
+	kit	dElectricHighTom,	dHiTom_HQ2
+	kit	dElectricMidTom,	dMidTom_HQ2
+	kit	dElectricLowTom,	dLowTom_HQ2
+	kit	dElectricFloorTom,	dFloorTom_HQ2
+	kit	dPowerTom,		dMidTom_HQ2
+
+	kit	dClapS3,		dClap_HQ2
+	kit	dLowerEchoedClapHit,	dClap_HQ2
+	kit	dEchoedClapHit_S3,	dClap_HQ2
+	kit	dLowerEchoedClapHit_S3,	dClap_HQ2
+
+	kit	dScratchS3,		dScratch_HQ2
+
+	kit	dHiWoodBlock,		dHighBongo_HQ2
+	kit	dLowWoodBlock,		dLowBongo_HQ2
 	dc.b	0
 	even
 
