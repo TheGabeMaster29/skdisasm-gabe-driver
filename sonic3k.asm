@@ -21311,6 +21311,8 @@ Sonic_Init_Continued:
 Sonic_Control:	; Routine 2
 		tst.w	(Debug_mode_flag).w		; is debug cheat enabled?
 		beq.s	loc_10BF0			; if not, branch
+		tst.w	(Demo_mode_flag).w		; attract demo? its recording uses A
+		bne.s	loc_10BF0			; if so, leave those presses as jumps
 		bclr	#button_A,(Ctrl_1_pressed).w	; is button A pressed?
 		beq.s	loc_10BCE			; if not, branch
 		eori.b	#1,(Reverse_gravity_flag).w	; toggle reverse gravity
@@ -25529,6 +25531,8 @@ Tails_Control:
 		bne.s	loc_13808
 		tst.w	(Debug_mode_flag).w
 		beq.s	loc_13808
+		tst.w	(Demo_mode_flag).w		; attract demo recordings use A to jump
+		bne.s	loc_13808
 		bclr	#button_A,(Ctrl_1_pressed).w
 		beq.s	loc_137E0
 		eori.b	#1,(Reverse_gravity_flag).w
@@ -29757,6 +29761,8 @@ Knuckles_Init_Continued:
 Knuckles_Control:
 		tst.w	(Debug_mode_flag).w
 		beq.s	loc_165A2
+		tst.w	(Demo_mode_flag).w		; attract demo recordings use A to jump
+		bne.s	loc_165A2
 		bclr	#button_A,(Ctrl_1_pressed).w
 		beq.s	loc_16580
 		eori.b	#1,(Reverse_gravity_flag).w
