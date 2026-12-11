@@ -592,6 +592,11 @@ VInt:
 		jsr	VInt_Table(pc,d0.w)
 
 VInt_Music:
+		tst.b	(VInt_sound_early).w
+		beq.s	.dosound
+		clr.b	(VInt_sound_early).w
+		bra.s	VInt_Done
+.dosound:
 		SMPS_UpdateSoundDriver										; update SMPS	; warning: a5-a6 will be overwritten
 
 VInt_Done:
@@ -991,6 +996,11 @@ VInt_1C:
 
 VInt_1E:
 		bsr.s	Do_ControllerPal
+		; The slot redraw below misses the rest of vblank. Post the DAC
+		; sample first, while Mega PCM can still see it this frame. FM keys
+		; go out in the same call. The epilogue skips its own update.
+		SMPS_UpdateSoundDriver
+		st	(VInt_sound_early).w
 		movea.l	(_unkEF44_1).w,a0
 		jsr	(a0)
 		bsr.w	Process_Nem_Queue_2
