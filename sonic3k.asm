@@ -837,6 +837,16 @@ VInt_8_NoFlash:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		tst.b	(GlowSplit_hold).w
+		bne.s	+
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_control_port).l
++
+	endif
 
 VInt_8_Cont:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
@@ -937,6 +947,16 @@ VInt_A_C:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		tst.b	(GlowSplit_hold).w
+		bne.s	+
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_control_port).l
++
+	endif
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
@@ -6776,6 +6796,9 @@ loc_62B6:
 		tst.b	(Act3_flag).w
 		bne.s	loc_62FE
 		move.l	#Obj_TitleCard,(Dynamic_object_RAM+(object_size*5)).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Enable).l	; both windows exist before the card animates
+	endif
 
 loc_62CC:
 		move.b	#VInt_ID_C,(V_int_routine).w
@@ -6793,9 +6816,6 @@ loc_62CC:
 loc_62FE:
 		clr.b	(Act3_flag).w
 		move	#$2700,sr
-	if GlowingSpheresSplit
-		jsr	(GlowSplit_Hide).l
-	endif
 		jsr	(HUD_DrawInitial).l
 		move	#$2300,sr
 
@@ -6803,9 +6823,6 @@ loc_6310:
 		moveq	#PalID_SonicTails,d0
 		bsr.w	LoadPalette
 		jsr	(Get_LevelSizeStart).l
-	if GlowingSpheresSplit
-		jsr	(GlowSplit_Enable).l
-	endif
 		jsr	(DeformBgLayer).l
 		bsr.w	LoadLevelLoadBlock
 		jsr	(LoadLevelLoadBlock2).l
@@ -6921,9 +6938,6 @@ loc_64CE:
 		jsr	(PLCLoad_AnimalsAndExplosion).l
 
 loc_64DC:
-	if GlowingSpheresSplit
-		jsr	(GlowSplit_Hide).l
-	endif
 		move.w	#$2030-1,(Palette_fade_info).w
 		jsr	(Pal_FillBlack).l
 		move.w	#$16,(Palette_fade_timer).w
@@ -36529,7 +36543,14 @@ loc_1B228:
 		btst	#6,d6
 		bne.w	loc_1B3EC
 		btst	#2,d6
+	if GlowingSpheresSplit
+		bne.s	+
+		jsr	(GlowSplit_WindowY).l
+		bra.w	loc_1B294
++
+	else
 		beq.s	loc_1B294
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36610,10 +36631,7 @@ loc_1B2F6:
 	if GlowingSpheresSplit
 		tst.w	(Glowing_split_flag).w
 		beq.s	+
-		lea	(Object_respawn_table).w,a0
-		jsr	(Init_SpriteTable2).l
-		moveq	#$50-1,d7
-		lea	(Object_respawn_table).w,a6
+		lea	(GlowSplit_P2_Sprites).l,a6
 		bra.s	loc_1B312
 +
 	endif
@@ -36642,7 +36660,14 @@ loc_1B32A:
 		btst	#6,d6
 		bne.w	loc_1B4B8
 		btst	#2,d6
+	if GlowingSpheresSplit
+		bne.s	+
+		jsr	(GlowSplit_WindowY).l
+		bra.w	loc_1B390
++
+	else
 		beq.s	loc_1B390
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36718,9 +36743,9 @@ loc_1B3E6:
 		beq.s	+
 		clr.w	(a6)
 		move.l	a6,d0
-		sub.l	#Object_respawn_table,d0
+		subi.l	#GlowSplit_P2_Sprites,d0
 		addq.w	#8,d0
-		move.w	d0,(Object_respawn_table+$280).w
+		move.w	d0,(GlowSplit_P2_Sprites+$280).l
 +
 	endif
 		; The new sprite tables are complete: signal a page flip to
@@ -36730,6 +36755,17 @@ loc_1B3E6:
 ; ---------------------------------------------------------------------------
 
 loc_1B3EC:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	GlowSplit_P1CompoundWorld
+		btst	#2,d6
+		bne.s	GlowSplit_P1CompoundWorld
+		jsr	(GlowSplit_WindowY).l
+		moveq	#0,d2
+		jsr	GlowSplit_DrawScreenCompound(pc)
+		bra.w	loc_1B2C2
+GlowSplit_P1CompoundWorld:
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36809,6 +36845,18 @@ loc_1B4AE:
 ; ---------------------------------------------------------------------------
 
 loc_1B4B8:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	GlowSplit_P2CompoundWorld
+		btst	#2,d6
+		bne.s	GlowSplit_P2CompoundWorld
+		jsr	(GlowSplit_WindowY).l
+		addi.w	#224/2,d1
+		move.w	#224/2,d2
+		jsr	GlowSplit_DrawScreenCompound(pc)
+		bra.w	loc_1B3C2
+GlowSplit_P2CompoundWorld:
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36887,6 +36935,74 @@ loc_1B57E:
 		dbmi	d3,loc_1B544
 		bra.w	loc_1B3C2
 ; ---------------------------------------------------------------------------
+
+	if GlowingSpheresSplit
+; Screen-fixed compound sprites (the bonus title card) are not camera-relative.
+; d0/d1 are already the sprite position for this window. d2 is an extra Y
+; added to each child piece (0 on the top window, 112 on the bottom).
+; The same object is drawn once per window, so both players see the card
+; and it can be reused for any other screen-fixed card.
+GlowSplit_DrawScreenCompound:
+		move.w	d2,-(sp)
+		moveq	#0,d2
+		move.b	width_pixels(a0),d2
+		subi.w	#128,d0
+		move.w	d0,d3
+		add.w	d2,d3
+		bmi.s	.out
+		move.w	d0,d3
+		sub.w	d2,d3
+		cmpi.w	#320,d3
+		bge.s	.out
+		addi.w	#128,d0
+		ori.b	#$80,render_flags(a0)
+		tst.w	d7
+		bmi.s	.out
+		move.w	art_tile(a0),d5
+		movea.l	mappings(a0),a2
+		moveq	#0,d4
+		move.b	mapping_frame(a0),d4
+		beq.s	.kids
+		add.w	d4,d4
+		lea	(a2),a1
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.s	.kids
+		move.w	d6,d3
+		jsr	sub_1B070(pc)
+		move.w	d3,d6
+		tst.w	d7
+		bmi.s	.out
+.kids:
+		move.w	mainspr_childsprites(a0),d3
+		subq.w	#1,d3
+		bcs.s	.out
+		lea	sub2_x_pos(a0),a0
+.kid:
+		move.w	(a0)+,d0
+		move.w	(a0)+,d1
+		jsr	(GlowSplit_WindowY).l
+		add.w	(sp),d1
+		addq.w	#1,a0
+		moveq	#0,d4
+		move.b	(a0)+,d4
+		add.w	d4,d4
+		lea	(a2),a1
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.s	.next
+		move.w	d6,-(sp)
+		jsr	sub_1B070(pc)
+		move.w	(sp)+,d6
+.next:
+		tst.w	d7
+		dbmi	d3,.kid
+.out:
+		addq.w	#2,sp
+		rts
+	endif
 
 Sprite_OnScreen_Test:
 		move.w	x_pos(a0),d0
@@ -96377,6 +96493,10 @@ loc_49F92:
 		addi.b	#8,angle(a0)
 		tst.b	subtype(a0)
 		bne.s	loc_49FAE
+	if GlowingSpheresSplit
+		tst.b	$2E(a0)			; Tails is on the zapper line; do not climb
+		bne.s	loc_49FAE
+	endif
 		tst.b	$25(a0)
 		beq.s	loc_49FAA
 		subq.b	#1,$25(a0)
@@ -96425,24 +96545,37 @@ loc_49FFC:
 		bhs.w	locret_4A078
 		tst.w	(Debug_placement_mode).w
 		bne.w	locret_4A078
-	if GlowingSpheresSplit
-		cmpa.w	#Player_2,a1
-		bne.s	+
-		tst.w	(Glowing_split_flag).w
-		beq.s	+
-		jsr	(GlowSplit_TailsZapped).l
-		rts
-+
-	endif
 		move.w	y_pos(a0),y_pos(a1)
 		tst.b	$2E(a1)
-		bne.s	loc_4A024
+		bne.s	.nosfx
 		moveq	#signextendB(sfx_Bouncy),d0
 		jsr	(Play_SFX).l
+.nosfx:
+	if GlowingSpheresSplit
+		btst	#7,$2E(a1)		; already locked on the line; keep counting
+		bne.s	loc_4A024
+		cmpa.w	#Player_2,a1
+		bne.s	loc_4A024
+		tst.w	(Glowing_split_flag).w
+		beq.s	loc_4A024
+		move.b	#60,$2E(a0)		; $26 is the trap's angle, so the countdown lives in $2E
+	endif
 
 loc_4A024:
 		move.b	#$81,object_control(a1)
 		bset	#Status_InAir,status(a1)
+	if GlowingSpheresSplit
+		cmpa.w	#Player_2,a1
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
+		beq.s	locret_4A078
+		subq.b	#1,$2E(a0)
+		bcc.s	locret_4A078
+		clr.b	$2E(a0)
+		jsr	(GlowSplit_TailsZapped).l
+		rts
++
+	endif
 		cmpa.w	#Player_1,a1
 		bne.s	locret_4A078
 		move.b	#1,subtype(a0)

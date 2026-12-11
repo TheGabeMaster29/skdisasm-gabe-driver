@@ -14,39 +14,47 @@ GlowSplit_NewGame:
 		clr.w	(Player_option).w
 		rts
 
-; Blank the picture as soon as the title card is finished. The split's
-; second plane and sprite list are not ready yet, and a vblank in between
-; would show that garbage on the black load screen.
-GlowSplit_Hide:
-		cmpi.b	#$14,(Current_zone).w
-		bne.s	.ret
-		move.b	#1,(GlowSplit_hide).w
-		move.w	(VDP_reg_1_command).w,d0
-		andi.b	#$BF,d0
-		move.w	d0,(VDP_reg_1_command).w
-		move.w	d0,(VDP_control_port).l
-.ret:
-		rts
-
-; Turn the split on after the Bonus Stage title card has finished drawing.
-; The horizontal interrupt stays off until GlowSplit_Reveal.
+; Open both windows before the title card moves. The card is sprites on a
+; black screen, so the second plane is cleared to tile 0 first. That is the
+; same black the normal card sits on, and the horizontal interrupt can run
+; for the whole card without showing an unfilled map.
 GlowSplit_Enable:
 		cmpi.b	#$14,(Current_zone).w
-		bne.s	.ret
-		bsr.s	GlowSplit_Hide
+		bne.w	.ret
+		tst.w	(Glowing_split_flag).w
+		bne.w	.ret
+		move	sr,-(sp)
+		move	#$2700,sr
 		move.w	#1,(Glowing_split_flag).w
 		move.w	#$30,(Distance_from_top).w
 		move.w	#$30,(Distance_from_top_P2).w
-		lea	(Sprite_table).w,a0
+		dmaFillVRAM 0,$4000,$1000
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		move.w	#$8014,(VDP_control_port).l
+		move.w	#$8A70,(H_int_counter_command).w
+		move.w	#$8A70,(VDP_control_port).l
+		lea	(GlowSplit_P2_Sprites).l,a0
 		jsr	(Init_SpriteTable2).l
-		jsr	(Init_SpriteTable_2Player).l
-		lea	(Sprite_table_alternate).l,a0
-		jsr	(Init_SpriteTable2).l
-		jsr	(Init_SpriteTable_2Player).l
-		lea	(Sprite_table_P2).l,a0
-		jsr	(Init_SpriteTable2).l
-		lea	(Sprite_table_P2_alternate).l,a0
-		jsr	(Init_SpriteTable2).l
+		clr.w	(GlowSplit_P2_Sprites+$280).l
+		move	(sp)+,sr
+.ret:
+		rts
+
+; Tails' sprite list. The competition tables at $FF7880 sit on the pachinko
+; palette cycle (Chunk_table+$7800), which is why both windows lost the same
+; background colors. This gap is past the animated art and before that palette.
+GlowSplit_P2_Sprites =		$FF6D00
+
+; Screen-fixed sprites (the title card) use a Y that assumes a 224-line
+; screen, where 128 is the top. Fold that into the top 112-line window.
+; The bottom window is the same value plus 112, which the player 2 pass adds.
+GlowSplit_WindowY:
+		tst.w	(Glowing_split_flag).w
+		beq.s	.ret
+		subi.w	#128,d1
+		asr.w	#1,d1
+		addi.w	#128,d1
 .ret:
 		rts
 
@@ -159,6 +167,10 @@ GlowSplit_InitPlane:
 		move.w	(Camera_X_pos).w,(Camera_X_pos_P2_rounded).w
 		move.w	(Camera_Y_pos).w,(Camera_Y_pos_P2_copy).w
 		move.w	(Camera_Y_pos).w,(Camera_Y_pos_P2_rounded).w
+		move.w	(Camera_X_pos_BG_copy).w,(Camera_X_pos_P2_BG_copy).w
+		move.w	(Camera_X_pos_BG_rounded).w,(Camera_X_pos_P2_BG_rounded).w
+		move.w	(Camera_Y_pos_BG_copy).w,(Camera_Y_pos_P2_BG_copy).w
+		move.w	(Camera_Y_pos_BG_rounded).w,(Camera_Y_pos_P2_BG_rounded).w
 		lea	(Plane_buffer).w,a0
 		lea	(Block_table).w,a2
 		lea	(Level_layout_main).w,a3
@@ -209,17 +221,52 @@ GlowSplit_UploadP2:
 		move.w	(Camera_X_pos_P2_copy).w,d1
 		moveq	#$15,d6
 		jsr	(Draw_TileRow).l
+		; bsr.s	GlowSplit_DrawP2BG
 	if GlowingSpheresInterlace
 		jsr	GlowSplit_RepackFrame(pc)
 	endif
 .ret:
 		rts
 
-; Send Tails' finished sprite list to the sprite table. The list is only as
-; long as the sprites that were drawn, so the mid-screen upload does not
-; stall the 68000 for a whole table.
+; Plane B is shared, and only Sonic's background scroll was being redrawn.
+; Rows Tails can see stayed at tile 0, which is the black square.
+GlowSplit_DrawP2BG:
+		move.l	a1,d0
+		sub.l	a0,d0
+		cmpi.l	#$160,d0
+		blo.s	.ret
+		move.w	(Camera_Y_pos_P2).w,d0
+		asr.w	#3,d0
+		move.w	d0,(Camera_Y_pos_P2_BG_copy).w
+		move.w	(Camera_X_pos_BG_copy).w,(Camera_X_pos_P2_BG_copy).w
+		move.w	(Camera_X_pos_BG_copy).w,-(sp)
+		move.w	(Camera_X_pos_BG_rounded).w,-(sp)
+		move.l	(Camera_Y_pos_BG_copy).w,-(sp)
+		move.w	(Camera_Y_pos_BG_rounded).w,-(sp)
+		move.w	(Camera_X_pos_P2_BG_copy).w,(Camera_X_pos_BG_copy).w
+		move.w	(Camera_X_pos_P2_BG_rounded).w,(Camera_X_pos_BG_rounded).w
+		move.w	(Camera_Y_pos_P2_BG_copy).w,(Camera_Y_pos_BG_copy).w
+		move.w	(Camera_Y_pos_P2_BG_rounded).w,(Camera_Y_pos_BG_rounded).w
+		lea	(Block_table).w,a2
+		lea	(Level_layout_main+2).w,a3
+		move.w	#VRAM_Plane_B_Name_Table,d7
+		jsr	(DrawBGAsYouMove).l
+		move.w	(Camera_X_pos_BG_rounded).w,(Camera_X_pos_P2_BG_rounded).w
+		move.w	(Camera_Y_pos_BG_rounded).w,(Camera_Y_pos_P2_BG_rounded).w
+		move.w	(sp)+,(Camera_Y_pos_BG_rounded).w
+		move.l	(sp)+,(Camera_Y_pos_BG_copy).w
+		move.w	(sp)+,(Camera_X_pos_BG_rounded).w
+		move.w	(sp)+,(Camera_X_pos_BG_copy).w
+.ret:
+		rts
+
+; Show the sprite list that the renderer finished last frame. The list
+; being drawn now is the other buffer, so a horizontal interrupt in the
+; middle of the draw cannot blank the life counter.
 GlowSplit_DMA_P2:
-		move.w	(Object_respawn_table+$280).w,d3
+		movem.l	d1/d3/a0,-(sp)
+		lea	(GlowSplit_P2_Sprites).l,a0
+		move.w	(GlowSplit_P2_Sprites+$280).l,d3
 		bne.s	.length
 		move.w	#$280,d3
 .length:
@@ -232,11 +279,24 @@ GlowSplit_DMA_P2:
 		lsr.w	#8,d3
 		move.b	d3,d0
 		move.w	d0,(a5)
-		move.l	#(($9600|((((Object_respawn_table)>>1)&$FF00)>>8))<<16)|($9500|(((Object_respawn_table)>>1)&$FF)),(a5)
-		move.w	#$9700|(((((Object_respawn_table)>>1)&$FF0000)>>16)&$7F),(a5)
+		move.l	a0,d0
+		lsr.l	#1,d0
+		move.w	#$9500,d1
+		move.b	d0,d1
+		move.w	d1,(a5)
+		lsr.l	#8,d0
+		move.w	#$9600,d1
+		move.b	d0,d1
+		move.w	d1,(a5)
+		lsr.l	#8,d0
+		andi.b	#$7F,d0
+		move.w	#$9700,d1
+		move.b	d0,d1
+		move.w	d1,(a5)
 		move.w	#(vdpComm($F800,VRAM,DMA)>>16)&$FFFF,(a5)
 		move.w	#vdpComm($F800,VRAM,DMA)&$FFFF,(DMA_trigger_word).w
 		move.w	(DMA_trigger_word).w,(a5)
+		movem.l	(sp)+,d1/d3/a0
 		rts
 
 ; Tails touched the bottom zapper. He is gone for this visit to the stage.

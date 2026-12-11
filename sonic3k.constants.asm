@@ -502,7 +502,7 @@ GlowSplit_hold			ds.b 1			; nonzero while a mode switch has the screen blanked a
 GlowSplit_blank			ds.b 1			; vblanks left in that blank
 GlowSplit_hud_shift		ds.b 1			; 1 = top HUD, 2 = bottom HUD, while a HUD is being drawn
 GlowSplit_hide			ds.b 1			; 1 = display stays off until the split planes are ready
-			ds.b 1				; unused
+GlowSplit_p2_page		ds.b 1			; which completed Tails sprite list the H-int shows
 Fast_V_scroll_flag		ds.b 1			; if this is set vertical scroll when the player is on the ground and has a speed of less than $800 is capped at 24 pixels per frame instead of 6
 V_scroll_value_P2_copy		ds.l 1			; upper word for foreground, lower word for background
 Camera_X_diff			ds.w 1			; difference between Camera_X_pos_copy and Camera_X_pos_BG_copy, used for background collision in SSZ and other levels
@@ -536,9 +536,9 @@ Camera_X_pos_P2_rounded		ds.w 1			; sits between the X and Y copies; 4(a3) is st
 Camera_Y_pos_P2_copy		ds.w 1
 Camera_Y_pos_P2_rounded		ds.w 1
 Camera_X_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the x position for player 2's background
-			ds.w 1				; unused
+Camera_X_pos_P2_BG_rounded	ds.w 1			; last background column drawn for player 2
 Camera_Y_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the y position for player 2's background
-			ds.w 1				; unused
+Camera_Y_pos_P2_BG_rounded	ds.w 1			; last background row drawn for player 2
 Camera_X_pos			ds.l 1
 Camera_Y_pos			ds.l 1
 Camera_X_pos_copy		ds.l 1
