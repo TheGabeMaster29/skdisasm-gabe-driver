@@ -16,10 +16,26 @@ if abort then
 	os.exit(exit_code, true)
 end
 
--- Append symbol table to the ROM.
-local extra_tools = common.find_tools("debug symbol generator", "https://github.com/vladikcomper/md-modules", "https://github.com/sonicretro/skdisasm", "convsym")
+local function current_branch()
+	local handle = io.popen("git rev-parse --abbrev-ref HEAD 2>/dev/null")
 
-os.execute(extra_tools.convsym .. " sonic3k.lst sonic3k.bin -input as_lst -range 0 FFFFFF -exclude -filter \"z[A-Z].+\" -a")
+	if handle == nil then
+		return ""
+	end
+
+	local branch = handle:read("*l") or ""
+	handle:close()
+	return branch
+end
+
+-- Master builds stay symbol-free. Any other checkout, including experimental,
+-- keeps the ConvSym table. The BlastEm serial patch below runs only when
+-- that table pushes the file past 4MB.
+if current_branch() ~= "master" then
+	local extra_tools = common.find_tools("debug symbol generator", "https://github.com/vladikcomper/md-modules", "https://github.com/sonicretro/skdisasm", "convsym")
+
+	os.execute(extra_tools.convsym .. " sonic3k.lst sonic3k.bin -input as_lst -range 0 FFFFFF -exclude -filter \"z[A-Z].+\" -a")
+end
 
 -- Correct the ROM's header with a proper checksum and end-of-ROM value.
 common.fix_header("sonic3k.bin")
