@@ -124,7 +124,7 @@ SMPS_UpdateDriver:
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 UpdateMusic:
-	tst.b	SMPS_RAM.v_smps_delay_frame(a6)
+	tst.b	SMPS_RAM.v_smps_delay_run(a6)
 	beq.s	.no_early_tempo
 	bsr.w	TempoWait
 .no_early_tempo:
@@ -169,7 +169,7 @@ UpdateMusic:
 	dbf	d7,.bgmpwmloop
     endif
 
-	tst.b	SMPS_RAM.v_smps_delay_frame(a6)
+	tst.b	SMPS_RAM.v_smps_delay_run(a6)
 	bne.s	.delayed
 	; Tempo after the notes. The first note is not held an extra frame.
 	bra.w	TempoWait
@@ -300,7 +300,7 @@ FMUpdateTrack:
 	bne.s	.locret
 	bsr.w	DoModulation
 	bsr.w	FMPrepareNote	; 'bsr' is necessary in case this function alters the stack pointer
-	tst.b	SMPS_RAM.v_smps_no_attack(a6)
+	tst.b	SMPS_RAM.v_smps_no_attack_run(a6)
 	beq.s	.do_keyon
 	; SMPS Z80 does not key on for smpsNoAttack. The pitch is updated above,
 	; so a note that is already sounding glides, but a channel that was silent
@@ -1172,6 +1172,12 @@ Sound_PlayBGM:
     endif
 
 	;clr.b	SMPS_RAM.variables.v_sndprio(a6)	; Clear priority twice?
+    if SoundOptionsMenu_Enable
+	; The 1-up jingle has its own kit. Put the interrupted song's kit
+	; back when smpsFade restores it.
+	move.b	(DAC_DrumKit).w,(Sound_kit_backup).w
+	move.b	(Sound_playing_event).w,(Sound_event_backup).w
+    endif
 	bra.s	.bgm_loadMusic
 ; ===========================================================================
 ; loc_72024:
@@ -1182,6 +1188,17 @@ Sound_PlayBGM:
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
 ; loc_7202C:
 .bgm_loadMusic:
+	; Sample the three switches once per song. UpdateMusic, FMNoteOn,
+	; and FMUpdateTrack read the _run copies, so a menu change waits
+	; for the next start. The FM track count below still reads the live
+	; FM6 byte, which is this same value on this start.
+	move.b	SMPS_RAM.v_smps_no_attack(a6),SMPS_RAM.v_smps_no_attack_run(a6)
+	move.b	SMPS_RAM.v_smps_delay_frame(a6),SMPS_RAM.v_smps_delay_run(a6)
+	move.b	SMPS_RAM.v_smps_enable_fm6(a6),SMPS_RAM.v_smps_fm6_run(a6)
+    if SoundOptionsMenu_Enable
+	move.w	d7,d0
+	jsr	(Apply_LevelSongKit).l
+    endif
     if SMPS_EnableContSFX
 	; InitMusicPlayback clears the continuous SFX id and channel count.
 	; The continuation latch lives outside that block. Leaving it set makes
@@ -2496,7 +2513,7 @@ DoFadeIn:
 FMNoteOn:
 	btst	#2,SMPS_Track.PlaybackControl(a5)	; Is track being overridden?
 	bne.s	locret_726FC				; Return if so
-	tst.b	SMPS_RAM.v_smps_enable_fm6(a6)
+	tst.b	SMPS_RAM.v_smps_fm6_run(a6)
 	bne.s	.fm6_allowed
 	cmpi.b	#6,SMPS_Track.VoiceControl(a5)		; FM6 is disabled: leave the channel to DAC
 	beq.s	locret_726FC
@@ -3288,6 +3305,10 @@ cfFadeInToPrevious:
 	bset	#6,SMPS_RAM.v_music_fm6_track.PlaybackControl(a6)
 
 	bclr	#f_1up_playing,SMPS_RAM.variables.bitfield2(a6)
+    if SoundOptionsMenu_Enable
+	move.b	(Sound_kit_backup).w,(DAC_DrumKit).w
+	move.b	(Sound_event_backup).w,(Sound_playing_event).w
+    endif
 	adda.w	#4*3,sp				; Tamper return value so we don't return to caller
 	rts
 ; ===========================================================================
@@ -3620,6 +3641,9 @@ S3D_Apply:
 .s3dcredits:
 	; Ordinary kicks and snares. Hold the S3K kit so S2/S1P do not remap them.
 	move.b	#DACKit_S3K,(DAC_DrumKit).w
+    if SoundOptionsMenu_Enable
+	st	(Sound_playing_event).w
+    endif
 	movea.l	#AudioPtr(S3D_Snd_Credits_Header),a4
 	bra.w	.yes
 .ending:

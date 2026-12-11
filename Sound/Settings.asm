@@ -49,8 +49,8 @@ SMPS_SoundTest			= 0
 ;
 SMPS_Z80NoAttack		= 1
 ;	| Default copied into v_smps_no_attack when the driver loads. The sound
-;	| options menu can change that byte afterwards. Settings.asm keeps this
-;	| compile-time default.
+;	| options menu can change that byte afterwards. Playback reads
+;	| v_smps_no_attack_run, copied from it when a song starts.
 ;	| If 1, smpsNoAttack matches SMPS Z80 (Sonic 3 / S&K): the flag keeps the
 ;	| channel from keying on. A tie after silence stays silent, which is why
 ;	| the drowning theme's FM3 plays almost nothing, and why an FM note held
@@ -59,6 +59,7 @@ SMPS_Z80NoAttack		= 1
 ;
 SMPS_DelayFirstFrame		= 1
 ;	| Default copied into v_smps_delay_frame when the driver loads.
+;	| Playback reads v_smps_delay_run, copied when a song starts.
 ;	| If 1, match the original Sonic 3 & Knuckles Z80 driver. The tempo
 ;	| check runs before the notes, and the counter starts at 0. The Z80
 ;	| waits before the song exists and only then seeds the counter, so
@@ -67,6 +68,9 @@ SMPS_DelayFirstFrame		= 1
 ;
 SMPS_EnableFM6			= 0
 ;	| Default copied into v_smps_enable_fm6 when the driver loads.
+;	| The track list is chosen from this byte when the song loads.
+;	| Note-on reads v_smps_fm6_run, copied at that same start, so turning
+;	| FM6 off does not mute the channel until the song starts again.
 ;	| If 1, a song may play the FM6 channel, which takes the YM2612 channel
 ;	| away from DAC. If 0, FM6 is not used, matching Sonic 3's original
 ;	| driver: a header that lists an FM6 track is skipped and DAC stays on.
