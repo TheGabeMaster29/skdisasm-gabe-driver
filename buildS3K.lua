@@ -24,4 +24,37 @@ os.execute(extra_tools.convsym .. " sonic3k.lst sonic3k.bin -input as_lst -range
 -- Correct the ROM's header with a proper checksum and end-of-ROM value.
 common.fix_header("sonic3k.bin")
 
+-- BlastEm's MK-1563 entry maps $200000+ as a lock-on cart. Once ConvSym
+-- pushes the file past 4MB, that slice is parsed as its own cartridge and
+-- the 68000 runs the symbol table (VDP data-port freeze). Step the product
+-- id off MK-1563 so the entry misses. Leave the ROM end at the real file
+-- end: forcing $3FFFFF selects BlastEm's full SSF map, and standalone
+-- 1.0.0 on Windows then dies at MegaPCM_LoadDriver ($2E2E68), the first
+-- jsr above the fixed 512KB bank. The title string is unchanged, which is
+-- what Genesis Plus GX matches for this cart.
+local function blastem_over_4mb(filename)
+	local rom = io.open(filename, "r+b")
+
+	if rom == nil then
+		return
+	end
+
+	local size = rom:seek("end")
+
+	if size <= 0x400000 then
+		rom:close()
+		return
+	end
+
+	rom:seek("set", 0x180)
+	if rom:read(14) == "GM MK-1563 -00" then
+		rom:seek("set", 0x180)
+		rom:write("GM MK-15630-00")
+	end
+
+	rom:close()
+end
+
+blastem_over_4mb("sonic3k.bin")
+
 os.exit(exit_code, false)
