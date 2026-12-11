@@ -1703,9 +1703,18 @@ Sound_PlaySFX:
 	move.l	a3,d0
 	andi.l	#$FFFFFF,d0			; Drop the priority byte in the pointer
 	cmp.l	#Sound72,d0			; sfx_BlueSphere
-	bne.s	.sfx_cut_channel
+	bne.s	.sfx_not_bluesphere
 	move.b	#2,SMPS_Track.DurationTimeout(a5)
 	bsr.w	ReleaseFMForSFX
+	bra.s	.sfx_channel_ready
+.sfx_not_bluesphere:
+	; Data Select's scroll is the slot-machine chord (FM4 rests $02, then
+	; falls into the same note as FM5). Sonic 3 only keys the old note off.
+	; Muting total level as well kills FM4's music note instead of letting
+	; it release across that rest, so the chord comes in louder and harder.
+	cmp.l	#SoundC4,d0			; sfx_SlotMachine
+	bne.s	.sfx_cut_channel
+	bsr.w	ReleaseFMForSFX			; Key off and SSG-EG off, leave TL/RR
 	bra.s	.sfx_channel_ready
 .sfx_cut_channel:
 	; d1 is the voice pointer for every channel of this SFX.
