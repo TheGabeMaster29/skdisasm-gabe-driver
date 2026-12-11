@@ -2,11 +2,42 @@
 ; The bottom half is Tails' foreground, in a nametable at VRAM $4000.
 ; That gap is tiles $200-$27F, between the level art and the sphere art.
 ; Tiles $400-$47F stay the spheres and bumpers.
+;
+; A 112px window is half of 224. The normal look puts the player $60 (96px)
+; down a 224px screen, which is 16px above the middle. The same ratio on a
+; 112px window is $30 (48px). The stage locks the camera's X, so the player
+; cannot be recentered sideways.
 
 GlowSplit_NewGame:
 		move.w	#$1400,(Current_zone_and_act).w
 		move.w	#$1400,(Apparent_zone_and_act).w
 		clr.w	(Player_option).w
+		rts
+
+; Turn the split on after the Bonus Stage title card has finished drawing.
+GlowSplit_Enable:
+		cmpi.b	#$14,(Current_zone).w
+		bne.s	.ret
+		move.w	#1,(Glowing_split_flag).w
+		move.w	#$30,(Distance_from_top).w
+		move.w	#$30,(Distance_from_top_P2).w
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		lea	(VDP_control_port).l,a6
+		move.w	#$8014,(a6)
+		move.w	#$8A70,(H_int_counter_command).w
+		move.w	#$8A70,(a6)
+		lea	(Sprite_table).w,a0
+		jsr	(Init_SpriteTable2).l
+		jsr	(Init_SpriteTable_2Player).l
+		lea	(Sprite_table_alternate).l,a0
+		jsr	(Init_SpriteTable2).l
+		jsr	(Init_SpriteTable_2Player).l
+		lea	(Sprite_table_P2).l,a0
+		jsr	(Init_SpriteTable2).l
+		lea	(Sprite_table_P2_alternate).l,a0
+		jsr	(Init_SpriteTable2).l
+.ret:
 		rts
 
 GlowSplit_MoveCameras:
@@ -27,8 +58,41 @@ GlowSplit_MoveCameras:
 		lea	(Camera_Y_pos_P2).w,a1
 		lea	(Camera_min_X_pos_P2).w,a2
 		lea	(V_scroll_amount_P2).w,a4
-		move.w	(Distance_from_top).w,d3
+		move.w	(Distance_from_top_P2).w,d3
 		jsr	(MoveCameraY).l
+		jsr	GlowSplit_ClampY(pc)
+.ret:
+		rts
+
+; Pull the camera toward "player Y - $30" by at most 16 pixels.
+; One tile row covers that, so the picture does not tear.
+; a0 = player, a1 = that player's camera Y, a2 = that player's min-X
+; (the Y limits sit four and six bytes past a2).
+GlowSplit_ClampY:
+		tst.w	(Glowing_split_flag).w
+		beq.s	.ret
+		move.w	y_pos(a0),d0
+		sub.w	(a1),d0
+		subi.w	#$30,d0
+		beq.s	.ret
+		cmpi.w	#$10,d0
+		ble.s	.notfar
+		move.w	#$10,d0
+.notfar:
+		cmpi.w	#-$10,d0
+		bge.s	.apply
+		move.w	#-$10,d0
+.apply:
+		add.w	d0,(a1)
+		move.w	(a1),d0
+		cmp.w	4(a2),d0
+		bge.s	.minok
+		move.w	4(a2),(a1)
+.minok:
+		move.w	(a1),d0
+		cmp.w	6(a2),d0
+		ble.s	.ret
+		move.w	6(a2),(a1)
 .ret:
 		rts
 
@@ -74,11 +138,29 @@ GlowSplit_InitPlane:
 .ret:
 		rts
 
-; After vblank has emptied Plane_buffer, draw Tails' new rows into it.
+; Draw Tails' new rows after Sonic's rows, into the same plane buffer.
 GlowSplit_UploadP2:
 		tst.w	(Glowing_split_flag).w
 		beq.w	.ret
 		lea	(Plane_buffer).w,a0
+		lea	(Plane_buffer+$480).w,a1
+.scan:
+		cmpa.l	a1,a0
+		bhs.s	.ret
+		tst.w	(a0)
+		beq.s	.draw
+		move.w	2(a0),d0
+		andi.w	#$7FFF,d0
+		addq.w	#1,d0
+		lsl.w	#3,d0
+		addq.w	#4,a0
+		adda.w	d0,a0
+		bra.s	.scan
+.draw:
+		move.l	a1,d0
+		sub.l	a0,d0
+		cmpi.l	#$160,d0
+		blo.s	.ret
 		lea	(Block_table).w,a2
 		lea	(Level_layout_main).w,a3
 		move.w	#$4000,d7
@@ -100,6 +182,56 @@ GlowSplit_UploadP2:
 	if GlowingSpheresInterlace
 		jsr	GlowSplit_RepackFrame(pc)
 	endif
+.ret:
+		rts
+
+; Tails touched the bottom zapper. He is gone for this visit to the stage.
+; Blank the picture and freeze the stage, then come back as one screen.
+GlowSplit_TailsZapped:
+		clr.l	(Player_2).w
+		clr.b	(Player_2+object_control).w
+		clr.l	(Tails_tails).w
+
+GlowSplit_BeginHold:
+		tst.b	(GlowSplit_hold).w
+		bne.s	.ret
+		st	(GlowSplit_hold).w
+		move.b	#8,(GlowSplit_blank).w
+		move.b	#1,(Ctrl_1_locked).w
+		move.b	#1,(Ctrl_2_locked).w
+		clr.w	(Ctrl_1_logical).w
+		clr.w	(Ctrl_2_logical).w
+		clr.w	(Glowing_split_flag).w
+		move.w	#$60,(Distance_from_top).w
+		move.w	(VDP_reg_1_command).w,d0
+		andi.b	#$BF,d0
+		move.w	d0,(VDP_reg_1_command).w
+		move.w	d0,(VDP_control_port).l
+		move.w	#$8230,(VDP_control_port).l
+		move.w	#$8004,(VDP_control_port).l
+		move.w	#$8AFF,(H_int_counter_command).w
+		move.w	#$8AFF,(VDP_control_port).l
+.ret:
+		rts
+
+; One vblank of the frozen blank. Objects, input, and the level timer
+; are not run by the caller while GlowSplit_hold is set.
+GlowSplit_ServiceHold:
+		move.b	#VInt_ID_8,(V_int_routine).w
+		jsr	(Wait_VSync).l
+		jsr	(PlainDeformation).l
+		subq.b	#1,(GlowSplit_blank).w
+		bne.s	.ret
+		jsr	(Render_Sprites).l
+		move.b	#VInt_ID_8,(V_int_routine).w
+		jsr	(Wait_VSync).l
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_reg_1_command).w
+		move.w	d0,(VDP_control_port).l
+		clr.b	(GlowSplit_hold).w
+		clr.b	(Ctrl_1_locked).w
+		clr.b	(Ctrl_2_locked).w
 .ret:
 		rts
 

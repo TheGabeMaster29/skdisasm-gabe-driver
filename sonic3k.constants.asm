@@ -498,7 +498,10 @@ Deform_lock			ds.b 1
 			ds.b 1				; unused
 Camera_max_Y_pos_changing	ds.b 1			; set when the maximum camera Y pos is undergoing a change
 Dynamic_resize_routine		ds.b 1
-			ds.b 5				; unused
+GlowSplit_hold			ds.b 1			; nonzero while a mode switch has the screen blanked and the stage frozen
+GlowSplit_blank			ds.b 1			; vblanks left in that blank
+GlowSplit_hud_shift		ds.b 1			; 1 = draw the shared HUD in the lower window
+			ds.b 2				; unused
 Fast_V_scroll_flag		ds.b 1			; if this is set vertical scroll when the player is on the ground and has a speed of less than $800 is capped at 24 pixels per frame instead of 6
 V_scroll_value_P2_copy		ds.l 1			; upper word for foreground, lower word for background
 Camera_X_diff			ds.w 1			; difference between Camera_X_pos_copy and Camera_X_pos_BG_copy, used for background collision in SSZ and other levels

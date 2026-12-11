@@ -875,6 +875,10 @@ VInt_8_Cont:
 
 
 Do_Updates:
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.s	Do_Updates_Held
+	endif
 		jsr	(UpdateHUD).l
 		move.w	#0,(Lag_frame_count).w
 		bsr.w	Process_Nem_Queue_2
@@ -884,6 +888,11 @@ Do_Updates:
 
 +
 		rts
+	if GlowingSpheresSplit
+Do_Updates_Held:
+		move.w	#0,(Lag_frame_count).w
+		rts
+	endif
 ; End of function Do_Updates
 
 ; ---------------------------------------------------------------------------
@@ -1070,6 +1079,10 @@ HInt:
 		tst.w	(H_int_flag).w
 		beq.w	HInt_Done
 		move.w	#0,(H_int_flag).w
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	HInt_Done
+	endif
 		move.l	a5,-(sp)
 		move.l	d0,-(sp)
 
@@ -6527,10 +6540,7 @@ loc_6034:
 loc_6040:
 	if GlowingSpheresSplit
 		clr.w	(Glowing_split_flag).w
-		cmpi.b	#$14,(Current_zone).w
-		bne.s	+
-		move.w	#1,(Glowing_split_flag).w
-+
+		clr.b	(GlowSplit_hold).w
 	endif
 		move.w	(Current_zone_and_act).w,d0
 
@@ -6755,6 +6765,9 @@ loc_6310:
 		moveq	#PalID_SonicTails,d0
 		bsr.w	LoadPalette
 		jsr	(Get_LevelSizeStart).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Enable).l
+	endif
 		jsr	(DeformBgLayer).l
 		bsr.w	LoadLevelLoadBlock
 		jsr	(LoadLevelLoadBlock2).l
@@ -6881,12 +6894,16 @@ loc_64DC:
 
 LevelLoop:
 		bsr.w	Pause_Game
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		beq.s	+
+		jsr	(GlowSplit_ServiceHold).l
+		bra.w	LevelLoop
++
+	endif
 		move.b	#VInt_ID_8,(V_int_routine).w
 		jsr	(Process_Kos_Queue).l
 		bsr.w	Wait_VSync
-	if GlowingSpheresSplit
-		jsr	(GlowSplit_UploadP2).l
-	endif
 		addq.w	#1,(Level_frame_counter).w
 		bsr.w	Demo_PlayRecord
 		jsr	(Animate_Palette).l
@@ -6895,10 +6912,15 @@ LevelLoop:
 		jsr	(Process_Sprites).l
 		tst.w	(Restart_level_flag).w
 		bne.w	Level
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	LevelLoop
+	endif
 		jsr	(DeformBgLayer).l
 		jsr	(ScreenEvents).l
 	if GlowingSpheresSplit
 		jsr	(GlowSplit_AfterScroll).l
+		jsr	(GlowSplit_UploadP2).l
 	endif
 		bsr.w	Handle_Onscreen_Water_Height
 		jsr	(Load_Rings).l
@@ -17036,6 +17058,10 @@ Clear_Text:
 Render_HUD_P1:
 		tst.w	(Debug_mode_flag).w
 		bne.s	Render_HUD
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		bne.s	Render_HUD
+	endif
 		rts
 ; End of function Render_HUD_P1
 
@@ -17080,6 +17106,12 @@ loc_DB84:
 loc_DB92:
 		addi.w	#$8F,d0
 		move.w	#$108,d1
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hud_shift).w
+		beq.s	+
+		addi.w	#112,d1
++
+	endif
 		move.w	#make_art_tile(ArtTile_Ring+$E,0,1),d5
 		lea	Map_HUD(pc),a1
 		adda.w	(a1,d4.w),a1
@@ -17098,6 +17130,14 @@ locret_DBB2:
 
 
 Render_HUD_P2:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		st	(GlowSplit_hud_shift).w
+		bsr.w	Render_HUD
+		clr.b	(GlowSplit_hud_shift).w
++
+	endif
 		rts
 ; End of function Render_HUD_P2
 
@@ -35463,6 +35503,10 @@ loc_1AAFA:
 
 
 sub_1AAFC:
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	locret_1AB0C
+	endif
 		move.l	(a0),d0
 		beq.s	loc_1AB04
 		movea.l	d0,a1
@@ -37764,6 +37808,13 @@ DeformBgLayer:
 ; ---------------------------------------------------------------------------
 
 loc_1BFB8:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$30,(Distance_from_top).w
+		move.w	#$30,(Distance_from_top_P2).w
++
+	endif
 		clr.w	(Camera_RAM).w
 		clr.w	(V_scroll_amount).w
 		clr.w	(H_scroll_amount_P2).w
@@ -37796,6 +37847,9 @@ loc_1BFF0:
 
 loc_1C024:
 		bsr.w	MoveCameraY
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_ClampY).l
+	endif
 
 loc_1C028:
 	if GlowingSpheresSplit
@@ -37942,10 +37996,18 @@ loc_1C13C:
 loc_1C146:
 		btst	#Status_InAir,status(a0)
 		beq.s	loc_1C164
-		addi.w	#$20,d0
+		move.w	#$20,d2
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$10,d2
++
+	endif
+		add.w	d2,d0
 		sub.w	d1,d0
 		bcs.s	loc_1C1B0
-		subi.w	#$40,d0
+		add.w	d2,d2
+		sub.w	d2,d0
 		bcc.s	loc_1C1B0
 		tst.b	(Camera_max_Y_pos_changing).w
 		bne.s	loc_1C1C2
@@ -96260,9 +96322,18 @@ loc_49FFC:
 		sub.w	y_pos(a0),d0
 		addi.w	#$C,d0
 		cmpi.w	#$18,d0
-		bhs.s	locret_4A078
+		bhs.w	locret_4A078
 		tst.w	(Debug_placement_mode).w
-		bne.s	locret_4A078
+		bne.w	locret_4A078
+	if GlowingSpheresSplit
+		cmpa.w	#Player_2,a1
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		jsr	(GlowSplit_TailsZapped).l
+		rts
++
+	endif
 		move.w	y_pos(a0),y_pos(a1)
 		tst.b	$2E(a1)
 		bne.s	loc_4A024
