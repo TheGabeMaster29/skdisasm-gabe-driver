@@ -89,8 +89,8 @@ Vectors:	dc.l	0,	EntryPoint,	BusError,	AddressError		; 0
 		dc.l	ErrorTrap,	ErrorTrap,	ErrorTrap,	ErrorTrap	; 60
 Header:		dc.b "SEGA GENESIS    "
 Copyright:	dc.b "(C)SEGA 1994.JUN"
-Domestic_Name:	dc.b "SONIC & KNUCKLES                                "
-Overseas_Name:	dc.b "SONIC & KNUCKLES                                "
+Domestic_Name:	dc.b "SONIC 3 GABE EDITION                            "
+Overseas_Name:	dc.b "SONIC 3 GABE EDITION                            "
 Serial_Number:	dc.b "GM MK-1563 -00"
 Checksum:	dc.w $DFB3
 Input:		dc.b "J               "
