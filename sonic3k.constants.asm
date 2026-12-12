@@ -554,13 +554,13 @@ Act3_flag			ds.b 1			; set when entering LRZ 3 or DEZ 3 directly from previous a
 Camera_X_pos_P2			ds.l 1
 Camera_Y_pos_P2			ds.l 1
 Camera_X_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_X_pos_P2_rounded		ds.w 1			; block-rounded X for the split-screen draw
 Camera_Y_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_Y_pos_P2_rounded		ds.w 1
 Camera_X_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the x position for player 2's background
-			ds.w 1				; unused
+Camera_X_pos_P2_BG_rounded	ds.w 1
 Camera_Y_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the y position for player 2's background
-			ds.w 1				; unused
+Camera_Y_pos_P2_BG_rounded	ds.w 1
 Camera_X_pos			ds.l 1
 Camera_Y_pos			ds.l 1
 Camera_X_pos_copy		ds.l 1
@@ -1168,7 +1168,8 @@ P1_character :=			*		; S3 uses a different address
 				ds.b 1			; 0 = Sonic, 1 = Tails, 2 = Knuckles
 P2_character :=			*		; S3 uses a different address
 				ds.b 1
-			ds.l 1				; unused
+Split_screen_flag		ds.w 1			; 1 while FBZ1 is drawing two windows
+Split_screen_hud_y		ds.w 1			; extra sprite Y for the lower HUD
 
 CrossResetRAM_End :=		*		; S3 uses a different address
 
