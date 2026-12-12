@@ -878,7 +878,7 @@ YellowDesert_DAC1:
 	dc.b	dSnareS3, $10, dBassHeySnare, $10, dKickS3, $10, dKickS3, $10
 	dc.b	dSnareS3, $20, dKickS3, $18, dKickS3, $08, dSnareS3, $20
 	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $21, dKickS3, $18
-	dc.b	dKickS3, $08, dSnareS3, $08, dSnareS3, $08, dBassHeySnare, $08
+	dc.b	dKickS3, $08, dSnareS3, $08, dSnareS3, $08, dSnareS3, $08
 	dc.b	dSnareS3, $08, dKickS3, $10, dKickS3, $10, dSnareS3, $60
 	dc.b	dKickS3, $10, dKickS3, $10, dSnareS3, $41, dSnareS3, $08
 	dc.b	dSnareS3, $08, dSnareS3, $10, dKickS3, $10, dKickS3, $10
