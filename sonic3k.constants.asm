@@ -524,7 +524,11 @@ Deform_lock			ds.b 1
 			ds.b 1				; unused
 Camera_max_Y_pos_changing	ds.b 1			; set when the maximum camera Y pos is undergoing a change
 Dynamic_resize_routine		ds.b 1
-			ds.b 5				; unused
+GlowSplit_hold			ds.b 1			; nonzero while a mode switch has the screen blanked and the stage frozen
+GlowSplit_blank			ds.b 1			; vblanks left in that blank
+GlowSplit_hud_shift		ds.b 1			; 1 = top HUD, 2 = bottom HUD, while a HUD is being drawn
+GlowSplit_hide			ds.b 1			; 1 = display stays off until the split planes are ready
+GlowSplit_p2_page		ds.b 1			; which completed Tails sprite list the H-int shows
 Fast_V_scroll_flag		ds.b 1			; if this is set vertical scroll when the player is on the ground and has a speed of less than $800 is capped at 24 pixels per frame instead of 6
 V_scroll_value_P2_copy		ds.l 1			; upper word for foreground, lower word for background
 Camera_X_diff			ds.w 1			; difference between Camera_X_pos_copy and Camera_X_pos_BG_copy, used for background collision in SSZ and other levels
@@ -532,7 +536,7 @@ Camera_Y_diff			ds.w 1			; difference between Camera_Y_pos_copy and Camera_Y_pos
 Ring_start_addr_ROM		ds.l 1			; address in the ring layout of the first ring whose X position is >= camera X position - 8
 Ring_end_addr_ROM		ds.l 1			; address in the ring layout of the first ring whose X position is >= camera X position + 328
 Ring_start_addr_RAM		ds.w 1			; address in the ring status table of the first ring whose X position is >= camera X position - 8
-			ds.w 1				; unused
+Glowing_split_flag		ds.w 1			; 1 while Glowing Spheres is drawing two windows
 Apparent_zone_and_act =		*
 Apparent_zone			ds.b 1			; always equal to actual zone
 Apparent_act			ds.b 1			; for example, after AIZ gets burnt, this indicates act 1 even though it's actually act 2
@@ -554,13 +558,13 @@ Act3_flag			ds.b 1			; set when entering LRZ 3 or DEZ 3 directly from previous a
 Camera_X_pos_P2			ds.l 1
 Camera_Y_pos_P2			ds.l 1
 Camera_X_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_X_pos_P2_rounded		ds.w 1			; sits between the X and Y copies; 4(a3) is still Y
 Camera_Y_pos_P2_copy		ds.w 1
-			ds.w 1				; unused
+Camera_Y_pos_P2_rounded		ds.w 1
 Camera_X_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the x position for player 2's background
-			ds.w 1				; unused
+Camera_X_pos_P2_BG_rounded	ds.w 1			; last background column drawn for player 2
 Camera_Y_pos_P2_BG_copy		ds.w 1			; this is used in competition mode, and it acts as a copy of the y position for player 2's background
-			ds.w 1				; unused
+Camera_Y_pos_P2_BG_rounded	ds.w 1			; last background row drawn for player 2
 Camera_X_pos			ds.l 1
 Camera_Y_pos			ds.l 1
 Camera_X_pos_copy		ds.l 1

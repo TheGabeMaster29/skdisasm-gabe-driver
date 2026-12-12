@@ -47,6 +47,15 @@ FixBugs = 1
 ; If 1, fixes multiple bugs within the game
 
 AlwaysEnableCheats = 0
+	ifndef GlowingSpheresSplit
+GlowingSpheresSplit = 0
+	endif
+; Glowing Spheres (zone $14) split-screen demo. 0 keeps the normal build.
+	ifndef GlowingSpheresInterlace
+GlowingSpheresInterlace = 0
+	endif
+; 1 turns on interlace mode 2 as well. The level drawer is still 8x8, so this
+; is the experiment, not the picture the demo ships.
 ; If 1, the level-select and debug cheats are on from the title screen.
 ; The retail title code that would enter them is still dummied out (it returns
 ; immediately). When SMPS_SoundOptionsMenu is on, the S3 title menu always
@@ -578,6 +587,12 @@ VInt:
 
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8230,(VDP_control_port).l	; top half keeps the normal foreground
++
+	endif
 		btst	#6,(Graphics_flags).w
 		beq.s	+	; branch if it's not a PAL system
 		move.w	#$700,d0
@@ -688,13 +703,29 @@ VInt_0_NoWater:
 
 		; In Competition Mode, we have to update the sprite table
 		; even during a lag frame so that the top half of the screen
-		; shows the correct sprites.
+		; shows the correct sprites. The Glowing Spheres split uses that
+		; same upload: without it, a dropped frame leaves Tails' sprite
+		; table and foreground on screen, so Sonic and the catchers vanish
+		; or show up in the wrong half.
 		tst.w	(Competition_mode).w
-		beq.s	VInt_0_Done
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
+		beq.w	VInt_0_Done
 
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value).w,(VDP_data_port).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8230,(VDP_control_port).l	; top half back on Sonic's foreground
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	VInt_0_Done
++
+	endif
 
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -704,7 +735,7 @@ VInt_0_NoWater:
 		tst.w	(Current_sprite_table_page).w
 		beq.s	+
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
-		bra.s	VInt_0_Done
+		bra.w	VInt_0_Done
 
 +
 		dma68kToVDP Sprite_table_alternate,$F800,Sprite_table_alternate_end-Sprite_table_alternate,VRAM
@@ -771,6 +802,12 @@ VInt_8:
 		stopZ802
 		bsr.w	Poll_Controllers
 		startZ802
+	if GlowingSpheresSplit
+		cmpi.w	#$0C,(Palette_fade_timer).w
+		bhi.s	+
+		jsr	(GlowSplit_ServicePlane).l
++
+	endif
 
 		tst.b	(Hyper_Sonic_flash_timer).w
 		beq.s	VInt_8_NoFlash
@@ -791,7 +828,7 @@ VInt_8:
 -
 		move.w	d0,(a6)
 		dbf	d1,-	; fill remaining colors with white
-		bra.s	VInt_8_Cont
+		bra.w	VInt_8_Cont
 ; ---------------------------------------------------------------------------
 
 VInt_8_NoFlash:
@@ -806,11 +843,30 @@ VInt_8_NoFlash:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8014,(VDP_control_port).l
+		tst.b	(GlowSplit_hold).w
+		bne.s	+
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_control_port).l
++
+	endif
 
 VInt_8_Cont:
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	GlowSplit_PageFlip
+		tst.w	(Glowing_split_flag).w
+		beq.s	GlowSplit_PageFlip
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	GlowSplit_AfterSpriteDMA
+GlowSplit_PageFlip:
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -833,10 +889,14 @@ VInt_8_Cont:
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
 
 +
+GlowSplit_AfterSpriteDMA:
 		bsr.w	Process_DMA_Queue
 		move.l	(V_scroll_value_P2).w,(V_scroll_value_P2_copy).w
 		jsr	(SpecialVInt_Function).l
 		jsr	(VInt_DrawLevel).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Reveal).l
+	endif
 		startZ80
 		move	#$2300,sr
 		tst.b	(Water_flag).w
@@ -855,6 +915,10 @@ VInt_8_Cont:
 
 
 Do_Updates:
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.s	Do_Updates_Held
+	endif
 		jsr	(UpdateHUD).l
 		move.w	#0,(Lag_frame_count).w
 		bsr.w	Process_Nem_Queue_2
@@ -864,6 +928,11 @@ Do_Updates:
 
 +
 		rts
+	if GlowingSpheresSplit
+Do_Updates_Held:
+		move.w	#0,(Lag_frame_count).w
+		rts
+	endif
 ; End of function Do_Updates
 
 ; ---------------------------------------------------------------------------
@@ -885,9 +954,27 @@ VInt_A_C:
 
 +
 		move.w	(H_int_counter_command).w,(a5)
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		tst.b	(GlowSplit_hold).w
+		bne.s	+
+		move.w	(VDP_reg_1_command).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(VDP_control_port).l
++
+	endif
 		dma68kToVDP H_scroll_buffer,$F000,H_scroll_buffer_end-H_scroll_buffer,VRAM
 
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
+		bra.w	GlowSplit_VIntAC_Done
++
+	endif
 		beq.s	++
 		; Unlike in Sonic 2, the sprite tables are page-flipped in two-player mode.
 		; This fixes a race-condition where incomplete sprite tables can be uploaded
@@ -910,6 +997,7 @@ VInt_A_C:
 		dma68kToVDP Sprite_table,$F800,Sprite_table_end-Sprite_table,VRAM
 
 +
+GlowSplit_VIntAC_Done:
 		bsr.w	Process_DMA_Queue
 		move.l	(V_scroll_value_P2).w,(V_scroll_value_P2_copy).w
 		startZ80
@@ -1042,9 +1130,30 @@ JmpTo_HInt:
 ; ---------------------------------------------------------------------------
 
 HInt:
+	if GlowingSpheresSplit
+		move.l	d0,-(sp)
+		move.w	(VDP_control_port).l,d0
+		btst	#3,d0
+		beq.s	.line
+		move.l	(sp)+,d0
+		bra.w	HInt_Done		; fired during vblank; the real one is at line 112
+.line:
+		move.b	($C00008).l,d0
+		cmpi.b	#$40,d0
+		bhs.s	.ontime
+		move.w	#$8A70,(VDP_control_port).l
+		move.l	(sp)+,d0
+		bra.w	HInt_Done
+.ontime:
+		move.l	(sp)+,d0
+	endif
 		tst.w	(H_int_flag).w
 		beq.w	HInt_Done
 		move.w	#0,(H_int_flag).w
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	HInt_Done
+	endif
 		move.l	a5,-(sp)
 		move.l	d0,-(sp)
 
@@ -1057,6 +1166,12 @@ HInt:
 		andi.b	#$BF,d0
 		move.w	d0,(VDP_control_port).l	; blank the display
 
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$8210,(VDP_control_port).l	; bottom half reads the second foreground at $4000
++
+	endif
 		; Update V-Scroll.
 		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
 		move.l	(V_scroll_value_P2_copy).w,(VDP_data_port).l
@@ -1067,6 +1182,13 @@ HInt:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Upload the front buffer.
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		jsr	(GlowSplit_DMA_P2).l
+		bra.w	GlowSplit_HIntSpritesDone
++
+	endif
 		tst.w	(Current_sprite_table_page).w
 		beq.s	+
 		dma68kToVDP Sprite_table_P2,$F800,Sprite_table_P2_end-Sprite_table_P2,VRAM
@@ -1076,6 +1198,7 @@ HInt:
 		dma68kToVDP Sprite_table_P2_alternate,$F800,Sprite_table_P2_alternate_end-Sprite_table_P2_alternate,VRAM
 
 +
+GlowSplit_HIntSpritesDone:
 		startZ80
 
 -
@@ -6494,6 +6617,10 @@ loc_6034:
 		move.w	(Saved2_apparent_zone_and_act).w,(Apparent_zone_and_act).w
 
 loc_6040:
+	if GlowingSpheresSplit
+		clr.w	(Glowing_split_flag).w
+		clr.b	(GlowSplit_hold).w
+	endif
 		move.w	(Current_zone_and_act).w,d0
 
 		; Useless code. Player_mode has not been set yet, and level $D00 has the same PLCs as level 0
@@ -6585,7 +6712,7 @@ loc_60DE:
 loc_6182:
 		move.w	#$8AFF,(H_int_counter_command).w
 		tst.w	(Competition_mode).w
-		beq.s	loc_61BE
+		beq.s	GlowSplit_HintCheck
 		move.w	#$4EF9,(H_int_jump).w
 		move.l	#HInt,(H_int_addr).w
 		move.w	#$8014,(a6)
@@ -6596,6 +6723,19 @@ loc_6182:
 		cmpi.b	#$F,(Current_zone).w
 		bne.s	loc_61BE
 		move.w	#$9011,(a6)
+
+GlowSplit_HintCheck:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	loc_61BE
+		move.w	#$4EF9,(H_int_jump).w
+		move.l	#HInt,(H_int_addr).w
+		move.w	#$8014,(a6)
+		move.w	#$8A70,(H_int_counter_command).w
+		if GlowingSpheresInterlace
+		move.w	#$8C87,(a6)			; interlace mode 2 experiment
+		endif
+	endif
 
 loc_61BE:
 		move.w	(H_int_counter_command).w,(a6)
@@ -6680,6 +6820,9 @@ loc_62B6:
 		tst.b	(Act3_flag).w
 		bne.s	loc_62FE
 		move.l	#Obj_TitleCard,(Dynamic_object_RAM+(object_size*5)).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_Enable).l	; both windows exist before the card animates
+	endif
 
 loc_62CC:
 		move.b	#VInt_ID_C,(V_int_routine).w
@@ -6707,8 +6850,21 @@ loc_6310:
 		jsr	(DeformBgLayer).l
 		bsr.w	LoadLevelLoadBlock
 		jsr	(LoadLevelLoadBlock2).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_HoldSprites).l
+	endif
 		move	#$2700,sr
 		jsr	(j_LevelSetup).l
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		; Drop a pending line interrupt. It would swap Tails' sprite list
+		; in the moment interrupts return and blank the top card.
+		move.w	#$8004,(VDP_control_port).l
+		move.l	#vdpComm($0000,VSRAM,WRITE),(VDP_control_port).l
+		move.l	(V_scroll_value).w,(VDP_data_port).l
++
+	endif
 		move	#$2300,sr
 		jsr	(Animate_Init).l
 		bsr.w	LoadSolids
@@ -6830,6 +6986,13 @@ loc_64DC:
 
 LevelLoop:
 		bsr.w	Pause_Game
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		beq.s	+
+		jsr	(GlowSplit_ServiceHold).l
+		bra.w	LevelLoop
++
+	endif
 		move.b	#VInt_ID_8,(V_int_routine).w
 		jsr	(Process_Kos_Queue).l
 		bsr.w	Wait_VSync
@@ -6841,8 +7004,16 @@ LevelLoop:
 		jsr	(Process_Sprites).l
 		tst.w	(Restart_level_flag).w
 		bne.w	Level
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	LevelLoop
+	endif
 		jsr	(DeformBgLayer).l
 		jsr	(ScreenEvents).l
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_AfterScroll).l
+		jsr	(GlowSplit_UploadP2).l
+	endif
 		bsr.w	Handle_Onscreen_Water_Height
 		jsr	(Load_Rings).l
 		cmpi.b	#9,(Current_zone).w
@@ -16162,6 +16333,9 @@ Obj_SaveScreen_NoSave_Slot:
 		move.w	(Dataselect_nosave_player).w,(Player_option).w
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_NewGame).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -16418,6 +16592,9 @@ loc_D5FE:
 		move.b	d0,2(a1)
 		clr.w	(Current_zone_and_act).w
 		clr.w	(Apparent_zone_and_act).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_NewGame).l
+	endif
 		clr.w	(Current_special_stage).w
 		clr.w	(Emerald_counts).w
 		clr.l	(Collected_emeralds_array).w
@@ -16953,6 +17130,14 @@ Clear_Text:
 Render_HUD_P1:
 		tst.w	(Debug_mode_flag).w
 		bne.s	Render_HUD
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	.ret
+		move.b	#1,(GlowSplit_hud_shift).w
+		bsr.s	Render_HUD
+		clr.b	(GlowSplit_hud_shift).w
+.ret:
+	endif
 		rts
 ; End of function Render_HUD_P1
 
@@ -16997,6 +17182,12 @@ loc_DB84:
 loc_DB92:
 		addi.w	#$8F,d0
 		move.w	#$108,d1
+	if GlowingSpheresSplit
+		cmpi.b	#1,(GlowSplit_hud_shift).w
+		bls.s	+
+		addi.w	#112,d1
++
+	endif
 		move.w	#make_art_tile(ArtTile_Ring+$E,0,1),d5
 		lea	Map_HUD(pc),a1
 		adda.w	(a1,d4.w),a1
@@ -17015,6 +17206,14 @@ locret_DBB2:
 
 
 Render_HUD_P2:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.b	#2,(GlowSplit_hud_shift).w
+		bsr.w	Render_HUD
+		clr.b	(GlowSplit_hud_shift).w
++
+	endif
 		rts
 ; End of function Render_HUD_P2
 
@@ -35302,6 +35501,11 @@ Init_SpriteTable:
 		clr.l	(Current_sprite_table_page).w ; Clears both Current_sprite_table_page and Sprite_table_page_flip_pending!
 	endif
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
++
+	endif
 		beq.s	loc_1AA9E
 		lea	(Sprite_table).w,a0
 		bsr.s	Init_SpriteTable2
@@ -35375,6 +35579,10 @@ loc_1AAFA:
 
 
 sub_1AAFC:
+	if GlowingSpheresSplit
+		tst.b	(GlowSplit_hold).w
+		bne.w	locret_1AB0C
+	endif
 		move.l	(a0),d0
 		beq.s	loc_1AB04
 		movea.l	d0,a1
@@ -35710,6 +35918,10 @@ locret_1AD1E:
 
 Render_Sprites:
 		tst.w	(Competition_mode).w
+	if GlowingSpheresSplit
+		bne.w	Render_Sprites_CompetitionMode
+		tst.w	(Glowing_split_flag).w
+	endif
 		bne.w	Render_Sprites_CompetitionMode
 		moveq	#$50-1,d7
 		moveq	#0,d6
@@ -35958,6 +36170,9 @@ loc_1AF76:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,(a6)+
 		addq.w	#1,a6
@@ -35985,6 +36200,9 @@ loc_1AFA2:
 		move.b	(a1)+,d2
 		ext.w	d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,d6
 		move.b	d6,(a6)+
@@ -36024,6 +36242,9 @@ loc_1AFE8:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		move.b	(a1)+,d6
 		move.b	d6,(a6)+
@@ -36064,6 +36285,9 @@ loc_1B038:
 		move.b	byte_1B028(pc,d6.w),d6
 		sub.w	d6,d2
 		add.w	d1,d2
+	if GlowingSpheresSplit
+		bsr.w	GlowSplit_HudLife
+	endif
 		move.w	d2,(a6)+
 		addq.w	#2,a6
 		move.w	(a1)+,d2
@@ -36081,6 +36305,18 @@ loc_1B066:
 		subq.w	#1,d7
 		dbmi	d4,loc_1B038
 		rts
+	if GlowingSpheresSplit
+; The life icon is mapped at the bottom of a full screen. In a half-height
+; window that lands in the other half, so pull those pieces up by 112.
+GlowSplit_HudLife:
+		tst.b	(GlowSplit_hud_shift).w
+		beq.s	.ret
+		cmpi.w	#$140,d2
+		blo.s	.ret
+		subi.w	#112,d2
+.ret:
+		rts
+	endif
 ; End of function sub_1AF6C
 
 
@@ -36295,6 +36531,10 @@ Render_Sprites_CompetitionMode:
 
 		; Modify the back buffer.
 		lea	(Sprite_table+$10).w,a6
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		bne.s	loc_1B210
+	endif
 		tst.w	(Current_sprite_table_page).w
 		beq.s	loc_1B210
 		lea	(Sprite_table_alternate+$10).l,a6
@@ -36320,7 +36560,14 @@ loc_1B228:
 		btst	#6,d6
 		bne.w	loc_1B3EC
 		btst	#2,d6
+	if GlowingSpheresSplit
+		bne.s	+
+		jsr	(GlowSplit_WindowY).l
+		bra.w	loc_1B294
++
+	else
 		beq.s	loc_1B294
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36398,6 +36645,17 @@ loc_1B2F6:
 		; to the VDP on lag frames, causing corrupted sprites to appear.
 
 		; Modify the back buffer.
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		; Finish Tails' list before a horizontal interrupt can upload it.
+		; A half-written list is what blanks the life counter.
+		move.w	sr,-(sp)
+		ori.w	#$0700,sr
+		lea	(GlowSplit_P2_Sprites).l,a6
+		bra.s	loc_1B312
++
+	endif
 		lea	(Sprite_table_P2).l,a6
 		tst.w	(Current_sprite_table_page).w
 		beq.s	loc_1B312
@@ -36423,7 +36681,14 @@ loc_1B32A:
 		btst	#6,d6
 		bne.w	loc_1B4B8
 		btst	#2,d6
+	if GlowingSpheresSplit
+		bne.s	+
+		jsr	(GlowSplit_WindowY).l
+		bra.w	loc_1B390
++
+	else
 		beq.s	loc_1B390
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36479,6 +36744,13 @@ loc_1B3CA:
 		blo.w	loc_1B31E
 		tst.w	d7
 		bmi.s	loc_1B3E6
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		clr.w	(a6)
+		bra.s	loc_1B3E6
++
+	endif
 		moveq	#0,d0
 
 loc_1B3DE:
@@ -36487,6 +36759,26 @@ loc_1B3DE:
 		dbf	d7,loc_1B3DE
 
 loc_1B3E6:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.l	a6,d0
+		subi.l	#GlowSplit_P2_Sprites,d0
+		cmpi.w	#$280,d0
+		blo.s	.fit
+		lea	(GlowSplit_P2_Sprites+$278).l,a6
+		move.w	#$280,d0
+.fit:
+		clr.w	(a6)
+		addq.w	#8,d0
+		cmpi.w	#$280,d0
+		bls.s	.store
+		move.w	#$280,d0
+.store:
+		move.w	d0,(GlowSplit_P2_Sprites+$280).l
+		move.w	(sp)+,sr
++
+	endif
 		; The new sprite tables are complete: signal a page flip to
 		; allow them to be uploaded to the VDP!
 		st.b	(Sprite_table_page_flip_pending).w
@@ -36494,6 +36786,17 @@ loc_1B3E6:
 ; ---------------------------------------------------------------------------
 
 loc_1B3EC:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	GlowSplit_P1CompoundWorld
+		btst	#2,d6
+		bne.s	GlowSplit_P1CompoundWorld
+		jsr	(GlowSplit_WindowY).l
+		moveq	#0,d2
+		jsr	GlowSplit_DrawScreenCompound(pc)
+		bra.w	loc_1B2C2
+GlowSplit_P1CompoundWorld:
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36573,6 +36876,18 @@ loc_1B4AE:
 ; ---------------------------------------------------------------------------
 
 loc_1B4B8:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	GlowSplit_P2CompoundWorld
+		btst	#2,d6
+		bne.s	GlowSplit_P2CompoundWorld
+		jsr	(GlowSplit_WindowY).l
+		addi.w	#224/2,d1
+		move.w	#224/2,d2
+		jsr	GlowSplit_DrawScreenCompound(pc)
+		bra.w	loc_1B3C2
+GlowSplit_P2CompoundWorld:
+	endif
 		moveq	#0,d2
 		sub.w	(a3),d0
 		move.b	width_pixels(a0),d2
@@ -36651,6 +36966,74 @@ loc_1B57E:
 		dbmi	d3,loc_1B544
 		bra.w	loc_1B3C2
 ; ---------------------------------------------------------------------------
+
+	if GlowingSpheresSplit
+; Screen-fixed compound sprites (the bonus title card) are not camera-relative.
+; d0/d1 are already the sprite position for this window. d2 is an extra Y
+; added to each child piece (0 on the top window, 112 on the bottom).
+; The same object is drawn once per window, so both players see the card
+; and it can be reused for any other screen-fixed card.
+GlowSplit_DrawScreenCompound:
+		move.w	d2,-(sp)
+		moveq	#0,d2
+		move.b	width_pixels(a0),d2
+		subi.w	#128,d0
+		move.w	d0,d3
+		add.w	d2,d3
+		bmi.s	.out
+		move.w	d0,d3
+		sub.w	d2,d3
+		cmpi.w	#320,d3
+		bge.s	.out
+		addi.w	#128,d0
+		ori.b	#$80,render_flags(a0)
+		tst.w	d7
+		bmi.s	.out
+		move.w	art_tile(a0),d5
+		movea.l	mappings(a0),a2
+		moveq	#0,d4
+		move.b	mapping_frame(a0),d4
+		beq.s	.kids
+		add.w	d4,d4
+		lea	(a2),a1
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.s	.kids
+		move.w	d6,d3
+		jsr	sub_1B070(pc)
+		move.w	d3,d6
+		tst.w	d7
+		bmi.s	.out
+.kids:
+		move.w	mainspr_childsprites(a0),d3
+		subq.w	#1,d3
+		bcs.s	.out
+		lea	sub2_x_pos(a0),a0
+.kid:
+		move.w	(a0)+,d0
+		move.w	(a0)+,d1
+		jsr	(GlowSplit_WindowY).l
+		add.w	(sp),d1
+		addq.w	#1,a0
+		moveq	#0,d4
+		move.b	(a0)+,d4
+		add.w	d4,d4
+		lea	(a2),a1
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.s	.next
+		move.w	d6,-(sp)
+		jsr	sub_1B070(pc)
+		move.w	(sp)+,d6
+.next:
+		tst.w	d7
+		dbmi	d3,.kid
+.out:
+		addq.w	#2,sp
+		rts
+	endif
 
 Sprite_OnScreen_Test:
 		move.w	x_pos(a0),d0
@@ -37672,6 +38055,13 @@ DeformBgLayer:
 ; ---------------------------------------------------------------------------
 
 loc_1BFB8:
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$30,(Distance_from_top).w
+		move.w	#$30,(Distance_from_top_P2).w
++
+	endif
 		clr.w	(Camera_RAM).w
 		clr.w	(V_scroll_amount).w
 		clr.w	(H_scroll_amount_P2).w
@@ -37704,8 +38094,14 @@ loc_1BFF0:
 
 loc_1C024:
 		bsr.w	MoveCameraY
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_ClampY).l
+	endif
 
 loc_1C028:
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_MoveCameras).l
+	endif
 		bra.w	Do_ResizeEvents
 ; ---------------------------------------------------------------------------
 
@@ -37847,10 +38243,18 @@ loc_1C13C:
 loc_1C146:
 		btst	#Status_InAir,status(a0)
 		beq.s	loc_1C164
-		addi.w	#$20,d0
+		move.w	#$20,d2
+	if GlowingSpheresSplit
+		tst.w	(Glowing_split_flag).w
+		beq.s	+
+		move.w	#$10,d2
++
+	endif
+		add.w	d2,d0
 		sub.w	d1,d0
 		bcs.s	loc_1C1B0
-		subi.w	#$40,d0
+		add.w	d2,d2
+		sub.w	d2,d0
 		bcc.s	loc_1C1B0
 		tst.b	(Camera_max_Y_pos_changing).w
 		bne.s	loc_1C1C2
@@ -96120,6 +96524,10 @@ loc_49F92:
 		addi.b	#8,angle(a0)
 		tst.b	subtype(a0)
 		bne.s	loc_49FAE
+	if GlowingSpheresSplit
+		tst.b	$2E(a0)			; Tails is on the zapper line; do not climb
+		bne.s	loc_49FAE
+	endif
 		tst.b	$25(a0)
 		beq.s	loc_49FAA
 		subq.b	#1,$25(a0)
@@ -96165,18 +96573,40 @@ loc_49FFC:
 		sub.w	y_pos(a0),d0
 		addi.w	#$C,d0
 		cmpi.w	#$18,d0
-		bhs.s	locret_4A078
+		bhs.w	locret_4A078
 		tst.w	(Debug_placement_mode).w
-		bne.s	locret_4A078
+		bne.w	locret_4A078
 		move.w	y_pos(a0),y_pos(a1)
 		tst.b	$2E(a1)
-		bne.s	loc_4A024
+		bne.s	.nosfx
 		moveq	#signextendB(sfx_Bouncy),d0
 		jsr	(Play_SFX).l
+.nosfx:
+	if GlowingSpheresSplit
+		btst	#7,$2E(a1)		; already locked on the line; keep counting
+		bne.s	loc_4A024
+		cmpa.w	#Player_2,a1
+		bne.s	loc_4A024
+		tst.w	(Glowing_split_flag).w
+		beq.s	loc_4A024
+		move.b	#60,$2E(a0)		; $26 is the trap's angle, so the countdown lives in $2E
+	endif
 
 loc_4A024:
 		move.b	#$81,object_control(a1)
 		bset	#Status_InAir,status(a1)
+	if GlowingSpheresSplit
+		cmpa.w	#Player_2,a1
+		bne.s	+
+		tst.w	(Glowing_split_flag).w
+		beq.s	locret_4A078
+		subq.b	#1,$2E(a0)
+		bcc.s	locret_4A078
+		clr.b	$2E(a0)
+		jsr	(GlowSplit_TailsZapped).l
+		rts
++
+	endif
 		cmpa.w	#Player_1,a1
 		bne.s	locret_4A078
 		move.b	#1,subtype(a0)
@@ -101732,6 +102162,9 @@ LevelSetup:
 		jsr	(a1)
 		move.w	(Camera_Y_pos_copy).w,(V_scroll_value).w
 		move.w	(Camera_Y_pos_BG_copy).w,(V_scroll_value_BG).w
+	if GlowingSpheresSplit
+		jsr	(GlowSplit_InitPlane).l
+	endif
 		rts
 
 ; =============== S U B R O U T I N E =======================================
@@ -203009,6 +203442,10 @@ SSLayoutData2_Kos:
 		dc.b $FF
 	else
 		even
+	endif
+
+	if GlowingSpheresSplit
+		include "General/SplitScreen/GlowingSpheres.asm"
 	endif
 
 	if AudioMapper
