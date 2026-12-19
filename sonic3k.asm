@@ -465,6 +465,7 @@ SonicAndKnucklesStartup:
 		bsr.w	SoundDriverLoad
 		bsr.w	Init_Controllers
 		clr.b	(Comp_TitleCard).w		; default off. SRAM 0/unset keeps this; 1 is off, 2 is on
+		clr.b	(Hardcore_Mode).w
 		jsr	(SRAM_Load).l
 	if AudioMapper
 		jsr	(Init_AudioMapper).l
@@ -5536,6 +5537,9 @@ loc_3FF0:
 		move.w	#15*50,(Demo_timer).w		; Set to wait 15 seconds (750 frames in PAL)
 
 loc_4040:
+	if SoundOptionsMenu_Enable
+		jsr	(DriverOptions_Load).l		; restore Hardcore + driver options after soft reset
+	endif
 		lea	(ArtKos_S3TitleSonic8).l,a1
 		lea	(RAM_start).l,a2
 		jsr	(Queue_Kos).l				; Queue frame 8 of data into a2 since frame 1 is already in VRAM
@@ -6518,6 +6522,7 @@ loc_6034:
 		move.w	(Saved2_apparent_zone_and_act).w,(Apparent_zone_and_act).w
 
 loc_6040:
+		jsr	(Hardcore_ClampLives).l
 		move.w	(Current_zone_and_act).w,d0
 
 		; Useless code. Player_mode has not been set yet, and level $D00 has the same PLCs as level 0
@@ -11309,6 +11314,8 @@ loc_987E:
 		bne.s	loc_98A6
 
 loc_98A0:
+		tst.b	(Hardcore_Mode).w
+		bne.s	loc_98A6
 		addq.b	#1,(Life_count).w
 		moveq	#signextendB(sfx_RingLoss),d0
 
@@ -14624,8 +14631,16 @@ Set_Lives_and_Continues:
 		clr.w	(Competition_mode).w
 
 loc_C110:
+		tst.b	(Hardcore_Mode).w
+		beq.s	loc_C110_RetailLives
+		move.b	#1,(Life_count).w
+		clr.b	(Life_count_P2).w
+		move.b	#1,(Update_HUD_life_count).w
+		bra.s	loc_C110_LivesDone
+loc_C110_RetailLives:
 		move.b	#3,(Life_count).w
 		move.b	#3,(Life_count_P2).w
+loc_C110_LivesDone:
 		moveq	#0,d0
 		move.b	d0,(Last_star_post_hit).w
 		move.b	d0,(Special_bonus_entry_flag).w
@@ -14638,7 +14653,7 @@ loc_C110:
 		move.b	d0,(Continue_count).w
 		move.l	#5000,(Next_extra_life_score).w
 		move.l	#5000,(Next_extra_life_score_P2).w
-		rts
+		jmp	(Hardcore_ClampLives).l
 ; End of function sub_C104
 
 
@@ -14833,8 +14848,15 @@ DriverOptions_Load:
 		movep.w	0(a0),d0
 		subq.b	#1,d0
 		cmpi.b	#1,d0
-		bhi.s	.kits
+		bhi.s	.hardcore
 		move.b	d0,(Comp_TitleCard).w
+
+.hardcore:
+		lea	(SRAM_driver_hardcore).l,a0
+		movep.w	0(a0),d0
+		cmpi.b	#1,d0
+		bhi.s	.kits
+		move.b	d0,(Hardcore_Mode).w
 
 .kits:
 		lea	(SRAM_driver_kits).l,a0
@@ -15174,6 +15196,10 @@ DriverOptions_Save:
 		move.b	(Comp_TitleCard).w,d0
 		addq.b	#1,d0				; RAM 0/1 becomes SRAM 1/2 at $2003F9
 		lea	(SRAM_driver_titlecard).l,a0
+		movep.w	d0,0(a0)
+		moveq	#0,d0
+		move.b	(Hardcore_Mode).w,d0
+		lea	(SRAM_driver_hardcore).l,a0
 		movep.w	d0,0(a0)
 		lea	(SRAM_driver_kits).l,a0
 		lea	(Song_Kit_Table).w,a1
@@ -15590,6 +15616,10 @@ Write_SaveGeneral2:
 
 
 Write_SaveGame:
+		tst.b	(Hardcore_Mode).w
+		beq.s	.retail_sk_save
+		jmp	(Write_HardcoreSaveGame).l
+.retail_sk_save:
 		move.l	a0,-(sp)
 		move.w	d7,-(sp)
 		lea	(SRAM_SKgame).l,a0		; Save game SRAM
@@ -15874,6 +15904,8 @@ loc_C71C:
 
 		move.l	(a0)+,(a1)+
 		dbf	d0,loc_C71C
+		jsr	(Hardcore_LoadSaves).l
+		jsr	(Hardcore_TintSavePalette).l
 		lea	(Object_RAM).w,a0
 		lea	ObjDat_SaveScreen(pc),a1
 		moveq	#$C-1,d0
@@ -15922,7 +15954,7 @@ loc_C7A4:
 loc_C7CC:
 		move.l	(a0)+,(a1)+
 		dbf	d0,loc_C7CC
-		moveq	#signextendB(mus_DataSelect),d0
+		jsr	(Hardcore_PickSaveScreenMusic).l
 		jsr	(Play_Music).l
 		move.l	#loc_C890,(_unkEF44_1).w
 		move.b	#VInt_ID_1E,(V_int_routine).w
@@ -16597,12 +16629,8 @@ Obj_SaveScreen_Save_Slot:
 		move.w	a0,parent2(a1)
 
 loc_D3B0:
-		moveq	#0,d0
-		move.b	$2E(a0),d0
-		mulu.w	#$A,d0
-		addi.l	#Saved_data,d0
-		move.l	d0,$30(a0)
-		movea.l	d0,a1
+		jsr	(Hardcore_BindSlotToObject).l
+		movea.l	$30(a0),a1
 		move.b	2(a1),d0
 		lsr.b	#4,d0
 		move.b	d0,$35(a0)
@@ -16792,6 +16820,7 @@ loc_D5CE:
 loc_D5DE:
 		move.b	8(a1),(Life_count).w
 		move.b	9(a1),(Continue_count).w
+		jsr	(Hardcore_ClampLives).l
 		st	(SRAM_mask_interrupts_flag).w
 		jsr	Write_SaveGame(pc)
 		move.b	#GameMode_Level,(Game_mode).w
@@ -17438,6 +17467,8 @@ HUD_AddToScore:
 		cmp.l	(Next_extra_life_score).w,d0	; If score is greater than next 50000 point increment
 		blo.s	.end
 		addi.l	#5000,(Next_extra_life_score).w
+		tst.b	(Hardcore_Mode).w
+		bne.s	.end
 		addq.b	#1,(Life_count).w	; Give an additional extra life
 		addq.b	#1,(Update_HUD_life_count).w
 		move.w	#mus_ExtraLife,d0				; Play the 1up song
@@ -35260,6 +35291,8 @@ GiveRing_1P:
 		bne.s	JmpTo_Play_SFX			; if it was set before, play the ring sound
 
 loc_1A5D8:
+		tst.b	(Hardcore_Mode).w
+		bne.w	JmpTo_Play_SFX
 		addq.b	#1,(Life_count).w		; add 1 to the life count
 		addq.b	#1,(Update_HUD_life_count).w	; add 1 to the displayed life count
 		moveq	#signextendB(mus_ExtraLife),d0	; prepare to play the extra life jingle
@@ -40267,7 +40300,9 @@ Obj_MonitorInit:
 
 	.notbroken:
 		move.b	#$46,collision_flags(a0)
-		move.b	subtype(a0),anim(a0)	; Subtype determines what powerup is inside
+		move.b	subtype(a0),d0
+		jsr	(Hardcore_RemapMonitorSubtype).l
+		move.b	d0,anim(a0)	; Subtype sets contents (1UP/shields -> rings in Hardcore)
 
 Obj_MonitorMain:
 		bsr.s	Obj_MonitorFall
@@ -40559,11 +40594,20 @@ Monitor_Give_Eggman:
 
 Monitor_Give_1up:
 		addq.w	#1,(Monitors_broken).w
+		tst.b	(Hardcore_Mode).w
+		bne.s	Monitor_Give_1up_Rings
 		addq.b	#1,(Life_count).w
 		addq.b	#1,(Update_HUD_life_count).w
 		moveq	#signextendB(mus_ExtraLife),d0
 		jmp	(Play_Music).l
 ; ---------------------------------------------------------------------------
+
+Monitor_Give_1up_Rings:
+		lea	(Ring_count).w,a2
+		lea	(Update_HUD_ring_count).w,a3
+		lea	(Extra_life_flags).w,a4
+		lea	(Total_ring_count).w,a5
+		bra.w	Monitor_Give_Rings_Ten
 
 Monitor_Give_Rings:
 		addq.w	#1,(a2)
@@ -40571,6 +40615,8 @@ Monitor_Give_Rings:
 		lea	(Update_HUD_ring_count).w,a3
 		lea	(Extra_life_flags).w,a4
 		lea	(Total_ring_count).w,a5
+
+Monitor_Give_Rings_Ten:
 		addi.w	#10,(a5)
 		cmpi.w	#999,(a5)
 		blo.s	loc_1D8CC
@@ -61434,6 +61480,8 @@ sub_2D028:
 		move.w	a0,$3E(a1)
 		cmpi.w	#20,(Ring_count).w
 		blo.s	loc_2D0D0
+		tst.b	(Hardcore_Mode).w
+		bne.s	loc_2D0D0
 		bsr.w	sub_2D3C8
 
 loc_2D0D0:
@@ -61687,7 +61735,9 @@ loc_2D47E:
 		move.b	collision_property(a0),d0
 		beq.w	loc_2D50A
 		andi.b	#1,d0
-		beq.s	loc_2D506
+		beq.w	loc_2D506
+		tst.b	(Hardcore_Mode).w
+		bne.w	loc_2D506
 		move.b	#2,(Special_bonus_entry_flag).w
 		move.w	#$1500,d1
 		move.w	(Saved_ring_count).w,d0
@@ -176034,6 +176084,8 @@ loc_8375A:
 ; ---------------------------------------------------------------------------
 
 loc_83760:
+		tst.b	(Hardcore_Mode).w
+		bne.w	loc_8375A
 		bclr	#0,$38(a1)			; If signpost has landed and is in range
 		move.l	#Obj_Monitor,(a0)	; make this object a monitor
 		move.b	#2,routine(a0)
@@ -203384,6 +203436,8 @@ SSLayoutData2_Kos:
 
 	even						; Mega PCM 2.2 blob size change (#180)
 	if SoundOptionsMenu_Enable
+		include "General/Hardcore Mode.asm"
+		include "General/Hardcore Save.asm"
 		include "General/Sound Options.asm"
 	endif
 		include "Sound/Engine/Sonic 2 Clone Driver v2.asm"

@@ -292,7 +292,7 @@ SRAM_driver_uvb		ds.w 2			; low byte is UVB option (Origins/1103/Retail/Default)
 SRAM_driver_dacint	ds.w 2			; low byte is Z80 DAC interrupts (0 off, 1 on)
 		ds.w 2
 SRAM_driver_titlecard	ds.w 2			; $2003F9: 0 unset, 1 off, 2 on
-		ds.w 2				; $2003FD and $2003FF, still unused
+SRAM_driver_hardcore	ds.w 2			; $2003FD: low byte hardcore mode (0 off, 1 on)
 ; Per-level kits: one odd byte each, after the retail FeRAM end ($2003FF).
 ; Retail competition / S3 / S&K blocks untouched.
 SongKit_Count = 30			; 29 picker rows + Yellow Desert ($3F), not a row
@@ -396,10 +396,17 @@ SRAM_revfreq_music	ds.w RevFreq_PickerCount
 	if SRAM_slot_kits<>SRAM_jingle_ver+Jingle_Count*2
 		fatal "slot kits must follow jingle versions"
 	endif
+SRAM_hardcore_magic	ds.w 2
+SRAM_hardcore_size = $22
+SRAM_hardcore		ds.w SRAM_hardcore_size/2
+SRAM_hardcore_backup	ds.w SRAM_hardcore_size/2
 	endif
 SRAM_end	=		*
 	if SRAM_driver_titlecard<>$2003F9
 		fatal "SRAM_driver_titlecard must stay at $2003F9"
+	endif
+	if SRAM_driver_hardcore<>$2003FD
+		fatal "SRAM_driver_hardcore must stay at $2003FD"
 	endif
 	if SRAM_driver_dacint<>$2003F1
 		fatal "SRAM_driver_dacint must stay at $2003F1"
@@ -411,8 +418,8 @@ SRAM_end	=		*
 		fatal "SRAM_driver_kits must extend past the retail FeRAM window"
 	endif
 	if Sonic3_Complete
-	if SRAM_end<>SRAM_revfreq_sfx+(1+RevFreq_PickerCount)*2
-		fatal "SRAM_end must include S3K proto words and reversed-frequency tail"
+	if SRAM_end<>SRAM_hardcore_backup+SRAM_hardcore_size
+		fatal "SRAM_end must include hardcore save block after revfreq tail"
 	endif
 	endif
 	dephase
@@ -490,6 +497,12 @@ Pos_table 			ds.b $100		;
 Pos_table_end =			*
 Competition_saved_data		ds.b $54		; saved data from Competition Mode
 Competition_saved_data_end =	*
+Hardcore_SaveRamBytes = $1E
+Hardcore_saved_data =		Competition_saved_data
+Hardcore_saved_data_end =	Competition_saved_data+Hardcore_SaveRamBytes
+	if Hardcore_saved_data_end>Competition_saved_data_end
+		fatal "Hardcore_saved_data must fit inside Competition_saved_data"
+	endif
 			ds.b $A				; unused ($2 reclaimed for Options $44 tail even sizing)
 Save_pointer :=			*		; S3 uses a different address
 				ds.l 1			; pointer to the active save slot in 1 player mode
@@ -665,7 +678,8 @@ _unkEEFA			ds.w 1			; used exclusively in SSZ background events code
 			ds.b 4
 Camera_RAM_end =		*
 
-			ds.b $3A			; used in some instances (see above)
+Hardcore_Mode			ds.b 1			; outside Camera_RAM; survives title clear. Driver SRAM $2003FD
+			ds.b $39			; used in some instances (see above)
 
 Spritemask_flag			ds.w 1			; when set, indicates that special sprites are used for sprite masking
 
